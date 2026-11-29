@@ -65,6 +65,13 @@ function _hrSupPaint(st, el, rawData, rawTreats, warn) {
     '<span class="sup-nav-label">'+mLabel+'</span>'+
     '<button data-act="'+p+'-sup-nav" data-dir="1" class="'+navStyle+(hasNext?'':' sup-nav-off')+'"'+(hasNext?'':' disabled')+' aria-label="החודש הבא">'+icon('next')+'</button>'+
   '</div>';
+  // המיון — מתחת לחודש, בשבבים (ולא במתג המקטעים של הלשוניות): חיסורים · שם · שיעור
+  var sortBy=S[st.v+'SupSort']||'abs';
+  navHTML+='<div class="sup-sort"><span class="sup-sort-l">מיון</span><div class="fchips">'+
+    [['abs','חיסורים'],['name','שם'],['cls','שיעור']].map(function(x){
+      var on=x[0]===sortBy;
+      return '<button type="button" class="fchip'+(on?' on':'')+'" aria-pressed="'+on+'" data-act="'+p+'-sup-sort" data-id="'+x[0]+'"><span class="fchip-l">'+x[1]+'</span></button>';
+    }).join('')+'</div></div>';
   if(warn) navHTML='<div class="warn-note">'+stIcon('warn')+esc(warn)+'</div>'+navHTML;
 
   if(!data||!data.length){
@@ -101,8 +108,11 @@ function _hrSupPaint(st, el, rawData, rawTreats, warn) {
   });
 
   // הרשימה נבנית מסדר התלמידים ולא מ-Object.entries — מפתח שנראה כמספר שלם ממוין מספרית לפני השאר
-  var rows=hrSortAbsenceRows(students.map(function(s){return [String(s.client_id), stats[s.client_id]];})
-    .filter(function(e){return e[1]&&(e[1].absent>0||e[1].lateMin>0||e[1].lk>0||e[1].lm>0);}));
+  var rows=students.map(function(s){return [String(s.client_id), stats[s.client_id]];})
+    .filter(function(e){return e[1]&&(e[1].absent>0||e[1].lateMin>0||e[1].lk>0||e[1].lm>0);});
+  // שם ושיעור — בסדר המצבה (students כבר ממוין: שיעור ובתוכו א״ב); חיסורים — מהרב למעט
+  if(sortBy==='name') rows.sort(function(a,b){return String(a[1].name||'').localeCompare(String(b[1].name||''),'he');});
+  else if(sortBy!=='cls') rows=hrSortAbsenceRows(rows);
 
   if(!rows.length){
     el.innerHTML=navHTML+'<div class="empty-note">אין '+st.absMany+' ב'+mLabel+'</div>';return;
@@ -234,18 +244,24 @@ function hrSupDetail(st, sid) {
   var rowsHTML='';
   if(!records.length){rowsHTML='<div class="loading-note">אין '+st.absMany+' בחודש זה</div>';}
   else{
-    hrSortSupRecords(records).forEach(function(r){
+    // לפי ימים — תג לוח אחד ליום, ובתוכו הסדרים לפי סדר היום (שעת ההתחלה שבהגדרות)
+    var lastDay=null;
+    hrSortSupRecords(records, hrCfgOf(st).sessions).forEach(function(r){
       var lbl=r.mark==='l'?('איחור — '+(r.minutes||0)+' ד׳'):(LBL[r.mark]||r.mark);
       var noteStr=r.note?(' — '+r.note):'';
-      // התאריך — תג לוח: היום בשבוע, היום בחודש גדול, והחודש; ומימינו הסדר והסימון
-      var dh=hrDayHeb(r.session_date);
+      if(r.session_date!==lastDay){
+        if(lastDay!==null) rowsHTML+='</div></div>';
+        lastDay=r.session_date;
+        var dh=hrDayHeb(r.session_date);
+        rowsHTML+='<div class="mh-day"><span class="mh-cal"><small>'+esc(hrDow(r.session_date))+'</small><b>'+esc(hebDayLabel(dh.day))+'</b><small>'+esc(_hcMN(dh.hy)[dh.mi]||'')+'</small></span><div class="mh-day-rows">';
+      }
       rowsHTML+='<div class="mark-hist-row">';
-      rowsHTML+='<span class="mh-cal"><small>'+esc(hrDow(r.session_date))+'</small><b>'+esc(hebDayLabel(dh.day))+'</b><small>'+esc(_hcMN(dh.hy)[dh.mi]||'')+'</small></span>';
       rowsHTML+='<span class="mh-main"><span class="mark-hist-sess">'+esc(r.session)+'</span>'+
         '<span class="'+atvCls(r.mark)+' hist-mark">'+esc(lbl)+esc(noteStr)+'</span></span>';
       rowsHTML+='<button data-act="'+st.p+'-mark-edit" data-rec="'+esc(r.client_id)+'" data-sid="'+esc(sid)+'" data-code="'+esc(r.mark)+'" class="mark-edit-btn">'+icon('edit')+'עריכה</button>';
       rowsHTML+='</div>';
     });
+    rowsHTML+='</div></div>';
   }
 
   openModal(MSG_MONTH_DETAIL+name,

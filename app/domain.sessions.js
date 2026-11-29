@@ -54,9 +54,13 @@ function hrSortTreats(list) {
 }
 
 // פירוט ההשגחה — לפי התאריך, ובתוכו לפי שם הסדר.
-function hrSortSupRecords(list) {
+// לפי יום, ובתוך היום — לפי סדר היום: שעת ההתחלה של הסדר בהגדרות, ובלעדיה מקומו ברשימת הסדרים, ואחר כך השם.
+function hrSortSupRecords(list, sessions) {
+  var ord = {};
+  (sessions || []).forEach(function (x, i) { if (x && x.name) ord[x.name] = (x.start_time || '99:99') + ':' + String(100 + i); });
+  var key = function (n) { return ord[n] || '99:99:999'; };
   return list.slice().sort(function (a, b) {
-    return sortCompare(a.session_date, b.session_date) || sortCompare(a.session, b.session);
+    return sortCompare(a.session_date, b.session_date) || sortCompare(key(a.session), key(b.session)) || sortCompare(a.session, b.session);
   });
 }
 
@@ -356,6 +360,8 @@ function hrSummaryHTML(st, cnts){
   add(cnts.ap||0, 'באישור',   'ap');
   add(cnts.ak||0, 'בבית',     'ak');
   add(cnts.a||0,  'מנוחה',    'a');
+  // מי שלא סומן — באפור, בסוף (u: שורת סימון בלי סטטוס)
+  add(cnts.u||0,  'לא סומנו', 'u');
   return parts.join('');
 }
 
@@ -478,7 +484,7 @@ function hrRenderTodaySessions(st) {
   daySess.forEach(function(rec){
     if(st.exam&&rec.session!==lastSubj){lastSubj=rec.session;html+='<div class="day-card-tag">'+esc(rec.session||'')+'</div>';}
     var cnts={};
-    Object.values(hrMarks(rec)).forEach(function(m){if(m.status)cnts[m.status]=(cnts[m.status]||0)+1;});
+    Object.values(hrMarks(rec)).forEach(function(m){var c=m.status||'u';cnts[c]=(cnts[c]||0)+1;});
     var name=st.exam?(rec.cls?(HR_CLS_NAME[rec.cls]||rec.cls)+(rec.extra?' · מבחן נוסף':''):hrRecLabel(rec)):hrRecLabel(rec);
     var meta=st.exam?hrSessHebFmt(rec):(rec.filled_by_name||'');
     html+='<div data-act="'+st.p+'-edit-session" data-id="'+esc(rec.client_id)+'" class="day-row">'+

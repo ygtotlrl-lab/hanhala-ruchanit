@@ -77,6 +77,17 @@
 .mark-hist-row .hist-mark{white-space:nowrap;flex:none;font-size:var(--fs-3)}
 /* כפתור העריכה — רוחב אחד בכל השורות */
 .mark-hist-row .mark-edit-btn{width:78px;display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-2)}
+/* הפירוט — יום אחד לבלוק: תג הלוח בצד, והסדרים שלו לפי סדר היום */
+.mh-day{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--sp-5);align-items:start;padding:var(--sp-4) 0;border-bottom:1px solid var(--border)}
+.mh-day:last-child{border-bottom:none}
+.mh-day-rows{display:flex;flex-direction:column;min-width:0}
+.mh-day-rows .mark-hist-row{grid-template-columns:minmax(0,1fr) 78px;padding:var(--sp-2) 0;border-bottom:1px dashed var(--border)}
+.mh-day-rows .mark-hist-row:last-child{border-bottom:none}
+/* מיון ההשגחה — מתחת לחודש, בשבבים */
+.sup-sort{display:flex;align-items:center;gap:var(--sp-4);margin:calc(-1 * var(--sp-3)) 0 var(--sp-5)}
+.sup-sort-l{font-size:var(--fs-2);font-weight:700;color:var(--text-3);flex:none}
+.sup-sort .fchips{margin:0;flex:1}
+.sup-sort .fchip{flex:1 1 0;min-width:0;height:32px}
 
 
 /* ── טופס הרישום: הדיאלוג שמהמצבה, התגובות וההגדרות ── */

@@ -620,6 +620,7 @@ function hrStreamActions(st) {
   a[p + 'del-session']   = function (el) { hrDeleteSession(st, id(el)); };
   // כיוון הדפדוף נכנס לחישוב אינדקס — ולכן מומר למספר כאן.
   a[p + 'sup-nav']       = function (el) { hrSupNav(st, Number(el.getAttribute('data-dir'))); };
+  a[p + 'sup-sort']      = function (el) { S[st.v + 'SupSort'] = el.getAttribute('data-id'); hrRenderSupervision(st); };
   a[p + 'sup-detail']    = function (el) { hrSupDetail(st, id(el)); };
   a[p + 'mark-edit']     = function (el) { hrSupEditMarkDlg(st, el.getAttribute('data-rec'),
                                              el.getAttribute('data-sid'), el.getAttribute('data-code')); };

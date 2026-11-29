@@ -107,7 +107,7 @@ function _hrPaintArchive(st, el, records, warn) {
         entries.forEach(function(entry){
           var rec=entry.rec;
           var cnts={};
-          Object.values(hrMarks(rec)).forEach(function(m){if(m.status)cnts[m.status]=(cnts[m.status]||0)+1;});
+          Object.values(hrMarks(rec)).forEach(function(m){var c=m.status||'u';cnts[c]=(cnts[c]||0)+1;});
           var sId=uid('s'+rec.client_id);
           html+='<div class="arc-sess-card">';
           html+='<div class="arc-sess-head" data-act="toggle-panel" data-panel="'+esc(sId)+'">';
