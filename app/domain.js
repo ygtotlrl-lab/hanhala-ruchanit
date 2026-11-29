@@ -456,8 +456,8 @@ async function hrSessionsPull(t, win) {
   if (ctxStale(_ep) || !r || !r.ok) return null;
   var pend = function (tt) { return function (k) { return pendHas(PEND_KV_PREFIX[tt] + k); }; };
   var pk = function (tt) { return function (k) { return PEND_KV_PREFIX[tt] + k; }; };
-  MIRROR[t] = mergeCore(MIRROR[t] || [], r.sRows, { isPending: pend(t), pendKey: pk(t) });
-  MIRROR[st.child] = mergeCore(MIRROR[st.child] || [], r.mRows, { isPending: pend(st.child), pendKey: pk(st.child) });
+  MIRROR[t] = mergeCore(MIRROR[t] || [], r.sRows, { isPending: pend(t), pendKey: pk(t), full: !win });
+  MIRROR[st.child] = mergeCore(MIRROR[st.child] || [], r.mRows, { isPending: pend(st.child), pendKey: pk(st.child), full: !win });
   mirrorSave(t); mirrorSave(st.child);
   return hrMirrorRecs(t);
 }
@@ -639,7 +639,7 @@ async function hrReportValsPull() {
   } catch (e) { rows = null; }
   if (!rows) return false;
   MIRROR[t] = mergeCore(MIRROR[t] || [], rows, { isPending: function (k) { return pendHas(PEND_KV_PREFIX[t] + k); },
-                                                   pendKey: function (k) { return PEND_KV_PREFIX[t] + k; } });
+                                                   pendKey: function (k) { return PEND_KV_PREFIX[t] + k; }, full: true });
   mirrorSave(t);
   return true;
 }
@@ -650,7 +650,7 @@ async function hrStudentsPull(ep) {
   if (ep != null && ctxStale(ep)) return false;
   if (s === null || !Array.isArray(s)) return false;
   var mergedS = mergeCore(_hrStudentsRaw(), s, { isPending: hrPendingFor('hr_students_rows'),
-                                                  mergePair: hrStudentPair, pendKey: function (k) { return PK_STUDENT + k; } });
+                                                  mergePair: hrStudentPair, pendKey: function (k) { return PK_STUDENT + k; }, full: true });
   _hrStudentsSaveRaw(mergedS, true);
   return true;
 }
