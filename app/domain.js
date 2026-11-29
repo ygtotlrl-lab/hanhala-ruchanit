@@ -455,8 +455,9 @@ async function hrSessionsPull(t, win) {
   try { r = await hrRowsGetSessions(st.kind, win); } catch (e) { r = null; }
   if (ctxStale(_ep) || !r || !r.ok) return null;
   var pend = function (tt) { return function (k) { return pendHas(PEND_KV_PREFIX[tt] + k); }; };
-  MIRROR[t] = mergeCore(MIRROR[t] || [], r.sRows, { isPending: pend(t) });
-  MIRROR[st.child] = mergeCore(MIRROR[st.child] || [], r.mRows, { isPending: pend(st.child) });
+  var pk = function (tt) { return function (k) { return PEND_KV_PREFIX[tt] + k; }; };
+  MIRROR[t] = mergeCore(MIRROR[t] || [], r.sRows, { isPending: pend(t), pendKey: pk(t) });
+  MIRROR[st.child] = mergeCore(MIRROR[st.child] || [], r.mRows, { isPending: pend(st.child), pendKey: pk(st.child) });
   mirrorSave(t); mirrorSave(st.child);
   return hrMirrorRecs(t);
 }
@@ -618,7 +619,7 @@ async function hrPushToCloud() {
     if (ids.length) { try { var rr = await hrStudentsCloudGet(ids); if (rr.ok) remoteSt = rr.rows; } catch(e1) {} }
     if (ctxStale(_ep)) return;
     _hrStudentsSaveRaw(mergeCore(localSt, remoteSt, { isPending: hrPendingFor('hr_students_rows'),
-                                                      mergePair: hrStudentPair }), true);
+                                                      mergePair: hrStudentPair, pendKey: function (k) { return PK_STUDENT + k; } }), true);
   } catch (e) { hrWriteFail('hrPushToCloud', e); }
   var r = await pushDirty(null);
   if (ctxStale(_ep)) return;
@@ -637,7 +638,8 @@ async function hrReportValsPull() {
     }, 'client_id', null);
   } catch (e) { rows = null; }
   if (!rows) return false;
-  MIRROR[t] = mergeCore(MIRROR[t] || [], rows, { isPending: function (k) { return pendHas(PEND_KV_PREFIX[t] + k); } });
+  MIRROR[t] = mergeCore(MIRROR[t] || [], rows, { isPending: function (k) { return pendHas(PEND_KV_PREFIX[t] + k); },
+                                                   pendKey: function (k) { return PEND_KV_PREFIX[t] + k; } });
   mirrorSave(t);
   return true;
 }
@@ -648,7 +650,7 @@ async function hrStudentsPull(ep) {
   if (ep != null && ctxStale(ep)) return false;
   if (s === null || !Array.isArray(s)) return false;
   var mergedS = mergeCore(_hrStudentsRaw(), s, { isPending: hrPendingFor('hr_students_rows'),
-                                                  mergePair: hrStudentPair });
+                                                  mergePair: hrStudentPair, pendKey: function (k) { return PK_STUDENT + k; } });
   _hrStudentsSaveRaw(mergedS, true);
   return true;
 }
