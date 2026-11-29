@@ -1,5 +1,6 @@
 // app/screens/stats.js — סטטיסטיקה: שלושה סוגים — שמירת הסדרים · מבחנים · השעיות — ועשר סטטיסטיקות קבועות לכל סוג.
-// לצפייה בלבד, לכל מי שנכנס; בלי בחירת תקופה ובלי סינון — כל סטטיסטיקה נושאת את התקופה שלה (החודש העברי, או השנה מול אשתקד).
+// לצפייה בלבד, לכל מי שנכנס; בלי סינון — כל סטטיסטיקה נושאת את התקופה שלה (החודש העברי, או השנה מול אשתקד),
+// והחודש המוצג נבחר בסרגל שבראש המסך (`S._stxMonth`, כמו בהשגחה): כל הסטטיסטיקות עוברות איתו, וכל כניסה — החודש הנוכחי.
 // הכל נגזר מהמראה שבמכשיר בכל ציור, ואף סיכום אינו נשמר.
 import { esc } from '../../core/ui.js';
 import { dayDiff, dayIso, dayNoon, dayToday } from '../../core/util.js';
@@ -7,7 +8,7 @@ import { HR_ALERT_ABS, HR_ALERT_LATE, HR_CLS_LIST, HR_CLS_NAME, HR_EXAM_SUBJECTS
 import { S } from '../state.js';
 import { getActiveAbsences, getStudents, hrMarks, hrMirrorRecs } from '../domain.js';
 import { HR_STREAMS, hrExamGrp, hrIsLate, hrIsPrayer } from '../domain.sessions.js';
-import { HR_PER, hrKeyParts, hrMonthKey, hrMonthKeyAdd, hrMonthKeyNow, hrMonthKeyOfIso, hrStudentOn } from '../domain.periods.js';
+import { HR_PER, hrFirstMonthKey, hrKeyParts, hrMonthKey, hrMonthKeyAdd, hrMonthKeyNow, hrMonthKeyOfIso, hrStudentOn } from '../domain.periods.js';
 import { _hcMN, _hcYL } from '../domain.hebdate.js';
 import { icon } from '../icons.js';
 
@@ -36,7 +37,28 @@ function screenStatsHTML() {
 }
 
 function statsKind() { var k = S._stxKind; return STX_KINDS.some(function (t) { return t.k === k; }) ? k : 'attend'; }
-function statsOpen(k) { S._stxKind = k; }
+// כניסה מהראשי — החודש הנוכחי; מעבר לשונית — אותו חודש
+function statsOpen(k, keepMonth) { S._stxKind = k; if (!keepMonth) S._stxMonth = null; }
+
+// החודש המוצג — לא אחרי החודש הנוכחי, ולא לפני תחילת הרישום
+function stxNow() { var now = hrMonthKeyNow(), k = S._stxMonth; return (k && k <= now && k >= stxFirst()) ? k : now; }
+function stxFirst() { var a = dataStart(), b = hrFirstMonthKey(); return a < b ? a : b; }
+function statsNav(dir) {
+  var k = hrMonthKeyAdd(stxNow(), dir > 0 ? 1 : -1);
+  if (!k || k > hrMonthKeyNow() || k < stxFirst()) return;
+  S._stxMonth = k;
+  renderStats();
+}
+function navBarHTML() {
+  var vk = stxNow(), pk = hrMonthKeyAdd(vk, -1), nk = hrMonthKeyAdd(vk, 1);
+  var hasPrev = !!pk && pk >= stxFirst(), hasNext = !!nk && nk <= hrMonthKeyNow();
+  var b = function (dir, on, ico, lbl) {
+    return '<button data-act="stats-nav" data-dir="' + dir + '" class="sup-nav' + (on ? '' : ' sup-nav-off') + '"' + (on ? '' : ' disabled') +
+      ' aria-label="' + lbl + '">' + icon(ico) + '</button>';
+  };
+  return '<div class="sup-nav-bar">' + b(-1, hasPrev, 'prev', 'החודש הקודם') + '<span class="sup-nav-label">' + esc(mLabel(vk)) + '</span>' +
+    b(1, hasNext, 'next', 'החודש הבא') + '</div>';
+}
 
 function renderStats() {
   var tabs = document.getElementById('stx-tabs'), body = document.getElementById('stx-body');
@@ -48,7 +70,7 @@ function renderStats() {
   var cards;
   try { cards = k === 'exams' ? examCards() : k === 'susp' ? suspCards() : attendCards(); }
   catch (e) { console.error('[stats]', e); cards = [card('', '', empty('לא ניתן לחשב את הסטטיסטיקה כעת'))]; }
-  body.innerHTML = '<div class="stx-grid">' + cards.join('') + '</div>';
+  body.innerHTML = navBarHTML() + '<div class="stx-grid">' + cards.join('') + '</div>';
 }
 
 // ── חודשים ושנים ──
@@ -80,12 +102,12 @@ function schoolMonths(hy) {
 // השנה עד החודש הנוכחי, ואשתקד עד אותו חודש — המפתחות; ההשוואה מתחדשת בכל חודש, ומתאפסת באלול
 function upTo(hy, k) { var l = schoolMonths(hy), i = l.indexOf(k); return i < 0 ? [] : l.slice(0, i + 1); }
 function ytd() {
-  var now = hrMonthKeyNow(), hy = schoolYearOf(now), ly = lastYearOf(now);
+  var now = stxNow(), hy = schoolYearOf(now), ly = lastYearOf(now);
   return { hy: hy, now: now, cur: upTo(hy, now), last: ly ? upTo(schoolYearOf(ly), ly) : [] };
 }
 // חודשי שנת הלימודים מאלול עד מנחם אב, וכל אחד מול החודש שלו אשתקד
 function yearMonths() {
-  return schoolMonths(schoolYearOf(hrMonthKeyNow())).map(function (k) { return { k: k, name: mName(k), ly: lastYearOf(k) }; });
+  return schoolMonths(schoolYearOf(stxNow())).map(function (k) { return { k: k, name: mName(k), ly: lastYearOf(k) }; });
 }
 function inSet(list) { var o = {}; list.forEach(function (k) { o[k] = 1; }); return o; }
 
@@ -156,15 +178,14 @@ function hbars(rows, fmt, max) {
   }).join('') + '</div>';
 }
 // רשימת תלמידים ממוספרת: שם ושיעור, ובצד תגיות
-var PEOPLE_MAX = 12;   // רשימה ארוכה — שתים עשרה הראשונים, ושורת «ועוד N»
+var PEOPLE_MAX = 10;   // רשימה ארוכה — עשרה הראשונים, וכפתור «ועוד N» פורש את השאר
 function people(rows, emptyMsg) {
   if (!rows.length) return empty(emptyMsg);
   var more = rows.length - PEOPLE_MAX;
-  if (more > 0) rows = rows.slice(0, PEOPLE_MAX);
   return '<ol class="stx-pl">' + rows.map(function (r, i) {
-    return '<li><span class="stx-pn">' + (i + 1) + '</span><span class="stx-pw"><b>' + esc(r.name) + '</b><small>' + esc(r.sub || '') + '</small></span>' +
+    return '<li' + (i >= PEOPLE_MAX ? ' class="stx-x"' : '') + '><span class="stx-pn">' + (i + 1) + '</span><span class="stx-pw"><b>' + esc(r.name) + '</b><small>' + esc(r.sub || '') + '</small></span>' +
       '<span class="stx-pills">' + (r.pills || []).map(function (p) { return '<span class="stx-pill stx-pill-' + (p.tone || 'n') + '">' + esc(p.t) + '</span>'; }).join('') + '</span></li>';
-  }).join('') + '</ol>' + (more > 0 ? '<div class="stx-more">ועוד ' + more + '</div>' : '');
+  }).join('') + '</ol>' + (more > 0 ? '<button class="stx-more" data-act="stats-more">ועוד ' + more + '</button>' : '');
 }
 
 // ═══════════════ שמירת הסדרים ═══════════════
@@ -503,4 +524,4 @@ function suspCards() {
   return out;
 }
 
-export { renderStats, screenStatsHTML, statsHomeHTML, statsKind, statsOpen };
+export { renderStats, screenStatsHTML, statsHomeHTML, statsKind, statsNav, statsOpen };

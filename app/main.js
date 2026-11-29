@@ -36,7 +36,7 @@ import { intakeAddStudent, intakeCopy, intakeDelete, intakeFieldAdd, intakeFile,
 import { meetingBlockAdd, meetingCopy, meetingFlyerDel, meetingFlyerUpload, meetingDelete, meetingResponses, meetingSave, meetingSettings,
          meetingMode, meetingNew, meetingNewMake, meetingSearch, meetingView, meetingYear } from './screens/meeting.js';
 import { fcChipAdd, fcChipDel, fcToggle, renderForms, screenFormsHTML } from './screens/forms.js';
-import { renderStats, screenStatsHTML, statsOpen } from './screens/stats.js';
+import { renderStats, screenStatsHTML, statsNav, statsOpen } from './screens/stats.js';
 import { GATE_KEY, gateToken } from './gate.js';
 import { PUSH_ACTIONS, pushModal } from '../core/push.js';
 import { deleteFileEvent, fileScanPicked, openStudentFile, saveFileEvent } from './screens/file.js';
@@ -476,7 +476,9 @@ var DOM_ACTIONS = {
   'page':        function (el) { showPage(el.getAttribute('data-page')); },
   // סטטיסטיקה — הכפתור בראשי פותח את הסוג שלו, והלשונית במסך מחליפה סוג בלי לצאת
   'stats':       function (el) { statsOpen(el.getAttribute('data-k')); showPage('stats'); window.scrollTo(0, 0); },
-  'stats-tab':   function (el) { statsOpen(el.getAttribute('data-k')); renderStats(); },
+  'stats-tab':   function (el) { statsOpen(el.getAttribute('data-k'), true); renderStats(); },
+  'stats-nav':   function (el) { statsNav(+el.getAttribute('data-dir')); },
+  'stats-more':  function (el) { var l = el.previousElementSibling; if (l) l.classList.add('open'); el.remove(); },
   'page-nav':    function (el) {
                    showPage(el.getAttribute('data-page'));
                    document.querySelectorAll('.bn').forEach(function (b) { b.classList.remove('on'); });
