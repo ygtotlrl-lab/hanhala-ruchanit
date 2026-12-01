@@ -1,6 +1,6 @@
 // app/screens/login.js — הכניסה, תפריט המשתמש והחלפת משתמש
 import { MSG_FILL_LOGIN, MSG_LOGIN_ERR, MSG_NO_CRYPTO, MSG_OFF_NO_CRYPTO, MSG_OFF_NO_FP,
-         MSG_OFF_UNKNOWN, MSG_SERVER_ERR, dayToday, isNetErr,
+         MSG_OFF_UNKNOWN, MSG_SERVER_ERR, dayToday, errMsg, isNetErr,
          netTimeout } from '../../core/util.js';
 import { ctxSwitch } from '../../core/sync.js';
 import { lsGet } from '../../core/storage.js';
@@ -53,7 +53,7 @@ async function doLogin() {
       var el = document.getElementById('auth-err');
       // כשל מערכת בטוסט ולא ב-auth-err, ששמור למה שהמשתמש מתקן בהקלדה.
       if (el) el.textContent = '';
-      toast(MSG_LOGIN_ERR + ((e && e.message) || e || MSG_SERVER_ERR), null, 'bad');
+      toast(MSG_LOGIN_ERR + (e ? errMsg(e) : MSG_SERVER_ERR), null, 'bad');
     } catch (e2) {}
   }
 }
@@ -116,7 +116,7 @@ async function _doLoginInner() {
     if (!Array.isArray(cache) || !cache.length) {
       authLog(false, 'no_cache_offline', username);
       // שגיאת שרת בטוסט, והיעדר מטמון בערוץ המשתמש — שני סיווגים, שתי קריאות.
-      if (serverErr) toast(MSG_LOGIN_ERR + (serverErr.message || serverErr.code || MSG_SERVER_ERR), null, 'bad');
+      if (serverErr) toast(MSG_LOGIN_ERR + errMsg(serverErr), null, 'bad');
       else showErr(MSG_OFF_FIRST_LOGIN);
       return;
     }

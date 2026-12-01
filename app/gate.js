@@ -3,7 +3,7 @@
 // הקבצים — במאגר הפרטי hanhala-ruchanit-files, רק דרך השער: העלאה בגוף הבקשה, ופתיחה בקישור חתום שהשער מגיש.
 import { toast } from '../core/ui.js';
 import { lsGet, lsRemove, lsSet } from '../core/storage.js';
-import { getDeviceId } from '../core/util.js';
+import { errMsg, getDeviceId } from '../core/util.js';
 import { MSG_UPLOAD_FAIL, MSG_UPLOAD_NEEDS_NET, MSG_FILE_NO_PERM, MSG_FILE_OPEN_FAIL, MSG_NO_PERM } from './constants.js';
 import { AUTH, S } from './state.js';
 
@@ -137,7 +137,7 @@ async function gatePut(path, file) {
     if (r.status === 403) { toast(MSG_UPLOAD_FAIL + MSG_NO_PERM, null, 'bad'); return null; }
     if (!r.ok) throw new Error(String(r.status));
     return path;
-  } catch (e) { toast(MSG_UPLOAD_FAIL + ((e && e.message) || e), null, 'bad'); return null; }
+  } catch (e) { toast(MSG_UPLOAD_FAIL + errMsg(e), null, 'bad'); return null; }
 }
 
 // קישורים חתומים — לשעה, או בלי תפוגה (ttl:'forever' — סריקות המבחנים בגיליון שנשלח להורים); { נתיב: קישור }

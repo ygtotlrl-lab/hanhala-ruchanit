@@ -4,6 +4,7 @@
 import { pendMarkMany, schedulePush } from '../../core/sync.js';
 import { MIRROR, mirrorSave } from '../../core/mirror.js';
 import { esc, openModal, toast } from '../../core/ui.js';
+import { errMsg } from '../../core/util.js';
 import { exportDataUrl, exportFontCss } from '../../core/export.js';
 import { printFile } from '../../core/share.js';
 import { hebDayLabel, hebYearLabelFull } from '../../core/hebrew.js';
@@ -423,7 +424,7 @@ async function rpExport(sid) {
     printFile(html, name);
   } catch (e) {
     console.error('[rp-export]', e);
-    toast(MSG_PDF_FAIL + ((e && e.message) || e), null, 'warn');
+    toast(MSG_PDF_FAIL + errMsg(e), null, 'warn');
   }
 }
 

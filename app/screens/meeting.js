@@ -2,6 +2,7 @@
 // הדף עצמו — dapim/meeting, ציבורי: מספר הזהות של התלמיד פותח אותו (התלמיד והשיעור — מהמצבה, בשער), ובו עד שני רבנים ולכל אחד שעה פנויה.
 // ההגדרה — meeting_cfg: התאריך · משעה ועד שעה · אורך פגישה · פתוח לשיבוץ · טלפון המזכירות · שעות תפוסות; הרבנים — תמיד מאנשי הקשר.
 import { ask, esc, openModal, toast } from '../../core/ui.js';
+import { errMsg } from '../../core/util.js';
 import { HR_CLS_NAME, MSG_UPLOAD_FAIL, MSG_UPLOAD_NEEDS_NET, MSG_LINK_COPIED, MSG_MEET_CANCEL_AT, MSG_MEET_CANCEL_FAIL, MSG_MEET_CANCEL_HOUR, MSG_MEET_CANCEL_OK, MSG_MEET_CANCEL_PRE, MSG_MEET_CANCEL_TITLE, MSG_MEET_NEW, TTL_MEETING, TTL_MEETING_SET, TTL_RESP_PRE } from '../constants.js';
 import { AUTH, S, shell } from '../state.js';
 import { canEdit, hrCfgGet, hrCfgLocalGet, hrCfgSet, hrSetPending } from '../domain.js';
@@ -307,7 +308,7 @@ async function meetingFlyerUpload(input) {
   var ext = (f.name.split('.').pop() || 'png').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'png';
   var path = 'meeting/' + Date.now().toString(36) + '.' + ext;
   var res = await S.SB.storage.from('hr-public').upload(path, f, { contentType: f.type || undefined, upsert: false });
-  if (!res || res.error) { toast(MSG_UPLOAD_FAIL + ((res && res.error && res.error.message) || ''), null, 'bad'); return; }
+  if (!res || res.error) { toast(MSG_UPLOAD_FAIL + errMsg(res && res.error), null, 'bad'); return; }
   var el = document.getElementById('mt-flyer'); if (el) el.value = S.SB.storage.from('hr-public').getPublicUrl(path).data.publicUrl;
   await meetingSave(); _settingsPaint(_mtCfgNow());
 }

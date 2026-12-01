@@ -1,5 +1,5 @@
 // app/screens/students.js — מצבת התלמידים והסטטוסים
-import { uniqHas } from '../../core/util.js';
+import { errMsg, uniqHas } from '../../core/util.js';
 import { idEq, newClientId, pendMark, pendTag, schedulePush, tombKill } from '../../core/sync.js';
 import { isAdmin, sessUserId, usersNameOf } from '../../core/auth.js';
 import { ask, closeModal, comboDef, comboHTML, esc, openModal, toast } from '../../core/ui.js';
@@ -767,7 +767,7 @@ function importStudentsFromFile(input) {
         (bodyHTML || '<div>הכל תקין!</div>') + '</div>',
         '<button class="modal-ok btn" data-act="modal-close">סגירה</button>', mood);
     } catch(err) {
-      toast(MSG_FILE_READ_FAIL + (err.message||err), null, 'bad');
+      toast(MSG_FILE_READ_FAIL + errMsg(err), null, 'bad');
     }
   };
   if (isCsv) { reader.readAsText(file, 'UTF-8'); } else { reader.readAsArrayBuffer(file); }
@@ -795,7 +795,7 @@ function downloadImportTemplate() {
   exportXlsx({ name: 'תבנית ייבוא תלמידים', sheets: [{ name: 'תלמידים',
     cols: [{ label: 'שיעור', type: 'text', width: 14 }, { label: 'שם פרטי', type: 'text', width: 18 }, { label: 'שם משפחה', type: 'text', width: 18 }],
     rows: [[HR_CLS_NAME.a, 'יוסף', 'כהן']] }] })
-    .catch(function (e) { console.error('[xlsx]', e); toast(MSG_EXPORT_FAIL + ((e && e.message) || e), null, 'bad'); });
+    .catch(function (e) { console.error('[xlsx]', e); toast(MSG_EXPORT_FAIL + errMsg(e), null, 'bad'); });
 }
 
 // הדפסת המצבה — אותם תלמידים ואותה חלוקה כמו במסך: סה״כ · נוכחים · אינם נוכחים · השעיה.
@@ -834,7 +834,7 @@ async function printStudents() {
       ] });
   } catch (e) {
     console.error('[pdf]', e);
-    toast(MSG_PDF_FAIL + ((e && e.message) || e), null, 'bad');
+    toast(MSG_PDF_FAIL + errMsg(e), null, 'bad');
   }
 }
 

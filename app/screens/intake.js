@@ -1,6 +1,6 @@
 // app/screens/intake.js — קבלה לישיבה: הדיאלוג שמהמצבה, התגובות והגדרות הטופס — כמו טופס הרישום (app/screens/enroll.js), ובאותו שער.
 // הטופס עצמו — dapim/intake, דף ציבורי ששולח בלבד (hr_intake · והקבצים דרך השער, במאגר הפרטי תחת intake/). המסמכים לצפייה ולחתימה — בדלי הציבורי hr-public, תחת intake/.
-import { MSG_DELETE } from '../../core/util.js';
+import { MSG_DELETE, errMsg } from '../../core/util.js';
 import { ask, closeModal, dragDef, esc, openModal, toast } from '../../core/ui.js';
 import { hebYearLabelFull } from '../../core/hebrew.js';
 import { INTAKE_DEFAULT, MSG_UPLOAD_FAIL, MSG_UPLOAD_NEEDS_NET, MSG_DEL_FAIL_NET, MSG_LINK_COPIED, MSG_RESP_DEL_PRE, MSG_RESP_DEL_TITLE, MSG_RESP_RELOGIN, MSG_SAVE_FAIL_NET, TTL_INTAKE, TTL_RESP_PRE, TTL_SET_POST } from '../constants.js';
@@ -225,7 +225,7 @@ async function _upload(f) {
   var ext = (f.name.split('.').pop() || 'pdf').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'pdf';
   var path = 'intake/' + Date.now().toString(36) + '.' + ext;
   var res = await S.SB.storage.from(INTAKE_PUBLIC).upload(path, f, { contentType: f.type || undefined, upsert: false });
-  if (!res || res.error) { toast(MSG_UPLOAD_FAIL + ((res && res.error && res.error.message) || ''), null, 'bad'); return null; }
+  if (!res || res.error) { toast(MSG_UPLOAD_FAIL + errMsg(res && res.error), null, 'bad'); return null; }
   return S.SB.storage.from(INTAKE_PUBLIC).getPublicUrl(path).data.publicUrl;
 }
 // שלושה מקורות: מסמך חדש לצפייה (in-doc-new) · קובץ למסמך קיים (in-doc-up) · מסמך לפריט (in-item-doc)

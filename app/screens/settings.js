@@ -1,7 +1,7 @@
 // app/screens/settings.js — ההגדרות, המשתמשים וההרשאות
 import { MSG_MY_PASS_TITLE, MSG_OFF_NO_CRYPTO, MSG_OFF_NO_FP, MSG_OFF_USER_WRITE,
          MSG_PASS_CUR_BAD, MSG_PASS_SIX, MSG_PASS_UPDATE_FAIL, MSG_PASS_VERIFY_FAIL,
-         MSG_SERVER_ERR, uniqHas, netTimeout } from '../../core/util.js';
+         MSG_SERVER_ERR, errMsg, uniqHas, netTimeout } from '../../core/util.js';
 import { AUTH_ROLE_ADMIN, authPassFields, authUsersTable, authVerify, isAdmin, isAdminOf, usersRefresh,
          usersGet, usersSaveAll, usersSaveOne, writeUser } from '../../core/auth.js';
 import { closeModal, dragDef, dragOrder, esc, openModal, toast, uiNoDialog } from '../../core/ui.js';
@@ -319,7 +319,7 @@ async function saveUser() {
   try {
     res = await writeUser(id, obj);
   } catch (e) { errEl.textContent = MSG_OFF_USER_WRITE; return; }
-  if (!res || res.error) { errEl.textContent = 'שגיאה: ' + ((res && res.error && res.error.message) || MSG_SERVER_ERR); return; }
+  if (!res || res.error) { errEl.textContent = (res && res.error) ? errMsg(res.error) : MSG_SERVER_ERR; return; }
   // טבלת המשתמשים אינה בשכבת הדחיפה — בלי קידום אות הבדיקה המחזורית השינוי אינו נראה במכשירים אחרים.
   await hrTouchLastChanged();
   closeModal();
@@ -337,7 +337,7 @@ async function toggleUserActive(id, current) {
   try { res = await writeUser(id, {active: !current}); }
   catch (e) { toast(MSG_OFF_USER_WRITE, null, 'off'); return; }
   if (res && res.error) {
-    toast(MSG_ACTION_FAILED + (res.error.message || res.error.code || MSG_NO_LINK), null, 'bad');
+    toast(MSG_ACTION_FAILED + errMsg(res.error), null, 'bad');
     return;
   }
   // טבלת המשתמשים אינה בשכבת הדחיפה — בלי קידום אות הבדיקה המחזורית השינוי אינו נראה במכשירים אחרים.
@@ -428,7 +428,7 @@ async function changeMyPassword() {
   var chk;
   try { chk = await netTimeout(S.SB.from(authUsersTable()).select('client_id,active,pass_salt,pass_fp').eq('client_id', _u.client_id).maybeSingle()); }
   catch (e) { toast(MSG_PASS_NEEDS_NET, null, 'bad'); return; }
-  if (chk && chk.error) { toast(MSG_PASS_VERIFY_FAIL + (chk.error.message || MSG_SERVER_ERR), null, 'bad'); return; }
+  if (chk && chk.error) { toast(MSG_PASS_VERIFY_FAIL + errMsg(chk.error), null, 'bad'); return; }
   if (!chk || !chk.data) { toast(MSG_PASS_CUR_BAD, null, 'bad'); return; }
   var vOld = await authVerify(chk.data, oldPass);
   if (vOld === 'no-fp')     { toast('' + MSG_OFF_NO_FP, null, 'bad'); return; }
@@ -442,7 +442,7 @@ async function changeMyPassword() {
   if (!AUTH.user || AUTH.user.client_id !== _u.client_id) { toast(MSG_USER_SWITCHED_MID, null, 'bad'); return; }
   try { upd = await writeUser(_u.client_id, updObj); }
   catch (e2) { toast(MSG_OFF_USER_WRITE, null, 'off'); return; }
-  if (upd && upd.error) { toast(MSG_PASS_UPDATE_FAIL + (upd.error.message || MSG_SERVER_ERR), null, 'bad'); return; }
+  if (upd && upd.error) { toast(MSG_PASS_UPDATE_FAIL + errMsg(upd.error), null, 'bad'); return; }
   // טבלת המשתמשים אינה בשכבת הדחיפה — בלי קידום אות הבדיקה המחזורית השינוי אינו נראה במכשירים אחרים.
   await hrTouchLastChanged();
   // בלי זה הטביעה במטמון נשארת של הסיסמה הישנה, והכניסה האופליין מקבלת את הישנה ודוחה את החדשה.
@@ -476,7 +476,7 @@ async function renderUsersList() {
   _devs = await pushDevices();
   if (!res || res.error || !Array.isArray(res.data)) {
     if (local.length) { toast(MSG_PULL_STALE, null, 'off'); return; }
-    var em = (res && res.error && (res.error.message || res.error.code)) || MSG_NO_LINK;
+    var em = (res && res.error) ? errMsg(res.error) : MSG_NO_LINK;
     el.innerHTML = '<div class="load-err ld">' + stIcon('bad') + 'לא ניתן לטעון את רשימת המשתמשים' +
       '<div class="load-err-detail">' + esc(em) + '</div>' +
       '<button data-act="users-render" class="retry-btn">נסה שוב</button></div>';
@@ -525,7 +525,7 @@ async function usersDragApply(list, kind) {
     n++;
   }
   if (n) await hrTouchLastChanged();
-  if (bad) toast(MSG_ACTION_FAILED + (bad.message || bad.code || MSG_NO_LINK), null, 'bad');
+  if (bad) toast(MSG_ACTION_FAILED + errMsg(bad), null, 'bad');
   renderUsersList();
 }
 dragDef('user', usersDragApply);

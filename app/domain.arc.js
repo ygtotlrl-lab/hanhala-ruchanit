@@ -1,5 +1,5 @@
 // app/domain.arc.js — סדרים ושינה: הארכיון והייצוא, לשני הזרמים
-import { MSG_DELETE, dayToday } from '../core/util.js';
+import { MSG_DELETE, dayToday, errMsg } from '../core/util.js';
 import { idEq, tombKill } from '../core/sync.js';
 import { ask, closeModal, esc, openModal, toast } from '../core/ui.js';
 import { exportPdf, exportXlsx } from '../core/export.js';
@@ -296,7 +296,7 @@ async function _hrExportExcel(st, fromIso, toIso) {
       {name:'פירוט', cols:cols, rows:detail},
       {name:'לפי תלמיד', cols:sumCols, rows:sumRows}
     ]});
-  } catch(e){console.error('[xlsx]',e); toast(MSG_EXPORT_FAIL+((e&&e.message)||e), null, 'bad');}
+  } catch(e){console.error('[xlsx]',e); toast(MSG_EXPORT_FAIL+errMsg(e), null, 'bad');}
 }
 
 // המסמך — קוביות הסיכום לטווח, וטבלה לכל חודש עברי: שורה לכל סדר.
@@ -341,7 +341,7 @@ async function _hrExportPdf(st, fromIso, toIso) {
     }
     await exportPdf({title:st.doc, sub:HR_ORG+' · '+_hrRangeLabel(fromIso,toIso), date:hrTodayHebFmt(), name:_hrExportName(st),
       kpis:kpis, sections:[{title:'לפי חודש', note:tot.n+' '+st.many, cols:cols, groups:groups}]});
-  } catch(e){console.error('[pdf]',e); toast(MSG_PDF_FAIL+((e&&e.message)||e), null, 'bad');}
+  } catch(e){console.error('[pdf]',e); toast(MSG_PDF_FAIL+errMsg(e), null, 'bad');}
 }
 
 export { hrArcEdit, hrDeleteSession, hrExportConfirm, hrRenderArchive, hrShowExportDialog };
