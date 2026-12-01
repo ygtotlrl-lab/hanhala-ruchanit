@@ -45,7 +45,7 @@ public class MainActivity extends ShellActivity {
     protected String offlineLine() { return "הנהלה רוחנית לא הצליחה להתחבר."; }
 
     @Override
-    protected String accentColor() { return "#1a3c6e"; }
+    protected String accentColor() { return "#1a3a6b"; }
 
     // ── התראות (FCM) ──
     // הדף שואל את המעטפת על האסימון (op: token), ובלחיצה על «הפעלה» — גם על ההרשאה (op: enable, אנדרואיד 13+);

@@ -6,7 +6,7 @@ self.APP = Object.freeze({
   shortName: 'הנהלה רוחנית',
   description: 'מערכת ניהול הנהלה רוחנית לישיבה',
   prefix: 'hr_',
-  colors: { theme: '#1a3c6e', background: '#1a3c6e' },
+  colors: { theme: '#1a3a6b', background: '#1a3a6b' },
   // דף האופליין של ה-service worker — הכהה לפי אסימוני הערכה הכהה של האפליקציה
   offline: { light: { bg: '#1a3a6b', ink: '#FFFFFF' }, dark: { bg: '#0d151d', ink: '#e8eef5' } },
   // מפתח anon ציבורי ולא מפתח שירות — ההרשאות נאכפות במסד.
@@ -20,11 +20,9 @@ self.APP = Object.freeze({
     url: 'https://ygtotlrl-lab.github.io/hanhala-ruchanit/',
     // משפט שלם ולא שם בלבד — הפועל מתאים למין השם
     offlineLine: 'הנהלה רוחנית לא הצליחה להתחבר.',
-    // צבע כפתור הניסיון החוזר בדף האופליין של המעטפת
-    accent: '#1a3c6e',
     // לעולם אינו יורד — בלי קידום המכשיר המותקן אינו מקבל את ה-APK החדש.
-    versionCode: 37,
-    versionName: '18.0',
+    versionCode: 38,
+    versionName: '18.1',
     launcherBg: { kind: 'solid', color: '#FFFFFF' },
     // אפליקציות אחרות שקישור intent: רשאי לפתוח — שם ⟵ חבילה; ריק — המעטפת אינה פותחת אף אחת
     launch: {},
