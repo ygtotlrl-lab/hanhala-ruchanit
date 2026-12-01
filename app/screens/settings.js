@@ -1,11 +1,12 @@
 // app/screens/settings.js — ההגדרות, המשתמשים וההרשאות
-import { MSG_MY_PASS_TITLE, MSG_OFF_NO_CRYPTO, MSG_OFF_NO_FP, MSG_OFF_USER_WRITE,
-         MSG_PASS_CUR_BAD, MSG_PASS_SIX, MSG_PASS_UPDATE_FAIL, MSG_PASS_VERIFY_FAIL,
+import { MSG_LOCKED, MSG_MY_PASS_TITLE, MSG_OFF_USER_WRITE,
+         MSG_PASS_CUR_BAD, MSG_PASS_LEN, MSG_PASS_UPDATE_FAIL, MSG_PASS_VERIFY_FAIL,
          MSG_SERVER_ERR, errMsg, uniqHas, netTimeout } from '../../core/util.js';
-import { AUTH_ROLE_ADMIN, authPassFields, authUsersTable, authVerify, isAdmin, isAdminOf, usersRefresh,
+import { AUTH_ROLE_ADMIN, AUTH_USER_COLS, authPassFields, isAdmin, isAdminOf, usersRefresh,
          usersGet, usersSaveAll, usersSaveOne, writeUser } from '../../core/auth.js';
 import { closeModal, dragDef, dragOrder, esc, openModal, toast, uiNoDialog } from '../../core/ui.js';
 import { bellHTML, pushDevices } from '../../core/push.js';
+import { dbCheck } from '../gate.js';
 import { MSG_ACTION_FAILED, MSG_FILL_ALL_X, MSG_NO_LINK,
          MSG_NO_USER_SESSION, MSG_PASS_MISMATCH_X, MSG_PASS_NEEDS_NET,
          MSG_PASS_UPDATED_NO_FP, MSG_PASS_UPDATED_X,
@@ -143,7 +144,7 @@ ${contactsPaneHTML()}
 }
 
 // נאכפת ביצירה ובשינוי בלבד — אכיפה בכניסה נועלת בחוץ סיסמה תקפה שאינה בתבנית.
-var PASS_SIX_RE = /^[0-9]{6}$/;
+var PASS_LEN_RE = /^[0-9]{8,20}$/;
 
 function showSettingsHome() {
   ['students','attend','sleep','reports','forms','system'].forEach(function(m) {
@@ -283,7 +284,7 @@ function userFormHTML() {
     '<label class="ga-sw" for="um-notify"><span>'+icon('bell')+'מקבל התראות</span><input type="checkbox" class="ga-swi" id="um-notify"></label>'+
     // אין שדה «סיסמה נוכחית» — אין עמודת סיסמה גלויה לקרוא ממנה.
     '<label id="um-pass-label" for="um-pass">סיסמה חדשה (6 ספרות)</label>'+
-    '<input type="password" id="um-pass" placeholder="••••••" maxlength="6" inputmode="numeric" autocomplete="new-password" class="um-pass">'+
+    '<input type="password" id="um-pass" placeholder="••••••••" maxlength="20" inputmode="numeric" autocomplete="new-password" class="um-pass">'+
     '<div class="um-pass-hint" id="um-pass-hint">השאר ריק כדי לשמור סיסמה קיימת</div>'+
     '<div class="auth-err" id="um-err"></div>';
 }
@@ -309,7 +310,7 @@ async function saveUser() {
   if (!id && !pass) { errEl.textContent = 'יש להזין סיסמה עבור משתמש חדש'; return; }
   var noFp = false;
   if (pass) {
-    if (!PASS_SIX_RE.test(pass)) { errEl.textContent = MSG_PASS_SIX; return; }
+    if (!PASS_LEN_RE.test(pass)) { errEl.textContent = MSG_PASS_LEN; return; }
     var made = await authPassFields(pass);
     obj.pass_salt = made.pass_salt; obj.pass_fp = made.pass_fp;
     if (!made.pass_fp) noFp = true;
@@ -398,11 +399,11 @@ function myPasswordModal() {
   var lbl = 'mp-lbl';
   openModal(MSG_MY_PASS_TITLE,
     '<label class="' + lbl + '" for="mp-cur">סיסמה נוכחית</label>' +
-    '<input type="password" id="mp-cur" maxlength="6" inputmode="numeric" autocomplete="current-password" class="' + fld + '">' +
+    '<input type="password" id="mp-cur" maxlength="20" inputmode="numeric" autocomplete="current-password" class="' + fld + '">' +
     '<label class="' + lbl + '" for="mp-new">סיסמה חדשה (6 ספרות)</label>' +
-    '<input type="password" id="mp-new" maxlength="6" inputmode="numeric" autocomplete="new-password" class="' + fld + '">' +
+    '<input type="password" id="mp-new" maxlength="20" inputmode="numeric" autocomplete="new-password" class="' + fld + '">' +
     '<label class="' + lbl + '" for="mp-new2">אימות סיסמה חדשה</label>' +
-    '<input type="password" id="mp-new2" maxlength="6" inputmode="numeric" autocomplete="new-password" class="' + fld + '">' +
+    '<input type="password" id="mp-new2" maxlength="20" inputmode="numeric" autocomplete="new-password" class="' + fld + '">' +
     '<div id="mp-err" class="mp-err"></div>',
     '<button data-act="modal-close" class="md-btn-ghost-lg">ביטול</button>' +
     '<button id="mp-save" data-act="my-pass-save" data-ksave class="md-btn-primary-lg">' + icon('save') + 'שמירה</button>');
@@ -422,18 +423,16 @@ async function changeMyPassword() {
   var oldPass = c1.value.trim(), newPass = n1.value.trim(), newPass2 = n2.value.trim();
   if (!navigator.onLine) { toast(MSG_OFF_USER_WRITE, null, 'off'); return; }
   if (!oldPass || !newPass || !newPass2) { toast(MSG_FILL_ALL_X, null, 'bad'); return; }
-  if (!PASS_SIX_RE.test(newPass)) { toast(MSG_PASS_SIX, null, 'warn'); return; }
+  if (!PASS_LEN_RE.test(newPass)) { toast(MSG_PASS_LEN, null, 'warn'); return; }
   if (newPass !== newPass2) { toast(MSG_PASS_MISMATCH_X, null, 'bad'); return; }
-  // לא var {data} — הוא בולע את השגיאה, וכשל רשת היה מוצג כ«הסיסמה הנוכחית שגויה».
-  var chk;
-  try { chk = await netTimeout(S.SB.from(authUsersTable()).select('client_id,active,pass_salt,pass_fp').eq('client_id', _u.client_id).maybeSingle()); }
+  // הסיסמה הנוכחית נבדקת בשרת הכניסה — הטביעה סגורה לקריאה, והבדיקה נספרת בנעילה כמו כניסה.
+  var vOld;
+  try { vOld = await netTimeout(dbCheck(_u.client_id, oldPass)); }
   catch (e) { toast(MSG_PASS_NEEDS_NET, null, 'bad'); return; }
-  if (chk && chk.error) { toast(MSG_PASS_VERIFY_FAIL + errMsg(chk.error), null, 'bad'); return; }
-  if (!chk || !chk.data) { toast(MSG_PASS_CUR_BAD, null, 'bad'); return; }
-  var vOld = await authVerify(chk.data, oldPass);
-  if (vOld === 'no-fp')     { toast('' + MSG_OFF_NO_FP, null, 'bad'); return; }
-  if (vOld === 'no-crypto') { toast('' + MSG_OFF_NO_CRYPTO, null, 'bad'); return; }
-  if (vOld !== 'ok')        { toast(MSG_PASS_CUR_BAD, null, 'bad'); return; }
+  if (vOld === 'net')    { toast(MSG_PASS_NEEDS_NET, null, 'bad'); return; }
+  if (vOld === 'locked') { toast(MSG_LOCKED, null, 'bad'); return; }
+  if (vOld === 'server') { toast(MSG_PASS_VERIFY_FAIL + MSG_SERVER_ERR, null, 'bad'); return; }
+  if (vOld !== 'ok')     { toast(MSG_PASS_CUR_BAD, null, 'bad'); return; }
   var made = await authPassFields(newPass);
   var updObj = { pass_salt: made.pass_salt, pass_fp: made.pass_fp };
   // אין נפילה-חזרה כשעמודות הטביעה חסרות — היא הייתה כותבת סיסמה גלויה; השינוי נכשל בקול.
@@ -469,7 +468,7 @@ async function renderUsersList() {
   // לא var {data} = await — פירוק בולע את res.error, וכשל רשת היה מוצג כ«אין משתמשים».
   var res;
   // הסדר נשמר ב-hr_users.sort ומסתנכרן — סדר שנשמר במכשיר בלבד שונה בכל מכשיר.
-  try { res = await netTimeout(S.SB.from('hr_users').select('*')
+  try { res = await netTimeout(S.SB.from('hr_users').select(AUTH_USER_COLS.join(','))
     .order('sort', { ascending: true, nullsFirst: false }).order('full_name')); }
   catch (e) { res = { error: { message: (e && e.message) || 'timeout' } }; }
   // מי הפעיל התראות במכשיר — מהשער, למנהל בלבד; בלי רשת — הפעמון ריק

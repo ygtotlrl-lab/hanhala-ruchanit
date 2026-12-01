@@ -1,5 +1,5 @@
 // app/screens/login.js — הכניסה, תפריט המשתמש והחלפת משתמש
-import { MSG_FILL_LOGIN, MSG_LOGIN_ERR, MSG_NO_CRYPTO, MSG_OFF_NO_CRYPTO, MSG_OFF_NO_FP,
+import { MSG_FILL_LOGIN, MSG_LOCKED, MSG_LOGIN_ERR, MSG_NO_CRYPTO, MSG_OFF_NO_CRYPTO, MSG_OFF_NO_FP,
          MSG_OFF_UNKNOWN, MSG_SERVER_ERR, dayToday, errMsg, isNetErr,
          netTimeout } from '../../core/util.js';
 import { ctxSwitch } from '../../core/sync.js';
@@ -33,7 +33,7 @@ function screenLoginHTML() {
   </div>
   <div class="auth-box" data-ks>
     <div class="auth-field"><label for="auth-user">שם משתמש</label><input aria-label="שם משתמש" type="text" id="auth-user" placeholder="שם משתמש" autocomplete="username"></div>
-    <div class="auth-field"><label for="auth-pass">סיסמה</label><input type="password" id="auth-pass" class="auth-pass" placeholder="••••••" maxlength="6" inputmode="numeric" autocomplete="current-password"></div>
+    <div class="auth-field"><label for="auth-pass">סיסמה</label><input type="password" id="auth-pass" class="auth-pass" placeholder="••••••••" maxlength="20" inputmode="numeric" autocomplete="current-password"></div>
     <button class="auth-btn" id="auth-btn" data-act="login" data-busy="&lt;span class=&quot;btn-spin&quot; role=&quot;status&quot; aria-label=&quot;בודק&quot;&gt;&lt;/span&gt;" data-ksave data-noguard>כניסה למערכת</button>
     <div class="auth-err" id="auth-err"></div>
 
@@ -86,6 +86,7 @@ async function _doLoginInner() {
   var serverErr = (!netFail && a && a.kind === 'server') ? { message: MSG_SERVER_ERR } : null;
   // authoritativeNo — אין משתמש פעיל כזה או שהסיסמה לא התאימה: תשובה סמכותית, ואסור ליפול אחריה לעותק המקומי,
   // אחרת סיסמה שהוחלפה בענן או משתמש שהושבת ממשיכים להיכנס מהמטמון.
+  if (a && a.kind === 'locked') { showErr(MSG_LOCKED, 'bad'); return; }
   if (a && a.kind === 'bad' && a.why === 'nofp') {
     if (!a.logged) authLog(false, 'no_fp_online', username);
     showErr(MSG_NO_FP_ONLINE); return;
@@ -224,7 +225,7 @@ async function hrHandoffResume() {
     if (res && res.error) { if (isNetErr(res.error)) net = false; else return false; }
     else row = res ? res.data : null;
   } catch (e) { net = false; }
-  if (net && (!row || row.active !== true || row.pass_fp !== cu.pass_fp)) return false;
+  if (net && (!row || row.active !== true || String(row.pass_rev) !== String(cu.pass_rev))) return false;
   ctxSwitch();
   AUTH.user = net ? row : cu;
   AUTH.offlineLogin = !net;
@@ -327,7 +328,7 @@ function switchUser(id, name) {
   openModal(MSG_SWITCH_TITLE,
     '<div class="switch-name" id="switch-name"></div>'+
     '<div class="switch-sub">'+subTitle+'</div>'+
-    '<input type="password" aria-label="סיסמת המשתמש שאליו עוברים" id="switch-pass" placeholder="סיסמה" maxlength="6" inputmode="numeric" autocomplete="current-password" class="switch-pass">'+
+    '<input type="password" aria-label="סיסמת המשתמש שאליו עוברים" id="switch-pass" placeholder="סיסמה" maxlength="20" inputmode="numeric" autocomplete="current-password" class="switch-pass">'+
     '<div id="switch-err" class="switch-err"></div>',
     '<button data-act="modal-close" class="md-btn-ghost-lg">'+cancelTxt+'</button>'+
     '<button data-act="switch-confirm" data-ksave data-noguard class="md-btn-primary-lg">'+enterTxt+'</button>', icon('user'));
@@ -346,6 +347,7 @@ async function confirmSwitch() {
     a=await netTimeout(dbAuth({ id: String(S._hrSwitchId) }, pass), HR_LOGIN_NET_MS);
   } catch(eSw){ netFail=true; }
   if(!a||a.kind==='net'||a.kind==='server') netFail=true;
+  if(a&&a.kind==='locked'){errEl.textContent=MSG_LOCKED;return;}
   var permsP=null;
   var u=null;
   // .single() מחזיר error גם כשאין שורה — אין כאן תשובה סמכותית, וכל כישלון מנסה את העותק המקומי.

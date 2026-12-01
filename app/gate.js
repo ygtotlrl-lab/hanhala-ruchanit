@@ -48,10 +48,24 @@ async function dbAuth(who, pass) {
   j = await r.json().catch(function () { return {}; });
   // logged — השרת רשם את הכישלון ביומן בעצמו, מיד; הלקוח רושם רק מה שהשרת לא ראה
   if (r.status === 401) return { kind: 'bad', why: j.why || 'bad', logged: j.logged === true };
+  // נעילה אחרי ניסיונות שגויים — תשובה סמכותית, ואינה נופלת לעותק שבמכשיר
+  if (r.status === 429) return { kind: 'locked', logged: j.logged === true };
   if (r.status !== 200 || !j.session || !j.user) return { kind: 'server' };
   var x = await S.SB.auth.setSession({ access_token: j.session.access_token, refresh_token: j.session.refresh_token });
   if (x.error) return { kind: 'server' };
   return { kind: 'ok', user: j.user };
+}
+// בדיקת סיסמה בלבד, בלי סשן — הסיסמה הנוכחית בשינוי סיסמה; נספרת בנעילה כמו כניסה
+async function dbCheck(id, pass) {
+  var r, j;
+  try {
+    r = await fetch(self.APP.supabase.url + '/functions/v1/hr-auth', { method: 'POST', headers: _hdrs({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ id: String(id), password: pass, device: _device(), check: true }) });
+  } catch (e) { return 'net'; }
+  j = await r.json().catch(function () { return {}; });
+  if (r.status === 429) return 'locked';
+  if (r.status === 401) return 'bad';
+  return (r.status === 200 && j.ok === true) ? 'ok' : 'server';
 }
 // כניסה אופליין — כשהרשת חוזרת, הסשן נוצר בשקט מהסיסמה שבזיכרון
 async function dbSession(username, pass) { var a = await dbAuth({ username: username }, pass); return a.kind === 'ok'; }
@@ -159,4 +173,4 @@ async function gateOpen(path) {
   toast(r && r.login ? MSG_GATE_RELOGIN : r && r.perm ? MSG_FILE_NO_PERM : MSG_FILE_OPEN_FAIL, null, 'bad');
 }
 
-export { GATE_KEY, gateCall, gateToken, gateExt, gateForget, gateLinks, gateLogin, gateOpen, gatePut, gateRenew, dbAuth };
+export { GATE_KEY, gateCall, gateToken, gateExt, gateForget, gateLinks, gateLogin, gateOpen, gatePut, gateRenew, dbAuth, dbCheck };

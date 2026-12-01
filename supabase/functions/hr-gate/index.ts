@@ -375,10 +375,22 @@ Deno.serve(async (req) => {
   if (act === 'submit') return pubSubmit(b);
 
   if (act === 'login') {
+    // רק מהאפליקציה — דף שמעתיק אותה מכתובת אחרת אינו מקבל אסימון
+    const org = req.headers.get('origin') || '';
+    if (org && org !== 'https://ygtotlrl-lab.github.io' && !org.startsWith('http://localhost') && !org.startsWith('http://127.0.0.1')) return out({ error: 'denied' }, 403);
     const r = await db.from(USERS).select('client_id,active,pass_salt,pass_fp').eq('username', String(b.username || '')).maybeSingle();
     const u = r.data;
     if (!u || u.active !== true || !u.pass_salt || !u.pass_fp) return out({ error: 'denied' }, 401);
-    if (!same(await passFp(String(b.password || ''), u.pass_salt), u.pass_fp)) return out({ error: 'denied' }, 401);
+    // אותה נעילה כמו בשרת הכניסה (hr-auth): 5 ניסיונות שגויים ב-15 דקות, והכישלון נרשם ונספר
+    const since = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+    const lk = await db.from('sh_sync_log').select('id', { count: 'exact', head: true })
+      .eq('action', 'login_fail').like('key', '%wrong_credentials%').eq('details->>uid', u.client_id).gte('created_at', since);
+    if ((lk.count || 0) >= 5) return out({ error: 'locked' }, 429);
+    if (!same(await passFp(String(b.password || ''), u.pass_salt), u.pass_fp)) {
+      await db.from('sh_sync_log').insert({ device_id: null, user_name: null, action: 'login_fail', key: 'gate_wrong_credentials', record_count: 0,
+        details: { typed_username: String(b.username || ''), online: true, uid: u.client_id } });
+      return out({ error: 'denied' }, 401);
+    }
     const exp = Date.now() + TOKEN_DAYS * 864e5;
     const p = b64u(JSON.stringify({ u: u.client_id, exp }));
     return out({ token: p + '.' + (await sign(p)), exp });
