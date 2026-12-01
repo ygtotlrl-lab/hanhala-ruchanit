@@ -1,7 +1,7 @@
 // app/main.js — העלייה, הניווט, מפת הפעולות ובורר התאריך העברי
 import { MSG_OFF_USER_WRITE, appConfigure, dayIso, dayNoon, getDeviceId,
          netTimeout } from '../core/util.js';
-import { ctxEpoch, ctxStale, eraKeys, pendAlertDismiss, pendCount,
+import { ctxEpoch, ctxStale, eraKeys, pendCount,
          plStampRead, runSave, sbWatch } from '../core/sync.js';
 import { lsOpen } from '../core/storage.js';
 import { exportConfigure } from '../core/export.js';
@@ -10,8 +10,8 @@ import { bootRun } from '../core/boot-run.js';
 import { MIRROR, mirrorKey, mirrorTables } from '../core/mirror.js';
 import { authUsersTable, lkReset, sessActive, sessGet, sessSet,
          usersSanitize } from '../core/auth.js';
-import { actWire, closeAsk, closeModal, comboInput, comboMore, comboPick, dragCancel, dragDown, dragMove,
-         dragUp, esc, modalDismiss, openModal, swApply, swHideUpdate, toast } from '../core/ui.js';
+import { actWire, alertClose, closeAsk, closeModal, comboInput, comboMore, comboPick, dragCancel, dragDown, dragMove, dragUp, esc,
+         modalDismiss, openModal, swApply, swHideUpdate, toast } from '../core/ui.js';
 import { HEB_DOW, hebDayLabel, hebToGreg, hebYearInfo } from '../core/hebrew.js';
 import { HR_EXPORT_FONTS, HR_MIRROR_TABLES, HR_ORG, HR_PERMS_KEY, HR_SET_FLAT, KV_TABLE, MSG_ACCESS_LIMITED, MSG_SOON_TITLE, MSG_TABLES_MISSING, PEND_KV_PREFIX, PK_SET, PUSH_TABLES } from './constants.js';
 import { AUTH, S, shell } from './state.js';
@@ -444,8 +444,7 @@ var DOM_ACTIONS = {
   'sw-dismiss':          function () { swHideUpdate(); },
   'reason-row-del':      function (el) { return _hrRemoveRow(el, el.parentNode); },
   // התראות התשתית נבנות ב-JS — לכן הן מנותבות במפה ולא במאזין ישיר על הכפתור.
-  'ls-alert-close':      function () { var el = document.getElementById('ls-alert'); if (el) el.remove(); },
-  'pend-alert-ok':       function () { pendAlertDismiss(); },
+  'alert-close':         function (el) { alertClose(el); },
   'lk-stay':             function () { lkReset(); },
   'user-toggle': function (el) { return toggleUserActive(el.getAttribute('data-id'),
                                    el.getAttribute('data-active') === '1'); },
