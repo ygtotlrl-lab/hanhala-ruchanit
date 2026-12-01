@@ -92,12 +92,15 @@ async function perms() {
 async function who(token: string) {
   const [p, s] = String(token || '').split('.');
   if (!p || !s || !same(s, await sign(p))) return null;
-  let pl: { u: string; exp: number };
+  let pl: { u: string; exp: number; r?: string };
   try { pl = JSON.parse(unb64u(p)); } catch { return null; }
   if (!pl.exp || pl.exp < Date.now()) return null;
-  const r = await db.from(USERS).select('client_id,role,active,full_name').eq('client_id', pl.u).maybeSingle();
+  const r = await db.from(USERS).select('client_id,role,active,full_name,pass_rev').eq('client_id', pl.u).maybeSingle();
   if (!r.data || r.data.active !== true) return null;
-  return r.data as { client_id: string; role: string; full_name: string };
+  // האסימון קשור לסיסמה שבה ניתן — החלפת סיסמה מבטלת כל אסימון קודם, גם את החידושים שלו
+  const rev = String(r.data.pass_rev ?? '');
+  if (pl.r !== rev) return null;
+  return { client_id: r.data.client_id, role: r.data.role, full_name: r.data.full_name, rev } as { client_id: string; role: string; full_name: string; rev: string };
 }
 async function can(u: { role: string }, mod: string, need: 'view' | 'edit') {
   const p = await perms();
@@ -378,7 +381,7 @@ Deno.serve(async (req) => {
     // רק מהאפליקציה — דף שמעתיק אותה מכתובת אחרת אינו מקבל אסימון
     const org = req.headers.get('origin') || '';
     if (org && org !== 'https://ygtotlrl-lab.github.io' && !org.startsWith('http://localhost') && !org.startsWith('http://127.0.0.1')) return out({ error: 'denied' }, 403);
-    const r = await db.from(USERS).select('client_id,active,pass_salt,pass_fp').eq('username', String(b.username || '')).maybeSingle();
+    const r = await db.from(USERS).select('client_id,active,pass_salt,pass_fp,pass_rev').eq('username', String(b.username || '')).maybeSingle();
     const u = r.data;
     if (!u || u.active !== true || !u.pass_salt || !u.pass_fp) return out({ error: 'denied' }, 401);
     // אותה נעילה כמו בשרת הכניסה (hr-auth): 5 ניסיונות שגויים ב-15 דקות, והכישלון נרשם ונספר
@@ -392,7 +395,7 @@ Deno.serve(async (req) => {
       return out({ error: 'denied' }, 401);
     }
     const exp = Date.now() + TOKEN_DAYS * 864e5;
-    const p = b64u(JSON.stringify({ u: u.client_id, exp }));
+    const p = b64u(JSON.stringify({ u: u.client_id, exp, r: String(u.pass_rev ?? '') }));
     return out({ token: p + '.' + (await sign(p)), exp });
   }
 
@@ -402,7 +405,7 @@ Deno.serve(async (req) => {
   // חידוש — אסימון תקף מחליף את עצמו בחדש ל-30 יום, בלי סיסמה: הצפייה בתגובות נשארת פתוחה כל עוד האפליקציה בשימוש
   if (act === 'renew') {
     const exp = Date.now() + TOKEN_DAYS * 864e5;
-    const p = b64u(JSON.stringify({ u: u.client_id, exp }));
+    const p = b64u(JSON.stringify({ u: u.client_id, exp, r: u.rev }));
     return out({ token: p + '.' + (await sign(p)), exp });
   }
 
