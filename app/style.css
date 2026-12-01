@@ -146,7 +146,7 @@ header{justify-content:space-between;padding:0 var(--sp-6)}
 }
 .inner{padding:var(--sp-7) var(--sp-7);max-width:var(--col);width:100%;margin:0 auto;box-sizing:border-box;overflow-x:hidden}
 .gap{flex:1}
-.btn{display:inline-flex;align-items:center;gap:var(--sp-4);background:var(--brand-fill);color:var(--on-dark);border:2px solid var(--brand-fill);border-radius:var(--r-6);padding:var(--sp-4) var(--sp-7);font-family:Heebo;font-size:var(--fs-3);font-weight:600;cursor:pointer;transition:all var(--dur-3);box-shadow:var(--shadow);white-space:nowrap}
+.btn{display:inline-flex;align-items:center;gap:var(--sp-4);background:var(--brand-fill);color:var(--on-dark);border:2px solid var(--brand-fill);border-radius:var(--r-6);padding:var(--sp-4) var(--sp-7);font-family:Heebo;font-size:var(--fs-3);font-weight:600;cursor:pointer;transition:all var(--dur-3);box-shadow:var(--shadow)}
 .btn:active{transform:translateY(1px)}
 .btn:disabled{opacity:var(--op-4);cursor:default}
 .btn.out{background:var(--card);color:var(--brand-ink);border-color:var(--brand-ink)}
@@ -200,7 +200,7 @@ header{justify-content:space-between;padding:0 var(--sp-6)}
 .admin-grp .admin-item{background:none;border-radius:var(--r-4);color:var(--brand-ink)}
 .admin-grp .admin-item:hover{background:var(--card)}
 .admin-grp .admin-ico{width:36px;height:36px;border-radius:50%;background:var(--card);color:var(--brand-ink);align-items:center;flex:none}
-.avatar-btn{align-items:center;display:flex;font-size:var(--fs-3);border:0;background:var(--brand-fill);color:var(--on-brand);cursor:pointer;font-family:Heebo;font-weight:600;gap:var(--sp-4);padding:var(--sp-4) var(--sp-6);border-radius:var(--r-6);transition:all var(--dur-3);white-space:nowrap}
+.avatar-btn{align-items:center;display:flex;font-size:var(--fs-3);border:0;background:var(--brand-fill);color:var(--on-brand);cursor:pointer;font-family:Heebo;font-weight:600;gap:var(--sp-4);padding:var(--sp-4) var(--sp-6);border-radius:var(--r-6);transition:all var(--dur-3)}
 .avatar-ico{font-size:var(--fs-4)}
 .avatar-wrap{align-items:center;display:flex;position:relative}
 .danger-strong{color:var(--bad)}
