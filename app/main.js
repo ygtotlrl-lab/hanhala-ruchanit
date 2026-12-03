@@ -24,7 +24,7 @@ import { loadDash, refreshDashStats, screenHomeHTML } from './screens/home.js';
 import { closeUserMenu, confirmSwitch, doLogin, doLogout, onAfterLogin, hrHandoffResume, hrHandoffSave, loadPerms, screenLoginHTML,
          switchUserEl, toggleUserMenu } from './screens/login.js';
 import { addAbsenceReason, changeMyPassword, myPasswordModal, openAddUser, openEditUser,
-         renderSettings, renderUsersList, saveAbsenceReasons, savePerms, saveUser, setDeviceStatus,
+         renderSettings, renderUsersList, saveAbsenceReasons, savePerms, saveUser, setDeviceStatus, toggleDevices, USERS_CACHE,
          screenSettingsHTML, showSettingsHome, showSettingsModule,
          toggleUserActive } from './screens/settings.js';
 import { loadSleep, screenSleepHTML } from './screens/sleep.js';
@@ -91,7 +91,7 @@ var LS_CFG = {
   // ומפתח המכשיר של הרשימה הלבנה (DKEY): בלעדיו המכשיר המאושר נחסם בכניסה הבאה.
   keys: function () {
     return [LS_CFG.logKey, LS_CFG.dismissKey, DEV_CFG.key, PEND_CFG.key,
-            BK_CFG.flagKey, BK_CFG.logQueueKey, HR_PERMS_KEY, GATE_KEY, DKEY]
+            BK_CFG.flagKey, BK_CFG.logQueueKey, HR_PERMS_KEY, GATE_KEY, DKEY, USERS_CACHE]
       .concat(eraKeys(), mirrorTables().map(mirrorKey),
               Object.keys(HR_SET_FLAT).map(function (k) { return HR_SET_FLAT[k]; }));
   }
@@ -578,6 +578,7 @@ var DOM_ACTIONS = {
   'fc-opt-del':           function (el) { fcChipDel(el); },
   'mt-mode':              function (el) { meetingMode(el.getAttribute('data-v')); },
   'users-render':         function () { return renderUsersList(); },
+  'dev-toggle':           function (el) { return toggleDevices(el.getAttribute('data-uid')); },
   'dev-set':              function (el) { return setDeviceStatus(el.getAttribute('data-dev'), el.getAttribute('data-uid'), el.getAttribute('data-st')); },
   'hc-toggle':            function () { _hcToggle(); },
   // «ללא תאריך סיום» והוספת תאריך — אחד מהשניים; בחירה באחד מבטלת את השני

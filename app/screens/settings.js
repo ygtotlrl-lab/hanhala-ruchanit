@@ -6,6 +6,7 @@ import { AUTH_ROLE_ADMIN, AUTH_USER_COLS, authPassFields, isAdmin, isAdminOf, us
          usersGet, usersSaveAll, usersSaveOne, writeUser } from '../../core/auth.js';
 import { closeModal, dragDef, dragOrder, esc, openModal, toast, uiNoDialog } from '../../core/ui.js';
 import { bellHTML, pushDevices } from '../../core/push.js';
+import { lsGet, lsSet } from '../../core/storage.js';
 import { dbCheck } from '../gate.js';
 import { MSG_ACTION_FAILED, MSG_FILL_ALL_X, MSG_NO_LINK,
          MSG_NO_USER_SESSION, MSG_PASS_MISMATCH_X, MSG_PASS_NEEDS_NET,
@@ -464,20 +465,25 @@ async function renderUsersList() {
     var x = a.sort == null ? Infinity : a.sort, y = b.sort == null ? Infinity : b.sort;
     return x - y || String(a.full_name || '').localeCompare(String(b.full_name || ''), 'he');
   });
+  // הפעמונים והמכשירים — גם הם מהמכשיר תחילה (USERS_CACHE), ומתעדכנים מהענן כמו שאר הרשימה
+  _cacheRead();
   el.innerHTML = local.length ? _usersHTML(local) : '<div class="ld">טוען...</div>';
   // לא var {data} = await — פירוק בולע את res.error, וכשל רשת היה מוצג כ«אין משתמשים».
-  var res;
+  // שלוש המשיכות במקביל: המשתמשים · הפעמונים (מהשער) · המכשירים (hr_devices, למנהל בלבד)
   // הסדר נשמר ב-hr_users.sort ומסתנכרן — סדר שנשמר במכשיר בלבד שונה בכל מכשיר.
-  try { res = await netTimeout(S.SB.from('hr_users').select(AUTH_USER_COLS.join(','))
-    .order('sort', { ascending: true, nullsFirst: false }).order('full_name')); }
-  catch (e) { res = { error: { message: (e && e.message) || 'timeout' } }; }
-  // מי הפעיל התראות במכשיר — מהשער, למנהל בלבד; בלי רשת — הפעמון ריק
-  _devs = await pushDevices();
-  // הרשימה הלבנה — המכשירים של כל משתמש (hr_devices, למנהל בלבד); בלי רשת — בלי שורת המכשירים
-  try {
-    var dv = await netTimeout(S.SB.from('hr_devices').select('device,user_key,status,devname,ip,org,city,first_at,last_at,note').order('last_at', { ascending: false }));
-    _wl = (dv && !dv.error && Array.isArray(dv.data)) ? dv.data : null;
-  } catch (eD) { _wl = null; }
+  var got = await Promise.all([
+    netTimeout(S.SB.from('hr_users').select(AUTH_USER_COLS.join(','))
+      .order('sort', { ascending: true, nullsFirst: false }).order('full_name'))
+      .catch(function (e) { return { error: { message: (e && e.message) || 'timeout' } }; }),
+    pushDevices().catch(function () { return null; }),
+    netTimeout(S.SB.from('hr_devices').select('device,user_key,status,devname,ip,org,city,first_at,last_at,note'))
+      .catch(function () { return null; })
+  ]);
+  var res = got[0];
+  if (got[1] && typeof got[1] === 'object') _devs = got[1];
+  var dv = got[2];
+  if (dv && !dv.error && Array.isArray(dv.data)) _wl = dv.data;
+  _cacheWrite();
   if (!res || res.error || !Array.isArray(res.data)) {
     if (local.length) { toast(MSG_PULL_STALE, null, 'off'); return; }
     var em = (res && res.error) ? errMsg(res.error) : MSG_NO_LINK;
@@ -496,6 +502,20 @@ async function renderUsersList() {
 
 var _devs = {};
 var _wl = null;
+// מטמון המסך במכשיר — הפעמונים והמכשירים של כל משתמש; הציור הראשון ממנו, בלי להמתין לרשת
+var USERS_CACHE = 'hr_users_screen';
+function _cacheRead() {
+  try { var c = JSON.parse(lsGet(USERS_CACHE) || 'null'); if (c) { if (c.devs) _devs = c.devs; if (Array.isArray(c.wl)) _wl = c.wl; } } catch (e) { /* */ }
+}
+function _cacheWrite() { try { lsSet(USERS_CACHE, JSON.stringify({ devs: _devs, wl: _wl })); } catch (e) { /* */ } }
+// פתוח או סגור — לכל משתמש; ממתין פותח את הרשימה שלו
+var _wlOpen = {};
+function toggleDevices(uid) { _wlOpen[uid] = !_wlIsOpen(uid); renderUsersList(); }
+function _wlIsOpen(uid) {
+  if (uid in _wlOpen) return _wlOpen[uid];
+  return !!(_wl || []).some(function (d) { return d.user_key === String(uid) && d.status === 'pending'; });
+}
+function _wlLabel(d) { return d.note || d.devname || d.device; }
 function _wlWhen(t) {
   try { var d = new Date(t); return ('0' + d.getDate()).slice(-2) + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
   catch (e) { return ''; }
@@ -505,12 +525,19 @@ function _wlUserHTML(uid) {
   if (!_wl) return '';
   var rows = _wl.filter(function (d) { return d.user_key === String(uid) && d.status !== 'blocked'; });
   if (!rows.length) return '';
-  rows.sort(function (a, b) { return (a.status === 'pending' ? 0 : 1) - (b.status === 'pending' ? 0 : 1); });
-  return '<div class="wl">' + rows.map(function (d) {
+  // ממתינים בראש, ובתוך כל קבוצה — לפי הא״ב
+  rows.sort(function (a, b) {
+    return (a.status === 'pending' ? 0 : 1) - (b.status === 'pending' ? 0 : 1) || String(_wlLabel(a)).localeCompare(String(_wlLabel(b)), 'he');
+  });
+  var pend = rows.filter(function (d) { return d.status === 'pending'; }).length, open = _wlIsOpen(uid);
+  var head = '<button type="button" class="wl-head' + (open ? ' is-open' : '') + '" data-act="dev-toggle" data-uid="' + esc(String(uid)) + '" aria-expanded="' + open + '">' +
+    'מכשירים · ' + rows.length + (pend ? '<span class="wl-pend">' + pend + ' ממתין</span>' : '') + '<span class="wl-chev" aria-hidden="true"></span></button>';
+  if (!open) return '<div class="wl is-closed">' + head + '</div>';
+  return '<div class="wl">' + head + rows.map(function (d) {
     var pend = d.status === 'pending';
     var where = [d.org, d.city].filter(Boolean).join(' · ');
     return '<div class="wl-row' + (pend ? ' is-pend' : '') + '">' +
-      '<div class="wl-name">' + esc(d.note || d.devname || d.device) +
+      '<div class="wl-name">' + esc(_wlLabel(d)) +
         '<small>' + esc((d.note && d.devname ? d.devname + ' · ' : '') + d.device + (where ? ' · ' + where : '') + ' · ' + _wlWhen(d.last_at)) + '</small></div>' +
       (pend
         ? '<button class="btn sm wl-ok" data-act="dev-set" data-dev="' + esc(d.device) + '" data-uid="' + esc(d.user_key) + '" data-st="approved">' + icon('check') + 'אישור</button>' +
@@ -577,6 +604,6 @@ async function usersDragApply(list, kind) {
 dragDef('user', usersDragApply);
 
 export { addAbsenceReason, changeMyPassword, myPasswordModal, openAddUser, openEditUser,
-         renderSettings, renderUsersList, saveAbsenceReasons, savePerms, saveUser, setDeviceStatus,
+         renderSettings, renderUsersList, saveAbsenceReasons, savePerms, saveUser, setDeviceStatus, toggleDevices, USERS_CACHE,
          screenSettingsHTML, showSettingsHome, showSettingsModule,
          toggleUserActive };

@@ -368,3 +368,10 @@
 .wl-row .btn{flex:none;border-radius:var(--r-6)}
 .wl-blk{margin-top:var(--sp-4);font-size:var(--fs-2)}
 .wl-blk summary{cursor:pointer;color:var(--text-3);padding:var(--sp-2) 0}
+/* המכשירים של משתמש — שורת כותרת שנפתחת ונסגרת: «מכשירים · N», וכמה ממתינים בתג */
+.wl-head{display:flex;align-items:center;gap:var(--sp-3);width:100%;background:none;border:0;padding:var(--sp-2) var(--sp-3);font:inherit;font-size:var(--fs-2);color:var(--text-2);cursor:pointer;text-align:start}
+.wl-head:hover{color:var(--text)}
+.wl-pend{background:var(--warn-soft);color:var(--warn);border-radius:var(--r-8, 999px);padding:0 var(--sp-3);font-weight:600}
+.wl-chev{margin-inline-start:auto;width:8px;height:8px;border-inline-end:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);transition:transform var(--dur-3)}
+.wl-head.is-open .wl-chev{transform:rotate(-135deg)}
+.wl.is-closed{padding-bottom:var(--sp-2)}

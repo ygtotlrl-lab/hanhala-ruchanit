@@ -176,7 +176,7 @@ async function afterLogin(permsP) {
   dbg('[2/4] משתמש אומת — טוען הרשאות...');
   gateRenew(); // הצפייה בתגובות — מתחדשת בשקט, גם ברענון מהבאנר
   // התראות שהופעלו במכשיר — נרשמות מחדש על שם מי שנכנס, אחרי שהשער התחבר ברקע
-  setTimeout(function () { pushRefresh(); pushPrompt(); }, 4000);
+  setTimeout(function () { pushRefresh().then(function () { pushPrompt(); }); }, 4000);
   try { await loadPerms(permsP); } catch(e) { console.warn('[login] loadPerms failed:', e); }
   dbg('[3/4] מנווט לדף הבית...');
   // הסתרת מסך הכניסה והמעבר לבית רצים תמיד; כל עדכון משני עטוף בנפרד —
@@ -387,7 +387,7 @@ async function confirmSwitch() {
   AUTH.user=u;
   authLog(true,AUTH.offlineLogin?'switch_offline':'switch_online',u.username);
   if(_gatePass) gateLogin(u.username,_gatePass);
-  setTimeout(function () { pushRefresh(); pushPrompt(); }, 4000);
+  setTimeout(function () { pushRefresh().then(function () { pushPrompt(); }); }, 4000);
   permsP=permsFetch();
   await loadPerms(permsP);
   var hdru=document.getElementById('hdr-username');
