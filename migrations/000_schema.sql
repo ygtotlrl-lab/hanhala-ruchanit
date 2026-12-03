@@ -728,7 +728,7 @@ create policy hr_devices_admin_upd on public.hr_devices as permissive for update
 drop trigger if exists hr_devices_history on public.hr_devices;
 create trigger hr_devices_history AFTER INSERT OR DELETE OR UPDATE ON public.hr_devices FOR EACH ROW EXECUTE FUNCTION sh_history_log('device');
 -- אישור מחדש מאפס את המפתח: מכשיר שאיבד את המפתח שלו (ניקוי הדפדפן) — המנהל מבטל ומאשר, והמכשיר מקבל מפתח חדש בכניסה הבאה
-create or replace function public.hr_devices_rekey() returns trigger language plpgsql set search_path = public as $$
+create or replace function public.hr_devices_rekey() returns trigger language plpgsql security definer set search_path = public as $$
 begin
   if new.status = 'approved' and old.status is distinct from 'approved' then
     update public.hr_devices set key_hash = null where device = new.device;
@@ -737,3 +737,4 @@ begin
 end $$;
 drop trigger if exists hr_devices_rekey on public.hr_devices;
 create trigger hr_devices_rekey AFTER UPDATE OF status ON public.hr_devices FOR EACH ROW EXECUTE FUNCTION hr_devices_rekey();
+revoke all on function public.hr_devices_rekey() from public, anon, authenticated;
