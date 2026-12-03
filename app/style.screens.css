@@ -361,8 +361,10 @@
 .wl-name{flex:1;min-width:0}
 .wl-name small{display:block;color:var(--text-3);overflow-wrap:anywhere}
 .wl-tag{color:var(--ok);font-weight:600}
-.wl-x{display:inline-flex;color:var(--text-3)}
+.wl-x{display:inline-flex;color:var(--text-3);background:none;border:0;padding:var(--sp-1);cursor:pointer}
 .wl-x .ico{width:15px;height:15px;margin:0}
-.wl-no{color:var(--bad)}
+.wl-row .btn.wl-ok{background:var(--ok-soft);color:var(--ok);border:1px solid var(--ok-line)}
+.wl-row .btn.wl-no{background:var(--bad-soft);color:var(--bad);border:1px solid var(--bad-line)}
+.wl-row .btn{flex:none}
 .wl-blk{margin-top:var(--sp-4);font-size:var(--fs-2)}
 .wl-blk summary{cursor:pointer;color:var(--text-3);padding:var(--sp-2) 0}
