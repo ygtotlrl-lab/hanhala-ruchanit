@@ -40,6 +40,7 @@ function _credOk() { return !!(_cred && AUTH.user && AUTH.user.username === _cre
 // התשובה: ok — המשתמש; bad — תשובה סמכותית (why: nouser · bad · nofp); net — אין רשת שמישה; server — תקלה בשרת.
 function _device() { try { return getDeviceId(); } catch (e) { return ''; } }
 // מפתח המכשיר — השרת נותן אותו בכניסה הראשונה של מכשיר שאושר ברשימה הלבנה, ובודק אותו בכל כניסה; בלעדיו אין גם כניסה אופליין
+// במרשם המפתחות (LS_CFG.keys ב-main.js) — מפתח שאינו במרשם נמחק בכל עלייה, והמכשיר היה נחסם בכניסה הבאה
 var DKEY = 'hr_dkey';
 function deviceKey() { return lsGet(DKEY) || ''; }
 // בקשת כניסה אחת בכל רגע — שתיים במקביל (פסק זמן, ואחריו הכניסה ברקע) מתנגשות בשרת, ואחת מהן נכשלת
@@ -185,4 +186,4 @@ async function gateOpen(path) {
   toast(r && r.login ? MSG_GATE_RELOGIN : r && r.perm ? MSG_FILE_NO_PERM : MSG_FILE_OPEN_FAIL, null, 'bad');
 }
 
-export { deviceKey, GATE_KEY, gateCall, gateToken, gateExt, gateForget, gateLinks, gateLogin, gateOpen, gatePut, gateRenew, dbAuth, dbCheck };
+export { DKEY, deviceKey, GATE_KEY, gateCall, gateToken, gateExt, gateForget, gateLinks, gateLogin, gateOpen, gatePut, gateRenew, dbAuth, dbCheck };

@@ -37,7 +37,7 @@ import { meetingBlockAdd, meetingCopy, meetingFlyerDel, meetingFlyerUpload, meet
          meetingMode, meetingNew, meetingNewMake, meetingSearch, meetingView, meetingYear } from './screens/meeting.js';
 import { fcChipAdd, fcChipDel, fcToggle, renderForms, screenFormsHTML } from './screens/forms.js';
 import { renderStats, screenStatsHTML, statsNav, statsOpen } from './screens/stats.js';
-import { GATE_KEY, gateToken } from './gate.js';
+import { DKEY, GATE_KEY, gateToken } from './gate.js';
 import { PUSH_ACTIONS, pushModal } from '../core/push.js';
 import { deleteFileEvent, fileScanPicked, openStudentFile, saveFileEvent } from './screens/file.js';
 import { hrExamCamera, hrExamSetField, hrExamSetGrade, hrExamUpload, hrOpenFile } from './domain.exam.js';
@@ -87,10 +87,11 @@ var LS_CFG = {
   logKey: 'hr_ls_log',
   // חובה בתחילית האפליקציה — ה-origin משותף, וסימן בלי תחילית נדרס בכל דחייה.
   dismissKey: 'hr_sw_dismissed',
-  // מפתח שאינו במרשם נמחק בעלייה — ובהם האסימון של השער (GATE_KEY): בלעדיו כל עדכון היה מחייב כניסה מחדש לתגובות.
+  // מפתח שאינו במרשם נמחק בעלייה — ובהם האסימון של השער (GATE_KEY): בלעדיו כל עדכון היה מחייב כניסה מחדש לתגובות;
+  // ומפתח המכשיר של הרשימה הלבנה (DKEY): בלעדיו המכשיר המאושר נחסם בכניסה הבאה.
   keys: function () {
     return [LS_CFG.logKey, LS_CFG.dismissKey, DEV_CFG.key, PEND_CFG.key,
-            BK_CFG.flagKey, BK_CFG.logQueueKey, HR_PERMS_KEY, GATE_KEY]
+            BK_CFG.flagKey, BK_CFG.logQueueKey, HR_PERMS_KEY, GATE_KEY, DKEY]
       .concat(eraKeys(), mirrorTables().map(mirrorKey),
               Object.keys(HR_SET_FLAT).map(function (k) { return HR_SET_FLAT[k]; }));
   }
