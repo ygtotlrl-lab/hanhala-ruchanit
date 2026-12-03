@@ -700,3 +700,30 @@ drop trigger if exists hr_students_rows_history on public.hr_students_rows;
 create trigger hr_students_rows_history AFTER INSERT OR DELETE OR UPDATE ON public.hr_students_rows FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
 drop trigger if exists hr_users_history on public.hr_users;
 create trigger hr_users_history AFTER INSERT OR DELETE OR UPDATE ON public.hr_users FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
+
+-- רישום להתראות של הנהלה רוחנית — חסימה והתראה: מכשיר שברשימת החסומים (hr_push_block — מכשיר או כתובת הדחיפה) נדחה (42501) ומתריע;
+-- וכל מכשיר חדש שנרשם, או שמשתמש הרישום שלו מתחלף, מתריע לבעלים ולמנהלים. הרשימה — בלי הרשאה ל-anon ול-authenticated.
+create table if not exists public.hr_push_block (
+  device text primary key,
+  endpoint text,
+  reason text,
+  created_at timestamptz not null default now()
+);
+alter table public.hr_push_block enable row level security;
+revoke all on public.hr_push_block from anon, authenticated;
+create or replace function public.hr_push_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare ep text := coalesce((new.token::jsonb)->>'endpoint', new.token);
+begin
+  if new.app <> 'hanhala-ruchanit' then return new; end if;
+  if exists (select 1 from public.hr_push_block b where b.device = new.device or (b.endpoint is not null and b.endpoint = ep)) then
+    perform public.sh_alert('hanhala-ruchanit', 'ניסיון רישום חסום להתראות', 'מכשיר חסום ניסה להירשם להתראות · ' || new.device || ' · משתמש ' || coalesce(new.user_key,'?'), 'pushblock:' || new.device, interval '1 hour');
+    raise exception 'push registration blocked' using errcode = '42501';
+  end if;
+  if tg_op = 'INSERT' or new.user_key is distinct from old.user_key then
+    perform public.sh_alert('hanhala-ruchanit', 'מכשיר חדש נרשם להתראות', 'מכשיר ' || new.device || ' נרשם להתראות של הנהלה רוחנית · משתמש ' || coalesce(new.user_key,'?') || ' · ' || to_char(now() at time zone 'Asia/Jerusalem', 'DD.MM HH24:MI'), 'pushnew:' || new.device, interval '1 day');
+  end if;
+  return new;
+end $$;
+revoke all on function public.hr_push_guard() from public, anon, authenticated;
+create or replace trigger hr_push_guard before insert or update on public.sh_push for each row execute function public.hr_push_guard();
