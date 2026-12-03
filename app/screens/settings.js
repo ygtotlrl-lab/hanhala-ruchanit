@@ -484,6 +484,8 @@ async function renderUsersList() {
   var dv = got[2];
   if (dv && !dv.error && Array.isArray(dv.data)) _wl = dv.data;
   _cacheWrite();
+  // החלון «מכשירים» שפתוח — מתעדכן, אלא אם מקלידים בו שם
+  if (!(document.activeElement && document.activeElement.classList && document.activeElement.classList.contains('wl-in'))) _wlModalRefresh();
   if (!res || res.error || !Array.isArray(res.data)) {
     if (local.length) { toast(MSG_PULL_STALE, null, 'off'); return; }
     var em = (res && res.error) ? errMsg(res.error) : MSG_NO_LINK;
@@ -508,43 +510,58 @@ function _cacheRead() {
   try { var c = JSON.parse(lsGet(USERS_CACHE) || 'null'); if (c) { if (c.devs) _devs = c.devs; if (Array.isArray(c.wl)) _wl = c.wl; } } catch (e) { /* */ }
 }
 function _cacheWrite() { try { lsSet(USERS_CACHE, JSON.stringify({ devs: _devs, wl: _wl })); } catch (e) { /* */ } }
-// פתוח או סגור — לכל משתמש; ממתין פותח את הרשימה שלו
-var _wlOpen = {};
-function toggleDevices(uid) { _wlOpen[uid] = !_wlIsOpen(uid); renderUsersList(); }
-function _wlIsOpen(uid) {
-  if (uid in _wlOpen) return _wlOpen[uid];
-  return !!(_wl || []).some(function (d) { return d.user_key === String(uid) && d.status === 'pending'; });
-}
 function _wlLabel(d) { return d.note || d.devname || d.device; }
-function _wlWhen(t) {
-  try { var d = new Date(t); return ('0' + d.getDate()).slice(-2) + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
-  catch (e) { return ''; }
-}
-// שורת המכשירים של משתמש — ממתינים (עם «אישור» ו«חסימה») ואחריהם המאושרים (ו«ביטול»); החסומים — בסוף הרשימה
-function _wlUserHTML(uid) {
-  if (!_wl) return '';
-  var rows = _wl.filter(function (d) { return d.user_key === String(uid) && d.status !== 'blocked'; });
-  if (!rows.length) return '';
-  // ממתינים בראש, ובתוך כל קבוצה — לפי הא״ב
-  rows.sort(function (a, b) {
+function _wlOf(uid) {
+  return (_wl || []).filter(function (d) { return d.user_key === String(uid) && d.status !== 'blocked'; }).sort(function (a, b) {
     return (a.status === 'pending' ? 0 : 1) - (b.status === 'pending' ? 0 : 1) || String(_wlLabel(a)).localeCompare(String(_wlLabel(b)), 'he');
   });
-  var pend = rows.filter(function (d) { return d.status === 'pending'; }).length, open = _wlIsOpen(uid);
-  var head = '<button type="button" class="wl-head' + (open ? ' is-open' : '') + '" data-act="dev-toggle" data-uid="' + esc(String(uid)) + '" aria-expanded="' + open + '">' +
-    'מכשירים · ' + rows.length + (pend ? '<span class="wl-pend">' + pend + ' ממתין</span>' : '') + '<span class="wl-chev" aria-hidden="true"></span></button>';
-  if (!open) return '<div class="wl is-closed">' + head + '</div>';
-  return '<div class="wl">' + head + rows.map(function (d) {
+}
+// כפתור המכשירים — בין הפעמון לעיפרון; ממתין — נקודה על האייקון
+function _wlBtnHTML(uid) {
+  var rows = _wlOf(uid), pend = rows.some(function (d) { return d.status === 'pending'; });
+  return '<button data-act="dev-open" data-uid="' + esc(String(uid)) + '" class="ua-dev' + (pend ? ' has-pend' : '') + '" aria-label="מכשירים" title="' +
+    (pend ? 'מכשיר ממתין לאישור' : 'מכשירים · ' + rows.length) + '">' + icon('devices') + '</button>';
+}
+// החלון «מכשירים» של משתמש — לפי הא״ב (ממתינים ראשונים): שם שנערך במקום · הפרטים · אישור וחסימה, או ביטול האישור
+var _wlUid = null;
+function openDevices(uid) {
+  _wlUid = String(uid);
+  var u = usersGet().filter(function (x) { return String(x.client_id) === _wlUid; })[0];
+  openModal('מכשירים' + (u ? ' — ' + u.full_name : ''), _wlModalHTML(_wlUid), '', icon('devices'));
+}
+function _wlModalHTML(uid) {
+  var rows = _wlOf(uid);
+  if (!_wl) return '<p class="wl-empty">הרשימה אינה זמינה בלי חיבור.</p>';
+  if (!rows.length) return '<p class="wl-empty">אין מכשירים למשתמש הזה.</p>';
+  return '<div class="wl">' + rows.map(function (d) {
     var pend = d.status === 'pending';
     var where = [d.org, d.city].filter(Boolean).join(' · ');
+    var a = ' data-dev="' + esc(d.device) + '" data-uid="' + esc(d.user_key) + '"';
     return '<div class="wl-row' + (pend ? ' is-pend' : '') + '">' +
-      '<div class="wl-name">' + esc(_wlLabel(d)) +
-        '<small>' + esc((d.note && d.devname ? d.devname + ' · ' : '') + d.device + (where ? ' · ' + where : '') + ' · ' + _wlWhen(d.last_at)) + '</small></div>' +
+      '<div class="wl-name"><input class="wl-in" data-kent data-chg="dev-name"' + a + ' value="' + esc(_wlLabel(d)) + '" aria-label="שם המכשיר">' +
+        '<small>' + esc([d.devname, d.device, where, _wlWhen(d.last_at)].filter(Boolean).join(' · ')) + '</small></div>' +
       (pend
-        ? '<button class="btn sm wl-ok" data-act="dev-set" data-dev="' + esc(d.device) + '" data-uid="' + esc(d.user_key) + '" data-st="approved">' + icon('check') + 'אישור</button>' +
-          '<button class="btn sm wl-no" data-act="dev-set" data-dev="' + esc(d.device) + '" data-uid="' + esc(d.user_key) + '" data-st="blocked">' + icon('close') + 'חסימה</button>'
-        : '<span class="wl-tag">מאושר</span><button class="wl-x" data-act="dev-set" data-dev="' + esc(d.device) + '" data-uid="' + esc(d.user_key) + '" data-st="pending" aria-label="ביטול האישור" title="ביטול האישור">' + icon('close') + '</button>') +
+        ? '<button class="btn sm wl-ok" data-act="dev-set"' + a + ' data-st="approved">' + icon('check') + 'אישור</button>' +
+          '<button class="btn sm wl-no" data-act="dev-set"' + a + ' data-st="blocked">' + icon('close') + 'חסימה</button>'
+        : '<span class="wl-tag">מאושר</span><button class="wl-x" data-act="dev-set"' + a + ' data-st="pending" aria-label="ביטול האישור" title="ביטול האישור">' + icon('close') + '</button>') +
       '</div>';
   }).join('') + '</div>';
+}
+function _wlModalRefresh() {
+  var b = document.getElementById('modal-body');
+  if (_wlUid && b && b.querySelector('.wl, .wl-empty')) b.innerHTML = _wlModalHTML(_wlUid);
+}
+// שם המכשיר — note בלבד; הפרטים הטכניים אינם נערכים
+async function setDeviceName(el) {
+  var device = el.getAttribute('data-dev'), uid = el.getAttribute('data-uid'), name = String(el.value || '').trim().slice(0, 80);
+  if (!navigator.onLine) { toast(MSG_OFF_USER_WRITE, null, 'off'); return; }
+  var res;
+  try { res = await netTimeout(S.SB.from('hr_devices').update({ note: name || null }).eq('device', device).eq('user_key', uid)); }
+  catch (e) { res = { error: e }; }
+  if (res && res.error) { toast(MSG_ACTION_FAILED + errMsg(res.error), null, 'bad'); return; }
+  (_wl || []).forEach(function (d) { if (d.device === device && d.user_key === uid) d.note = name || null; });
+  _cacheWrite();
+  toast('השם נשמר', null, 'good');
 }
 function _wlBlockedHTML() {
   if (!_wl) return '';
@@ -562,6 +579,9 @@ async function setDeviceStatus(device, uid, st) {
   try { res = await netTimeout(S.SB.from('hr_devices').update(patch).eq('device', device).eq('user_key', uid)); }
   catch (e) { res = { error: e }; }
   if (res && res.error) { toast(MSG_ACTION_FAILED + errMsg(res.error), null, 'bad'); return; }
+  (_wl || []).forEach(function (d) { if (d.device === device && d.user_key === uid) d.status = st; });
+  _cacheWrite();
+  _wlModalRefresh();
   renderUsersList();
 }
 function _usersHTML(data) {
@@ -574,12 +594,12 @@ function _usersHTML(data) {
       '<div class="ur-name">'+esc(u.full_name)+'<br><small class="user-handle">@'+esc(u.username)+'</small></div>' +
       '<span class="ur-role '+esc(roleClass)+'">'+esc(roleLabel)+'</span>' +
       bellHTML(u.notify, _devs[u.client_id]) +
-      '<div class="ua">' +
+      '<div class="ua">' + _wlBtnHTML(u.client_id) +
         '<button data-act="user-edit" data-uid="'+esc(u.client_id)+'" data-uname="'+esc(u.full_name)+
         '" data-uusername="'+esc(u.username)+'" data-urole="'+esc(u.role)+'" data-unotify="'+(u.notify?'1':'')+'" aria-label="עריכה" title="עריכה">'+icon('edit')+'</button>' +
         '<button data-act="user-toggle" data-id="'+esc(u.client_id)+'" data-active="'+(u.active?'1':'0')+'" title="'+(u.active?'השבת':'הפעל')+'" aria-label="'+(u.active?'השבת':'הפעל')+'" class="'+(u.active?'ua-off':'ua-on')+'">'+icon('power')+'</button>' +
       '</div>' +
-    '</div>' + _wlUserHTML(u.client_id);
+    '</div>';
   }).join('') + _wlBlockedHTML();
 }
 
@@ -604,6 +624,6 @@ async function usersDragApply(list, kind) {
 dragDef('user', usersDragApply);
 
 export { addAbsenceReason, changeMyPassword, myPasswordModal, openAddUser, openEditUser,
-         renderSettings, renderUsersList, saveAbsenceReasons, savePerms, saveUser, setDeviceStatus, toggleDevices, USERS_CACHE,
+         renderSettings, renderUsersList, saveAbsenceReasons, savePerms, saveUser, openDevices, setDeviceName, setDeviceStatus, USERS_CACHE,
          screenSettingsHTML, showSettingsHome, showSettingsModule,
          toggleUserActive };

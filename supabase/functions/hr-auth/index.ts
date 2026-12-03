@@ -70,49 +70,59 @@ async function alertOwner(title: string, body: string, key: string) {
   if (error) console.error("[hr-auth] alert", error);
 }
 type Gate = { ok: true; dkey?: string } | { ok: false; why: string };
+// מה שאינו נדרש לתשובה — הספק והעיר, עדכון השורה וההתראה — רץ אחרי שהתשובה יצאה (waitUntil), ואינו מאט את הכניסה
+function later(p: Promise<unknown>) {
+  const q = p.catch((e) => console.error("[hr-auth] later", e));
+  try { (globalThis as unknown as { EdgeRuntime?: { waitUntil(p: Promise<unknown>): void } }).EdgeRuntime?.waitUntil(q); } catch { /* */ }
+}
 async function deviceGate(req: Request, u: { client_id: string; full_name?: string; username?: string }, device: string, dkey: string | null): Promise<Gate> {
   const who = u.full_name || u.username || u.client_id;
   const ua = (req.headers.get("user-agent") || "").slice(0, 300), ip = ipOf(req);
-  const g = await geo(ip);
-  const where = [g.org, g.city, ip].filter(Boolean).join(" · ");
   const name = devName(ua);
+  // הספק והעיר, עדכון השורה והתראה לבעלים — ברקע
+  const side = (patch: Record<string, unknown> | null, insert: Record<string, unknown> | null, alert: [string, string, string] | null) => later((async () => {
+    const g = await geo(ip);
+    const touch = { ua, ip, org: g.org, city: g.city, last_at: new Date().toISOString() };
+    if (insert) await admin.from("hr_devices").insert({ ...insert, ...touch });
+    if (patch) await admin.from("hr_devices").update({ ...patch, ...touch }).eq("device", device).eq("user_key", u.client_id);
+    if (alert) await alertOwner(alert[0], alert[1] + " · " + ([g.org, g.city, ip].filter(Boolean).join(" · ")) + alert[2], alert[0] + ":" + device + ":" + u.client_id);
+  })());
   if (!device) {
-    await alertOwner("כניסה בלי מזהה מכשיר", who + " · " + name + " · " + where, "nodev:" + u.client_id);
+    side(null, null, ["כניסה בלי מזהה מכשיר", who + " · " + name, ""]);
     return { ok: false, why: "device_none" };
   }
-  const { data: rows, error } = await admin.from("hr_devices").select("user_key,status,key_hash").eq("device", device).in("user_key", [u.client_id, "*"]);
+  // שאילתה אחת: כל השורות של המכשיר — חסום, השורה של המשתמש, והמפתח שכבר נקבע למכשיר
+  const { data: rows, error } = await admin.from("hr_devices").select("user_key,status,key_hash").eq("device", device);
   if (error) throw error;
-  const touch = { ua, ip, org: g.org, city: g.city, last_at: new Date().toISOString() };
-  const blocked = (rows || []).find((x) => x.status === "blocked");
-  const mine = (rows || []).find((x) => x.user_key === u.client_id);
+  const all = rows || [];
+  const blocked = all.find((x) => x.user_key === "*" && x.status === "blocked") || all.find((x) => x.user_key === u.client_id && x.status === "blocked");
+  const mine = all.find((x) => x.user_key === u.client_id);
   if (blocked) {
-    await admin.from("hr_devices").update(touch).eq("device", device).eq("user_key", blocked.user_key);
-    await alertOwner("ניסיון כניסה ממכשיר חסום", who + " · מכשיר " + device + " · " + name + " · " + where, "blk:" + device);
+    later((async () => { const g = await geo(ip); await admin.from("hr_devices").update({ ua, ip, org: g.org, city: g.city, last_at: new Date().toISOString() }).eq("device", device).eq("user_key", blocked.user_key);
+      await alertOwner("ניסיון כניסה ממכשיר חסום", who + " · מכשיר " + device + " · " + name + " · " + [g.org, g.city, ip].filter(Boolean).join(" · "), "blk:" + device); })());
     return { ok: false, why: "device_blocked" };
   }
   if (!mine || mine.status !== "approved") {
-    if (!mine) await admin.from("hr_devices").insert({ device, user_key: u.client_id, status: "pending", devname: name, ...touch });
-    else await admin.from("hr_devices").update({ devname: name, ...touch }).eq("device", device).eq("user_key", u.client_id);
-    await alertOwner("מכשיר חדש ממתין לאישור", who + " · " + name + " · " + where + " — לאישור: הגדרות ← ניהול משתמשים", "pend:" + device + ":" + u.client_id);
+    side(mine ? { devname: name } : null, mine ? null : { device, user_key: u.client_id, status: "pending", devname: name },
+      ["מכשיר חדש ממתין לאישור", who + " · " + name, " — לאישור: הגדרות ← ניהול משתמשים"]);
     return { ok: false, why: "device_pending" };
   }
   // המפתח של המכשיר — אחד לכל המשתמשים שבו: גיבוב שכבר נקבע בשורה אחרת של אותו מכשיר מחייב גם כאן
-  const { data: sib } = await admin.from("hr_devices").select("key_hash").eq("device", device).not("key_hash", "is", null).limit(1);
-  const known = mine.key_hash || (sib && sib[0] && sib[0].key_hash) || null;
+  const known = mine.key_hash || (all.find((x) => x.key_hash) || {}).key_hash || null;
   if (known) {
     if (!dkey || (await sha(dkey)) !== known) {
-      await admin.from("hr_devices").update(touch).eq("device", device).eq("user_key", u.client_id);
-      await alertOwner("כניסה במזהה של מכשיר מאושר, בלי המפתח שלו", who + " · מכשיר " + device + " · " + name + " · " + where, "key:" + device);
+      side({}, null, ["כניסה במזהה של מכשיר מאושר, בלי המפתח שלו", who + " · מכשיר " + device + " · " + name, ""]);
       return { ok: false, why: "device_key" };
     }
-    await admin.from("hr_devices").update({ ...touch, key_hash: known }).eq("device", device).eq("user_key", u.client_id);
+    side(mine.key_hash ? {} : { key_hash: known }, null, null);
     return { ok: true };
   }
-  // כניסה ראשונה של מכשיר מאושר — המפתח נוצר כאן; לקוח ישן, שאינו שולח את השדה, ממשיך בלי מפתח עד שיתעדכן
-  if (dkey === null) { await admin.from("hr_devices").update(touch).eq("device", device).eq("user_key", u.client_id); return { ok: true }; }
+  // כניסה ראשונה של מכשיר מאושר — המפתח נוצר כאן, והגיבוב נכתב לפני התשובה; לקוח ישן, שאינו שולח את השדה, ממשיך בלי מפתח עד שיתעדכן
+  if (dkey === null) { side({}, null, null); return { ok: true }; }
   const fresh = hex(crypto.getRandomValues(new Uint8Array(32)));
-  await admin.from("hr_devices").update({ ...touch, devname: name, key_hash: await sha(fresh) }).eq("device", device).eq("user_key", u.client_id);
-  await alertOwner("מכשיר מאושר קיבל מפתח", who + " · מכשיר " + device + " · " + name + " · " + where, "issued:" + device + ":" + u.client_id);
+  const w = await admin.from("hr_devices").update({ devname: name, key_hash: await sha(fresh) }).eq("device", device).eq("user_key", u.client_id);
+  if (w.error) throw w.error;
+  side({}, null, ["מכשיר מאושר קיבל מפתח", who + " · מכשיר " + device + " · " + name, ""]);
   return { ok: true, dkey: fresh };
 }
 
@@ -156,17 +166,23 @@ Deno.serve(async (req: Request) => {
     // תשובות סמכותיות, נבדלות: אין משתמש פעיל כזה · אין לו טביעה · הסיסמה אינה תואמת
     if (!u || u.active !== true) return out(req, { ok: false, why: "nouser", logged: await logFail(pre + "wrong_credentials_online", typed, device) }, 401);
     if (!u.pass_salt || !u.pass_fp) return out(req, { ok: false, why: "nofp", logged: await logFail(pre + "no_fp_online", typed, device) }, 401);
-    if (await locked(u.client_id)) return out(req, { ok: false, why: "locked", logged: await logFail(pre + "locked", typed, device, u.client_id) }, 429);
-    if ((await fp(password, u.pass_salt)) !== u.pass_fp) return out(req, { ok: false, why: "bad", logged: await logFail(pre + "wrong_credentials_online", typed, device, u.client_id) }, 401);
+    const [isLocked, got] = await Promise.all([locked(u.client_id), fp(password, u.pass_salt)]);
+    if (isLocked) return out(req, { ok: false, why: "locked", logged: await logFail(pre + "locked", typed, device, u.client_id) }, 429);
+    if (got !== u.pass_fp) return out(req, { ok: false, why: "bad", logged: await logFail(pre + "wrong_credentials_online", typed, device, u.client_id) }, 401);
     // בדיקת סיסמה בלבד (הסיסמה הנוכחית בשינוי סיסמה) — בלי סשן
     if (b.check === true) return out(req, { ok: true });
     // מכשיר שאינו ברשימה הלבנה — התשובה של סיסמה שגויה, בלי רמז; הסיבה — ביומן ובהתראה לבעלים
     const gate = await deviceGate(req, u, device, dkey);
     if (!gate.ok) return out(req, { ok: false, why: "bad", logged: await logFail(pre + gate.why, typed, device, u.client_id) }, 401);
     const email = emailOf(u.client_id);
-    const made = await admin.auth.admin.createUser({ email, email_confirm: true, app_metadata: { hr_uid: u.client_id } });
-    if (made.error && !/already|registered|exists/i.test(made.error.message)) throw made.error;
-    const s = await mintSession(email);
+    // המשתמש הפנימי נוצר רק כשאין עדיין — בכל כניסה אחרת זו הייתה קריאה מיותרת לשרת
+    let s;
+    try { s = await mintSession(email); }
+    catch (e) {
+      const made = await admin.auth.admin.createUser({ email, email_confirm: true, app_metadata: { hr_uid: u.client_id } });
+      if (made.error && !/already|registered|exists/i.test(made.error.message)) throw made.error;
+      s = await mintSession(email);
+    }
     return out(req, { ok: true, user: u, dkey: gate.dkey || undefined, session: { access_token: s.access_token, refresh_token: s.refresh_token, expires_at: s.expires_at } });
   } catch (e) {
     console.error("[hr-auth]", e);

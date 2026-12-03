@@ -34,6 +34,7 @@ var PATHS = {
   minus:    '<path d="M5 12h14"/>',
   close:    '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
   check:    '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  devices:  '<rect x="2.5" y="4.5" width="13" height="9.5" rx="1.5"/><path d="M6 18h5M8.5 14v4"/><rect x="16.5" y="8" width="5" height="11.5" rx="1.2"/><path d="M18.5 17.2h1"/>',
   edit:     '<path d="M16.5 4.5l3 3L8 19l-4 1 1-4z"/><path d="M14 7l3 3"/>',
   del:      '<path d="M4.5 6.5h15"/><path d="M9.5 6.5v-2h5v2"/><path d="M6.5 6.5l1 13h9l1-13"/><path d="M10.5 10.5v6M13.5 10.5v6"/>',
   save:     '<path d="M5 4h11.5L20 7.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M8 4v5h7V4"/><path d="M8 20v-6h8v6"/>',

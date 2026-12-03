@@ -24,7 +24,7 @@ import { loadDash, refreshDashStats, screenHomeHTML } from './screens/home.js';
 import { closeUserMenu, confirmSwitch, doLogin, doLogout, onAfterLogin, hrHandoffResume, hrHandoffSave, loadPerms, screenLoginHTML,
          switchUserEl, toggleUserMenu } from './screens/login.js';
 import { addAbsenceReason, changeMyPassword, myPasswordModal, openAddUser, openEditUser,
-         renderSettings, renderUsersList, saveAbsenceReasons, savePerms, saveUser, setDeviceStatus, toggleDevices, USERS_CACHE,
+         renderSettings, renderUsersList, saveAbsenceReasons, savePerms, saveUser, openDevices, setDeviceName, setDeviceStatus, USERS_CACHE,
          screenSettingsHTML, showSettingsHome, showSettingsModule,
          toggleUserActive } from './screens/settings.js';
 import { loadSleep, screenSleepHTML } from './screens/sleep.js';
@@ -578,7 +578,7 @@ var DOM_ACTIONS = {
   'fc-opt-del':           function (el) { fcChipDel(el); },
   'mt-mode':              function (el) { meetingMode(el.getAttribute('data-v')); },
   'users-render':         function () { return renderUsersList(); },
-  'dev-toggle':           function (el) { return toggleDevices(el.getAttribute('data-uid')); },
+  'dev-open':             function (el) { return openDevices(el.getAttribute('data-uid')); },
   'dev-set':              function (el) { return setDeviceStatus(el.getAttribute('data-dev'), el.getAttribute('data-uid'), el.getAttribute('data-st')); },
   'hc-toggle':            function () { _hcToggle(); },
   // «ללא תאריך סיום» והוספת תאריך — אחד מהשניים; בחירה באחד מבטלת את השני
@@ -746,6 +746,7 @@ document.addEventListener('change', function (e) {
   if (c === 'in-doc-new' || c === 'in-doc-up' || c === 'in-item-doc') { if (!canEdit('forms')) { _hrViewOnlyRevert(el); return; } intakeUpload(el); return; }
   if (el && el.hasAttribute && el.hasAttribute('data-in-key')) { if (!canEdit('forms')) { _hrViewOnlyRevert(el); return; } intakeTrack(el); return; }
   if (el && el.classList && el.classList.contains('fc-chip-add')) { if (!canEdit('forms')) { _hrViewOnlyRevert(el); return; } fcChipAdd(el); }
+  if (c === 'dev-name') { setDeviceName(el); return; }
   if (c === 'rp-fill-one') { if (!canEdit('reports')) { _hrViewOnlyRevert(el); return; } rpFillOne(el, true); return; }
   _hrAutosave(el);
   if (c && c.indexOf(ex.p + '-') === 0 && !canEdit('exams')) { _hrViewOnlyRevert(el); return; }
