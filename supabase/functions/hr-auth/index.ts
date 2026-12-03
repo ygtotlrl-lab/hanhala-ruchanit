@@ -43,6 +43,95 @@ async function locked(uid: string) {
   if (error) { console.error("[hr-auth] lock", error); return false; }
   return (count || 0) >= LOCK_MAX;
 }
+// ── הרשימה הלבנה (hr_devices) ──
+// מכשיר שאינו מאושר מקבל את התשובה של סיסמה שגויה, ונרשם «ממתין» עם הכתובת, הספק והעיר; המנהל מאשר במסך המשתמשים.
+// מכשיר מאושר מקבל מפתח בכניסה הראשונה (dkey, אחד למכשיר), ונשמר רק הגיבוב שלו; מכאן — כניסה בלי המפתח נדחית.
+// מכשיר חסום (user_key '*') — לכל המשתמשים. כל ניסיון נרשם, וההתראה — לבעלים בלבד, דרך sh_alert.
+async function sha(s: string) { return hex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))); }
+function ipOf(req: Request) {
+  return (req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || (req.headers.get("x-forwarded-for") || "").split(",")[0] || "").trim().slice(0, 64);
+}
+async function geo(ip: string) {
+  if (!ip) return { org: "", city: "" };
+  try {
+    const r = await fetch("https://ipinfo.io/" + encodeURIComponent(ip) + "/json", { signal: AbortSignal.timeout(1500) });
+    const j = await r.json();
+    return { org: String(j.org || "").replace(/^AS\d+\s*/, "").slice(0, 80), city: String(j.city || "").slice(0, 60) };
+  } catch { return { org: "", city: "" }; }
+}
+function devName(ua: string) {
+  const os = /iPhone/.test(ua) ? "אייפון" : /iPad/.test(ua) ? "אייפד" : /Android/.test(ua) ? "אנדרואיד" : /Windows/.test(ua) ? "Windows" : /Mac OS/.test(ua) ? "Mac" : "אחר";
+  const br = /; wv\)/.test(ua) ? "האפליקציה המותקנת" : /Edg\//.test(ua) ? "Edge" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : /Firefox\//.test(ua) ? "Firefox" : "דפדפן";
+  const m = ua.match(/;\s*(SM-[A-Z0-9]+)/);
+  return br + " · " + os + (m ? " " + m[1] : "");
+}
+async function alertOwner(title: string, body: string, key: string) {
+  const { error } = await admin.rpc("sh_alert", { p_app: "hanhala-ruchanit", p_title: title, p_body: body, p_key: key, p_quiet: "6 hours" });
+  if (error) console.error("[hr-auth] alert", error);
+}
+type Gate = { ok: true; dkey?: string } | { ok: false; why: string };
+async function deviceGate(req: Request, u: { client_id: string; full_name?: string; username?: string }, device: string, dkey: string | null): Promise<Gate> {
+  const who = u.full_name || u.username || u.client_id;
+  const ua = (req.headers.get("user-agent") || "").slice(0, 300), ip = ipOf(req);
+  const g = await geo(ip);
+  const where = [g.org, g.city, ip].filter(Boolean).join(" · ");
+  const name = devName(ua);
+  if (!device) {
+    await alertOwner("כניסה בלי מזהה מכשיר", who + " · " + name + " · " + where, "nodev:" + u.client_id);
+    return { ok: false, why: "device_none" };
+  }
+  const { data: rows, error } = await admin.from("hr_devices").select("user_key,status,key_hash").eq("device", device).in("user_key", [u.client_id, "*"]);
+  if (error) throw error;
+  const touch = { ua, ip, org: g.org, city: g.city, last_at: new Date().toISOString() };
+  const blocked = (rows || []).find((x) => x.status === "blocked");
+  const mine = (rows || []).find((x) => x.user_key === u.client_id);
+  if (blocked) {
+    await admin.from("hr_devices").update(touch).eq("device", device).eq("user_key", blocked.user_key);
+    await alertOwner("ניסיון כניסה ממכשיר חסום", who + " · מכשיר " + device + " · " + name + " · " + where, "blk:" + device);
+    return { ok: false, why: "device_blocked" };
+  }
+  if (!mine || mine.status !== "approved") {
+    if (!mine) await admin.from("hr_devices").insert({ device, user_key: u.client_id, status: "pending", devname: name, ...touch });
+    else await admin.from("hr_devices").update({ devname: name, ...touch }).eq("device", device).eq("user_key", u.client_id);
+    await alertOwner("מכשיר חדש ממתין לאישור", who + " · " + name + " · " + where + " — לאישור: הגדרות ← ניהול משתמשים", "pend:" + device + ":" + u.client_id);
+    return { ok: false, why: "device_pending" };
+  }
+  // המפתח של המכשיר — אחד לכל המשתמשים שבו: גיבוב שכבר נקבע בשורה אחרת של אותו מכשיר מחייב גם כאן
+  const { data: sib } = await admin.from("hr_devices").select("key_hash").eq("device", device).not("key_hash", "is", null).limit(1);
+  const known = mine.key_hash || (sib && sib[0] && sib[0].key_hash) || null;
+  if (known) {
+    if (!dkey || (await sha(dkey)) !== known) {
+      await admin.from("hr_devices").update(touch).eq("device", device).eq("user_key", u.client_id);
+      await alertOwner("כניסה במזהה של מכשיר מאושר, בלי המפתח שלו", who + " · מכשיר " + device + " · " + name + " · " + where, "key:" + device);
+      return { ok: false, why: "device_key" };
+    }
+    await admin.from("hr_devices").update({ ...touch, key_hash: known }).eq("device", device).eq("user_key", u.client_id);
+    return { ok: true };
+  }
+  // כניסה ראשונה של מכשיר מאושר — המפתח נוצר כאן; לקוח ישן, שאינו שולח את השדה, ממשיך בלי מפתח עד שיתעדכן
+  if (dkey === null) { await admin.from("hr_devices").update(touch).eq("device", device).eq("user_key", u.client_id); return { ok: true }; }
+  const fresh = hex(crypto.getRandomValues(new Uint8Array(32)));
+  await admin.from("hr_devices").update({ ...touch, devname: name, key_hash: await sha(fresh) }).eq("device", device).eq("user_key", u.client_id);
+  await alertOwner("מכשיר מאושר קיבל מפתח", who + " · מכשיר " + device + " · " + name + " · " + where, "issued:" + device + ":" + u.client_id);
+  return { ok: true, dkey: fresh };
+}
+
+// הסשן — קישור כניסה חד־פעמי שהשרת מממש מיד. שתי כניסות בו־זמנית של אותו משתמש מתנגשות (הקישור השני מבטל את הראשון),
+// ולכן כשל במימוש — קישור חדש, עד שלוש פעמים
+async function mintSession(email: string) {
+  const pub = createClient(URL_, Deno.env.get("SUPABASE_ANON_KEY")!, { auth: { persistSession: false } });
+  let last: unknown = null;
+  for (let i = 0; i < 3; i++) {
+    const link = await admin.auth.admin.generateLink({ type: "magiclink", email });
+    if (link.error) { last = link.error; continue; }
+    const v = await pub.auth.verifyOtp({ type: "magiclink", token_hash: link.data.properties.hashed_token });
+    if (!v.error && v.data.session) return v.data.session;
+    last = v.error || new Error("no session");
+    await new Promise((r) => setTimeout(r, 150 + Math.random() * 350));
+  }
+  throw last;
+}
+
 function emailOf(id: string) { return "hr-" + String(id).toLowerCase().replace(/[^a-z0-9-]/g, "") + "@" + DOMAIN; }
 
 Deno.serve(async (req: Request) => {
@@ -57,6 +146,7 @@ Deno.serve(async (req: Request) => {
   const username = typeof b.username === "string" ? b.username.trim() : "", id = typeof b.id === "string" ? b.id.trim() : "";
   const password = typeof b.password === "string" ? b.password : "";
   const device = typeof b.device === "string" ? b.device.slice(0, 80) : "";
+  const dkey = typeof b.dkey === "string" ? b.dkey.slice(0, 128) : null;
   const pre = id ? "switch_" : "", typed = id || username;
   if ((!username && !id) || !password || username.length > 100 || id.length > 80 || password.length > 200) return out(req, { ok: false, why: "args" }, 400);
   try {
@@ -70,16 +160,14 @@ Deno.serve(async (req: Request) => {
     if ((await fp(password, u.pass_salt)) !== u.pass_fp) return out(req, { ok: false, why: "bad", logged: await logFail(pre + "wrong_credentials_online", typed, device, u.client_id) }, 401);
     // בדיקת סיסמה בלבד (הסיסמה הנוכחית בשינוי סיסמה) — בלי סשן
     if (b.check === true) return out(req, { ok: true });
+    // מכשיר שאינו ברשימה הלבנה — התשובה של סיסמה שגויה, בלי רמז; הסיבה — ביומן ובהתראה לבעלים
+    const gate = await deviceGate(req, u, device, dkey);
+    if (!gate.ok) return out(req, { ok: false, why: "bad", logged: await logFail(pre + gate.why, typed, device, u.client_id) }, 401);
     const email = emailOf(u.client_id);
     const made = await admin.auth.admin.createUser({ email, email_confirm: true, app_metadata: { hr_uid: u.client_id } });
     if (made.error && !/already|registered|exists/i.test(made.error.message)) throw made.error;
-    const link = await admin.auth.admin.generateLink({ type: "magiclink", email });
-    if (link.error) throw link.error;
-    const pub = createClient(URL_, Deno.env.get("SUPABASE_ANON_KEY")!, { auth: { persistSession: false } });
-    const v = await pub.auth.verifyOtp({ type: "magiclink", token_hash: link.data.properties.hashed_token });
-    if (v.error || !v.data.session) throw v.error || new Error("no session");
-    const s = v.data.session;
-    return out(req, { ok: true, user: u, session: { access_token: s.access_token, refresh_token: s.refresh_token, expires_at: s.expires_at } });
+    const s = await mintSession(email);
+    return out(req, { ok: true, user: u, dkey: gate.dkey || undefined, session: { access_token: s.access_token, refresh_token: s.refresh_token, expires_at: s.expires_at } });
   } catch (e) {
     console.error("[hr-auth]", e);
     return out(req, { ok: false, why: "server" }, 500);

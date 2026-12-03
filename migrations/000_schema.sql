@@ -700,3 +700,30 @@ drop trigger if exists hr_students_rows_history on public.hr_students_rows;
 create trigger hr_students_rows_history AFTER INSERT OR DELETE OR UPDATE ON public.hr_students_rows FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
 drop trigger if exists hr_users_history on public.hr_users;
 create trigger hr_users_history AFTER INSERT OR DELETE OR UPDATE ON public.hr_users FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
+
+-- הרשימה הלבנה של המכשירים: שורה למכשיר ולמשתמש (טאבלט משותף — שורה לכל משתמש). הכניסה (hr-auth) נותנת סשן רק למכשיר שאושר:
+-- approved — מאושר; המפתח שהשרת נותן בכניסה הראשונה (key_hash — הגיבוב בלבד) נבדק בכל כניסה · pending — ממתין לאישור המנהל ·
+-- blocked — חסום; user_key '*' — לכל המשתמשים (מכשירי התוקף). מכשיר שאינו מאושר מקבל את התשובה של סיסמה שגויה.
+-- ip · org · city — בכל ניסיון, מהשרת. המנהל קורא ומאשר (status · approved_at · approved_by · note בלבד); key_hash אינו נקרא מהלקוח.
+create table if not exists public.hr_devices (
+  device text not null,
+  user_key text not null,
+  status text not null default 'pending' check (status in ('approved', 'pending', 'blocked')),
+  key_hash text,
+  devname text, ua text, ip text, org text, city text,
+  first_at timestamptz not null default now(),
+  last_at timestamptz not null default now(),
+  approved_at timestamptz, approved_by text, note text,
+  primary key (device, user_key)
+);
+revoke all on table public.hr_devices from anon, authenticated;
+grant select (device, user_key, status, devname, ua, ip, org, city, first_at, last_at, approved_at, approved_by, note) on table public.hr_devices to authenticated;
+grant update (status, approved_at, approved_by, note) on table public.hr_devices to authenticated;
+grant all on table public.hr_devices to service_role;
+alter table public.hr_devices enable row level security;
+drop policy if exists hr_devices_admin_read on public.hr_devices;
+create policy hr_devices_admin_read on public.hr_devices as permissive for select to authenticated using ((select hr_is_admin()));
+drop policy if exists hr_devices_admin_upd on public.hr_devices;
+create policy hr_devices_admin_upd on public.hr_devices as permissive for update to authenticated using ((select hr_is_admin())) with check ((select hr_is_admin()));
+drop trigger if exists hr_devices_history on public.hr_devices;
+create trigger hr_devices_history AFTER INSERT OR DELETE OR UPDATE ON public.hr_devices FOR EACH ROW EXECUTE FUNCTION sh_history_log('device');

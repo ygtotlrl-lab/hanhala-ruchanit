@@ -24,7 +24,7 @@ import { loadDash, refreshDashStats, screenHomeHTML } from './screens/home.js';
 import { closeUserMenu, confirmSwitch, doLogin, doLogout, onAfterLogin, hrHandoffResume, hrHandoffSave, loadPerms, screenLoginHTML,
          switchUserEl, toggleUserMenu } from './screens/login.js';
 import { addAbsenceReason, changeMyPassword, myPasswordModal, openAddUser, openEditUser,
-         renderSettings, renderUsersList, saveAbsenceReasons, savePerms, saveUser,
+         renderSettings, renderUsersList, saveAbsenceReasons, savePerms, saveUser, setDeviceStatus,
          screenSettingsHTML, showSettingsHome, showSettingsModule,
          toggleUserActive } from './screens/settings.js';
 import { loadSleep, screenSleepHTML } from './screens/sleep.js';
@@ -577,6 +577,7 @@ var DOM_ACTIONS = {
   'fc-opt-del':           function (el) { fcChipDel(el); },
   'mt-mode':              function (el) { meetingMode(el.getAttribute('data-v')); },
   'users-render':         function () { return renderUsersList(); },
+  'dev-set':              function (el) { return setDeviceStatus(el.getAttribute('data-dev'), el.getAttribute('data-uid'), el.getAttribute('data-st')); },
   'hc-toggle':            function () { _hcToggle(); },
   // «ללא תאריך סיום» והוספת תאריך — אחד מהשניים; בחירה באחד מבטלת את השני
   'hc-noend':             function (el) {

@@ -17,7 +17,7 @@ import { AUTH, S, shell } from '../state.js';
 import { hrApplyPerms, hrCfgGet, hrSetPending,
          uiShown } from '../domain.js';
 import { icon } from '../icons.js';
-import { dbAuth, gateForget, gateLogin, gateRenew } from '../gate.js';
+import { dbAuth, deviceKey, gateForget, gateLogin, gateRenew } from '../gate.js';
 import { pushPrompt, pushRefresh, pushSignOut } from '../../core/push.js';
 import { stIcon } from '../../core/icons.js';
 
@@ -143,6 +143,11 @@ async function _doLoginInner() {
     if (verdict !== 'ok') {
       authLog(false, 'wrong_credentials_offline', username);
       showErr(MSG_BAD_LOGIN, 'bad'); return;
+    }
+    // כניסה אופליין — רק במכשיר שהשרת כבר נתן לו מפתח (מכשיר מאושר ברשימה הלבנה)
+    if (!deviceKey()) {
+      authLog(false, 'device_unapproved_offline', username);
+      showErr(serverErr ? MSG_SERVER_ERR : MSG_OFF_FIRST_LOGIN); return;
     }
     var lu = cu;
     ctxSwitch();
@@ -360,6 +365,8 @@ async function confirmSwitch() {
       cu=(Array.isArray(cache)?cache:[]).find(function(x){return x&&String(x.client_id)===String(S._hrSwitchId);});
     } catch(eF){ console.warn('[switch] cache.find failed:', eF); cu=null; }
     if(!cu){authLog(false,'switch_unknown_user_offline',String(S._hrSwitchId));errEl.textContent=MSG_OFF_UNKNOWN;return;}
+    // החלפה אופליין — רק במכשיר שהשרת כבר נתן לו מפתח (מאושר ברשימה הלבנה)
+    if(!deviceKey()){authLog(false,'switch_device_unapproved_offline',cu.username);errEl.textContent=MSG_OFF_FIRST_LOGIN;return;}
     var verdict=await authVerify(cu,pass);
     if(verdict==='no-fp'){authLog(false,'switch_no_fp_offline',cu.username);errEl.textContent=MSG_OFF_NO_FP;return;}
     if(verdict==='no-crypto'){authLog(false,'switch_no_crypto_offline',cu.username);errEl.textContent=MSG_OFF_NO_CRYPTO;return;}

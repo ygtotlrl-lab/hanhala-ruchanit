@@ -39,13 +39,25 @@ function _credOk() { return !!(_cred && AUTH.user && AUTH.user.username === _cre
 // ומחזיר את שורת המשתמש וסשן Supabase שלו; הלקוח של המסד עובר אליו, והמסד פתוח רק למשתמש מחובר שברשימה (hr_is_user).
 // התשובה: ok — המשתמש; bad — תשובה סמכותית (why: nouser · bad · nofp); net — אין רשת שמישה; server — תקלה בשרת.
 function _device() { try { return getDeviceId(); } catch (e) { return ''; } }
-async function dbAuth(who, pass) {
+// מפתח המכשיר — השרת נותן אותו בכניסה הראשונה של מכשיר שאושר ברשימה הלבנה, ובודק אותו בכל כניסה; בלעדיו אין גם כניסה אופליין
+var DKEY = 'hr_dkey';
+function deviceKey() { return lsGet(DKEY) || ''; }
+// בקשת כניסה אחת בכל רגע — שתיים במקביל (פסק זמן, ואחריו הכניסה ברקע) מתנגשות בשרת, ואחת מהן נכשלת
+var _authP = null;
+function dbAuth(who, pass) {
+  if (_authP) return _authP;
+  _authP = _dbAuth(who, pass);
+  _authP.then(function () { _authP = null; }, function () { _authP = null; });
+  return _authP;
+}
+async function _dbAuth(who, pass) {
   var r, j;
   try {
     r = await fetch(self.APP.supabase.url + '/functions/v1/hr-auth', { method: 'POST', headers: _hdrs({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify(Object.assign({ password: pass, device: _device() }, who)) });
+      body: JSON.stringify(Object.assign({ password: pass, device: _device(), dkey: deviceKey() }, who)) });
   } catch (e) { return { kind: 'net' }; }
   j = await r.json().catch(function () { return {}; });
+  if (r.status === 200 && typeof j.dkey === 'string' && j.dkey) lsSet(DKEY, j.dkey);
   // logged — השרת רשם את הכישלון ביומן בעצמו, מיד; הלקוח רושם רק מה שהשרת לא ראה
   if (r.status === 401) return { kind: 'bad', why: j.why || 'bad', logged: j.logged === true };
   // נעילה אחרי ניסיונות שגויים — תשובה סמכותית, ואינה נופלת לעותק שבמכשיר
@@ -173,4 +185,4 @@ async function gateOpen(path) {
   toast(r && r.login ? MSG_GATE_RELOGIN : r && r.perm ? MSG_FILE_NO_PERM : MSG_FILE_OPEN_FAIL, null, 'bad');
 }
 
-export { GATE_KEY, gateCall, gateToken, gateExt, gateForget, gateLinks, gateLogin, gateOpen, gatePut, gateRenew, dbAuth, dbCheck };
+export { deviceKey, GATE_KEY, gateCall, gateToken, gateExt, gateForget, gateLinks, gateLogin, gateOpen, gatePut, gateRenew, dbAuth, dbCheck };

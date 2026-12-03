@@ -473,6 +473,11 @@ async function renderUsersList() {
   catch (e) { res = { error: { message: (e && e.message) || 'timeout' } }; }
   // מי הפעיל התראות במכשיר — מהשער, למנהל בלבד; בלי רשת — הפעמון ריק
   _devs = await pushDevices();
+  // הרשימה הלבנה — המכשירים של כל משתמש (hr_devices, למנהל בלבד); בלי רשת — בלי שורת המכשירים
+  try {
+    var dv = await netTimeout(S.SB.from('hr_devices').select('device,user_key,status,devname,ip,org,city,first_at,last_at,note').order('last_at', { ascending: false }));
+    _wl = (dv && !dv.error && Array.isArray(dv.data)) ? dv.data : null;
+  } catch (eD) { _wl = null; }
   if (!res || res.error || !Array.isArray(res.data)) {
     if (local.length) { toast(MSG_PULL_STALE, null, 'off'); return; }
     var em = (res && res.error) ? errMsg(res.error) : MSG_NO_LINK;
@@ -490,6 +495,48 @@ async function renderUsersList() {
 }
 
 var _devs = {};
+var _wl = null;
+function _wlWhen(t) {
+  try { var d = new Date(t); return ('0' + d.getDate()).slice(-2) + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  catch (e) { return ''; }
+}
+// שורת המכשירים של משתמש — ממתינים (עם «אישור» ו«חסימה») ואחריהם המאושרים (ו«ביטול»); החסומים — בסוף הרשימה
+function _wlUserHTML(uid) {
+  if (!_wl) return '';
+  var rows = _wl.filter(function (d) { return d.user_key === String(uid) && d.status !== 'blocked'; });
+  if (!rows.length) return '';
+  rows.sort(function (a, b) { return (a.status === 'pending' ? 0 : 1) - (b.status === 'pending' ? 0 : 1); });
+  return '<div class="wl">' + rows.map(function (d) {
+    var pend = d.status === 'pending';
+    var where = [d.org, d.city].filter(Boolean).join(' · ');
+    return '<div class="wl-row' + (pend ? ' is-pend' : '') + '">' +
+      '<div class="wl-name">' + esc(d.note || d.devname || d.device) +
+        '<small>' + esc((d.note && d.devname ? d.devname + ' · ' : '') + d.device + (where ? ' · ' + where : '') + ' · ' + _wlWhen(d.last_at)) + '</small></div>' +
+      (pend
+        ? '<button class="btn sm wl-ok" data-act="dev-set" data-dev="' + esc(d.device) + '" data-uid="' + esc(d.user_key) + '" data-st="approved">' + icon('check') + 'אישור</button>' +
+          '<button class="btn sm wl-no" data-act="dev-set" data-dev="' + esc(d.device) + '" data-uid="' + esc(d.user_key) + '" data-st="blocked">' + icon('close') + 'חסימה</button>'
+        : '<span class="wl-tag">מאושר</span><button class="wl-x" data-act="dev-set" data-dev="' + esc(d.device) + '" data-uid="' + esc(d.user_key) + '" data-st="pending" aria-label="ביטול האישור" title="ביטול האישור">' + icon('close') + '</button>') +
+      '</div>';
+  }).join('') + '</div>';
+}
+function _wlBlockedHTML() {
+  if (!_wl) return '';
+  var rows = _wl.filter(function (d) { return d.status === 'blocked'; });
+  if (!rows.length) return '';
+  return '<details class="wl-blk"><summary>מכשירים חסומים · ' + rows.length + '</summary>' + rows.map(function (d) {
+    return '<div class="wl-row"><div class="wl-name">' + esc(d.note || d.devname || d.device) + '<small>' + esc(d.device + ' · ' + (d.devname || '')) + '</small></div></div>';
+  }).join('') + '</details>';
+}
+// אישור · חסימה · ביטול אישור — עדכון השורה במסד (המנהל בלבד, RLS), והרשימה נמשכת מחדש
+async function setDeviceStatus(device, uid, st) {
+  if (!navigator.onLine) { toast(MSG_OFF_USER_WRITE, null, 'off'); return; }
+  var patch = { status: st, approved_at: st === 'approved' ? new Date().toISOString() : null, approved_by: AUTH.user ? AUTH.user.full_name : null };
+  var res;
+  try { res = await netTimeout(S.SB.from('hr_devices').update(patch).eq('device', device).eq('user_key', uid)); }
+  catch (e) { res = { error: e }; }
+  if (res && res.error) { toast(MSG_ACTION_FAILED + errMsg(res.error), null, 'bad'); return; }
+  renderUsersList();
+}
 function _usersHTML(data) {
   return data.map(function(u) {
     var roleClass = 'role-'+u.role;
@@ -505,8 +552,8 @@ function _usersHTML(data) {
         '" data-uusername="'+esc(u.username)+'" data-urole="'+esc(u.role)+'" data-unotify="'+(u.notify?'1':'')+'" aria-label="עריכה" title="עריכה">'+icon('edit')+'</button>' +
         '<button data-act="user-toggle" data-id="'+esc(u.client_id)+'" data-active="'+(u.active?'1':'0')+'" title="'+(u.active?'השבת':'הפעל')+'" aria-label="'+(u.active?'השבת':'הפעל')+'" class="'+(u.active?'ua-off':'ua-on')+'">'+icon('power')+'</button>' +
       '</div>' +
-    '</div>';
-  }).join('');
+    '</div>' + _wlUserHTML(u.client_id);
+  }).join('') + _wlBlockedHTML();
 }
 
 // השחרור כותב sort לכל שורה שהשתנתה, ב-writeUser — הסדר נגזר מה-DOM הסופי, והרשימה נמשכת מחדש מהרשת.
@@ -530,6 +577,6 @@ async function usersDragApply(list, kind) {
 dragDef('user', usersDragApply);
 
 export { addAbsenceReason, changeMyPassword, myPasswordModal, openAddUser, openEditUser,
-         renderSettings, renderUsersList, saveAbsenceReasons, savePerms, saveUser,
+         renderSettings, renderUsersList, saveAbsenceReasons, savePerms, saveUser, setDeviceStatus,
          screenSettingsHTML, showSettingsHome, showSettingsModule,
          toggleUserActive };

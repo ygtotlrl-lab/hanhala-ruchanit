@@ -354,3 +354,15 @@
 .set-module-label{font-size:var(--fs-3);color:var(--brand-ink);font-weight:600}
 .cfg-card{border:1.5px solid var(--border);background:var(--card);padding:var(--sp-6);border-radius:var(--radius)}
 .cfg-row-input{font-size:var(--fs-3);border:1.5px solid var(--border);font-family:Heebo;padding:var(--sp-3) var(--sp-4);border-radius:var(--r-3);width:112px}
+/* הרשימה הלבנה — המכשירים של כל משתמש, מתחת לשורה שלו: ממתין — רקע רך באזהרה, ו«אישור» · «חסימה» */
+.wl{display:flex;flex-direction:column;gap:var(--sp-2);padding:0 0 var(--sp-4);margin-inline-start:var(--sp-7);border-bottom:1px solid var(--border)}
+.wl-row{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-2) var(--sp-3);border-radius:var(--r-4);font-size:var(--fs-2)}
+.wl-row.is-pend{background:var(--warn-soft)}
+.wl-name{flex:1;min-width:0}
+.wl-name small{display:block;color:var(--text-3);overflow-wrap:anywhere}
+.wl-tag{color:var(--ok);font-weight:600}
+.wl-x{display:inline-flex;color:var(--text-3)}
+.wl-x .ico{width:15px;height:15px;margin:0}
+.wl-no{color:var(--bad)}
+.wl-blk{margin-top:var(--sp-4);font-size:var(--fs-2)}
+.wl-blk summary{cursor:pointer;color:var(--text-3);padding:var(--sp-2) 0}
