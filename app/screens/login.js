@@ -69,6 +69,37 @@ async function _doLoginInner() {
   function dbg(msg){ console.log('[login] '+msg); }
   errEl.textContent='';
   if (!username || !pass) { showErr(MSG_FILL_LOGIN); return; }
+  // מסלול מהיר — מכשיר מאושר (יש בו מפתח) ומשתמש שהטביעה העדכנית שלו במכשיר: האימות במכשיר והכניסה מיד,
+  // והשרת (hr-auth) — ברקע: אישור — הסשן והשורה מתעדכנים; דחייה סמכותית (סיסמה שהוחלפה, משתמש שהושבת, מכשיר שבוטל) — יציאה.
+  // סיסמה שגויה במכשיר — לא כאן: היא עוברת לשרת, ונספרת בנעילה.
+  var c0 = null;
+  try { var cache0 = usersGet(); c0 = Array.isArray(cache0) ? cache0.find(function (u) { return u && u.username === username; }) : null; } catch (e0) { c0 = null; }
+  if (deviceKey() && navigator.onLine !== false && c0 && c0.active !== false && c0.pass_fp && (await authVerify(c0, pass)) === 'ok') {
+    dbg('[1/4] אימות במכשיר — נכנס, והשרת ברקע');
+    var bgA = dbAuth({ username: username }, pass);
+    ctxSwitch();
+    AUTH.user = c0;
+    AUTH.offlineLogin = true;
+    gateLogin(username, pass);
+    bgA.then(function (a0) {
+      if (a0 && a0.kind === 'ok') {
+        AUTH.user = a0.user; AUTH.offlineLogin = false;
+        usersSaveOne(a0.user);
+        authLog(true, 'online', username);
+        loadPerms(permsFetch()).catch(function () { /* העותק המקומי נשאר */ });
+        return;
+      }
+      if (a0 && (a0.kind === 'bad' || a0.kind === 'locked')) {
+        if (!a0.logged) authLog(false, 'fast_rejected', username);
+        gateForget();
+        location.reload();
+        return;
+      }
+      authLog(true, 'offline', username);
+    }, function () { authLog(true, 'offline', username); });
+    await afterLogin(Promise.resolve(null));
+    return;
+  }
   dbg('[1/4] שולח בקשה לשרת...');
   // הכניסה בשרת (hr-auth): הוא בודק את הסיסמה מול הטביעה ומחזיר את שורת המשתמש וסשן במסד; ההרשאות — אחרי הסשן,
   // כי המסד פתוח רק למשתמש מחובר. בלי רשת, פסק זמן או תקלה בשרת — העותק שבמכשיר.
