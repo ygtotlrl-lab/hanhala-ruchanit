@@ -292,21 +292,28 @@ async function toggleUserMenu() {
   m.classList.remove('hidden');
   var othersEl = document.getElementById('user-menu-others');
   if (!othersEl) return;
-  othersEl.innerHTML = '<div class="user-menu-empty">טוען...</div>';
+  // מהמכשיר תחילה (מראת המשתמשים), ואחר כך מהענן — בלי «טוען» כשיש מה להראות
+  var draw = function (data) {
+    var currentId = AUTH.user ? String(AUTH.user.client_id) : '';
+    var others = (data || []).filter(function (u) { return u && u.active !== false && String(u.client_id) !== currentId; });
+    if (!others.length) { othersEl.innerHTML = ''; return; }
+    othersEl.innerHTML = '<div class="user-menu-lbl">החלף משתמש</div>' +
+      others.map(function(u){
+        return '<button data-uid="'+esc(u.client_id)+'" data-uname="'+esc(u.full_name)+'" data-act="user-switch" class="user-switch"><span class=\"user-switch-ico\">'+icon('user')+'</span><span>'+esc(u.full_name)+'</span></button>';
+      }).join('');
+  };
+  var local = usersGet().slice().sort(function (a, b) {
+    var x = a.sort == null ? Infinity : a.sort, y = b.sort == null ? Infinity : b.sort;
+    return x - y || String(a.full_name || '').localeCompare(String(b.full_name || ''), 'he');
+  });
+  if (local.length) draw(local); else othersEl.innerHTML = '<div class="user-menu-empty">טוען...</div>';
   // בלי timeout התפריט נשאר על «טוען...» לנצח ברשת חצי מחוברת.
   var res = null;
-  try { res = await netTimeout(S.SB.from('hr_users').select('client_id,full_name,role').eq('active',true)
+  try { res = await netTimeout(S.SB.from('hr_users').select('client_id,full_name,role,active').eq('active',true)
     .order('sort',{ascending:true,nullsFirst:false}).order('full_name')); } catch (e) {}
   var data = (res && !res.error) ? res.data : null;
-  if (!Array.isArray(data)) { othersEl.innerHTML=''; return; }
-  var currentId = AUTH.user ? String(AUTH.user.client_id) : '';
-  var others = data.filter(function(u){return String(u.client_id)!==currentId;});
-  if (!others.length) { othersEl.innerHTML=''; return; }
-  var label = 'החלף משתמש';
-  othersEl.innerHTML = '<div class="user-menu-lbl">'+label+'</div>' +
-    others.map(function(u){
-      return '<button data-uid="'+esc(u.client_id)+'" data-uname="'+esc(u.full_name)+'" data-act="user-switch" class="user-switch"><span class=\"user-switch-ico\">'+icon('user')+'</span><span>'+esc(u.full_name)+'</span></button>';
-    }).join('');
+  if (Array.isArray(data)) draw(data);
+  else if (!local.length) othersEl.innerHTML = '';
 }
 
 // שינוי הסיסמה העצמי — למנהל בלבד; סיסמה של מנהל אחר נקבעת בניהול המשתמשים.
@@ -321,7 +328,7 @@ function closeUserMenu() {
 
 function switchUserEl(el) {
   if (!el) return;
-  switchUser(Number(el.getAttribute('data-uid')), el.getAttribute('data-uname') || '');
+  switchUser(String(el.getAttribute('data-uid')), el.getAttribute('data-uname') || '');
 }
 
 function switchUser(id, name) {

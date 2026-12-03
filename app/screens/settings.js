@@ -510,6 +510,10 @@ function _cacheRead() {
   try { var c = JSON.parse(lsGet(USERS_CACHE) || 'null'); if (c) { if (c.devs) _devs = c.devs; if (Array.isArray(c.wl)) _wl = c.wl; } } catch (e) { /* */ }
 }
 function _cacheWrite() { try { lsSet(USERS_CACHE, JSON.stringify({ devs: _devs, wl: _wl })); } catch (e) { /* */ } }
+function _wlWhen(t) {
+  try { var d = new Date(t); return ('0' + d.getDate()).slice(-2) + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  catch (e) { return ''; }
+}
 function _wlLabel(d) { return d.note || d.devname || d.device; }
 function _wlOf(uid) {
   return (_wl || []).filter(function (d) { return d.user_key === String(uid) && d.status !== 'blocked'; }).sort(function (a, b) {

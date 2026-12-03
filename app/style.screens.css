@@ -375,3 +375,5 @@
 .wl-empty{color:var(--text-3);font-size:var(--fs-2)}
 .wl-blk{margin-top:var(--sp-4);font-size:var(--fs-2)}
 .wl-blk summary{cursor:pointer;color:var(--text-3);padding:var(--sp-2) 0}
+/* הפעמון בשורת המשתמש — מרווח מכפתור המכשירים, כדי שתג המספר יישב על הפעמון ולא על הכפתור */
+.ur .ga-bell{margin-inline-end:var(--sp-4)}
