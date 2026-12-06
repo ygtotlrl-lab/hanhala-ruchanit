@@ -39,6 +39,7 @@ import { fcChipAdd, fcChipDel, fcToggle, renderForms, screenFormsHTML } from './
 import { renderStats, screenStatsHTML, statsNav, statsOpen } from './screens/stats.js';
 import { DKEY, GATE_KEY, gateToken } from './gate.js';
 import { PUSH_ACTIONS, pushModal } from '../core/push.js';
+import { CLOCK_ACTIONS } from './screens/clock.js';
 import { deleteFileEvent, fileScanPicked, openStudentFile, saveFileEvent } from './screens/file.js';
 import { hrExamCamera, hrExamSetField, hrExamSetGrade, hrExamUpload, hrOpenFile } from './domain.exam.js';
 import { MANAGE_PICK, cancelSingleAbsence, doYearTransition, editStudent, filterClass, importStudentsFromFile, openAttendanceEdit, openManageListDlg, openStatusForm, openStatusHistory, openStatusPickerModal, printStudents, confirmDeactivate, renderPickList, renderStudents, saveStudent, saveStudentStatus, screenStudentsHTML, setStudentActive, stClassChanged } from './screens/students.js';
@@ -670,7 +671,7 @@ Object.keys(HR_WRITE_MODULE).forEach(function (a) {
   DOM_ACTIONS[a] = function (el) { if (!hrCanWrite(HR_WRITE_MODULE[a])) return; return fn.apply(this, arguments); };
 });
 
-Object.assign(DOM_ACTIONS, PUSH_ACTIONS);
+Object.assign(DOM_ACTIONS, PUSH_ACTIONS, CLOCK_ACTIONS);
 actWire(DOM_ACTIONS);
 
 // הסרגלים והתפריט במעטפת הסטטית — האייקון נכנס מכאן, כי index.html אינו נושא את הסט.

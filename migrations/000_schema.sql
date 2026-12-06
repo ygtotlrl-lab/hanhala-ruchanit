@@ -738,3 +738,45 @@ end $$;
 drop trigger if exists hr_devices_rekey on public.hr_devices;
 create trigger hr_devices_rekey AFTER UPDATE OF status ON public.hr_devices FOR EACH ROW EXECUTE FUNCTION hr_devices_rekey();
 revoke all on function public.hr_devices_rekey() from public, anon, authenticated;
+
+-- ── שעון הנוכחות (hr_clock) — ההחתמה נכתבת רק בשרת (hr-clock), במפתח השירות; הקריאה — שלי ושדיווחתי, והמנהל הכל ──
+create table if not exists public.hr_clock (
+  client_id text primary key,
+  user_key text not null,
+  by_key text not null,
+  kind text not null check (kind in ('in','out')),
+  at timestamptz not null default now(),
+  lat double precision,
+  lng double precision,
+  acc double precision,
+  dist integer,
+  ok boolean not null,
+  why text,
+  note text,
+  device text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  deleted boolean not null default false,
+  deleted_at timestamptz,
+  deleted_by text
+);
+create index if not exists hr_clock_user_at on public.hr_clock (user_key, at);
+alter table public.hr_clock enable row level security;
+create or replace function public.hr_my_uid() returns text language sql stable security definer set search_path to 'public' as $$
+  select u.client_id from public.hr_users u
+  where u.active is true
+    and 'hr-' || lower(regexp_replace(u.client_id, '[^A-Za-z0-9-]', '', 'g')) || '@users.hanhala-ruchanit.ygtotlrl-lab.github.io'
+        = lower(coalesce(auth.jwt() ->> 'email', ''))
+  limit 1;
+$$;
+revoke all on function public.hr_my_uid() from public, anon, authenticated, service_role;
+grant execute on function public.hr_my_uid() to authenticated, service_role;
+revoke all on public.hr_clock from anon, authenticated;
+grant select on public.hr_clock to authenticated;
+grant all on public.hr_clock to service_role;
+create policy hr_clock_read on public.hr_clock as permissive for select to authenticated
+  using (user_key = (select hr_my_uid()) or by_key = (select hr_my_uid()) or (select hr_is_admin()));
+-- מיקום הישיבה, הרדיוס והדיוק המרבי — clock_cfg ב-hr_settings
+insert into public.hr_settings (key, value, client_id, updated_at)
+values ('clock_cfg', '{"lat":31.9616259,"lng":34.8199497,"radius":150,"acc":100}'::jsonb, 'k:clock_cfg', (extract(epoch from now())*1000)::bigint)
+on conflict (key) do nothing;

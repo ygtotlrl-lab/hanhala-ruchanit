@@ -454,3 +454,59 @@
 .day-row-sum .at-dot,.ex-cls-sum .at-dot{display:none}
 .ex-cls-sum{flex-basis:100%;gap:var(--sp-3)}
 @media (hover:hover){ .day-row:hover{background:var(--card-2)} }
+
+/* ── שעון הנוכחות (app/screens/clock.js) — חלון מתפריט המשתמש ── */
+.ck{display:flex;flex-direction:column;gap:var(--sp-4)}
+.ck-head{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--sp-4)}
+.ck-who{font-weight:700;font-size:var(--fs-4,1.1rem);color:var(--brand-ink)}
+.ck-date{font-size:var(--fs-2,.85rem);color:var(--text-2);text-align:left;line-height:1.5}
+.ck-big{display:flex;align-items:center;justify-content:center;gap:var(--sp-4);width:100%;min-height:88px;border:none;border-radius:var(--r-6,18px);
+  font-family:Heebo;font-size:1.6rem;font-weight:700;cursor:pointer;color:var(--on-brand);background:var(--ok)}
+.ck-big svg{width:30px;height:30px}
+.ck-big.ck-out{background:var(--brand-fill)}
+.ck-big:disabled{opacity:.6;cursor:default}
+.ck-last{text-align:center;color:var(--text-2);font-size:var(--fs-2,.85rem)}
+.ck-note{width:100%;box-sizing:border-box;padding:var(--sp-4) var(--sp-5);border:1px solid var(--border);border-radius:var(--r-3,10px);
+  font-family:Heebo;font-size:var(--fs-3,1rem);background:var(--card);color:var(--text)}
+.ck-msg{min-height:1.2em;text-align:center;font-size:var(--fs-3,1rem)}
+.ck-msg.ck-ok{color:var(--ok)}
+.ck-msg.ck-bad{color:var(--bad)}
+.ck-other,.ck-back{display:flex;align-items:center;justify-content:center;gap:var(--sp-3);width:100%;padding:var(--sp-4);border:1px solid var(--border);
+  border-radius:var(--r-3,10px);background:var(--brand-soft);color:var(--brand-ink);font-family:Heebo;font-size:var(--fs-3,1rem);cursor:pointer}
+.ck-back{background:none}
+.ck-other svg,.ck-back svg{width:18px;height:18px}
+.ck-month{border:1px solid var(--border);border-radius:var(--r-6,16px);overflow:hidden;background:var(--card)}
+.ck-mhead{display:flex;align-items:center;gap:var(--sp-3);width:100%;padding:var(--sp-4) var(--sp-5);border:none;background:none;
+  font-family:Heebo;cursor:pointer;color:var(--text);text-align:right}
+.ck-mt{flex:1;font-weight:600}
+.ck-ms{color:var(--text-2);font-size:var(--fs-2,.85rem)}
+.ck-mhead svg{width:18px;height:18px;color:var(--text-2)}
+.ck-days{border-top:1px solid var(--border)}
+.ck-day{padding:var(--sp-4) var(--sp-5);border-bottom:1px solid var(--border);border-inline-start:4px solid var(--ok-line,var(--ok))}
+.ck-day:last-child{border-bottom:none}
+.ck-day.ck-miss{border-inline-start-color:var(--bad)}
+.ck-dd{display:flex;flex-direction:column;gap:2px}
+.ck-dd b{font-weight:600}
+.ck-dd span{color:var(--text-2);font-size:var(--fs-2,.85rem)}
+.ck-pairs{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3);margin-top:var(--sp-3)}
+.ck-pair{padding:2px 10px;border-radius:var(--r-7);background:var(--brand-soft);color:var(--brand-ink);font-variant-numeric:tabular-nums;direction:ltr}
+.ck-hrs{margin-inline-start:auto;font-weight:700;color:var(--ok);font-variant-numeric:tabular-nums}
+.ck-try{margin-top:var(--sp-2);color:var(--bad);font-size:var(--fs-2,.85rem)}
+.ck-dn{margin-top:var(--sp-2);color:var(--text-2);font-size:var(--fs-2,.85rem);font-style:italic}
+.ck-empty,.ck-wait{padding:var(--sp-5);text-align:center;color:var(--text-2)}
+.ck-sub{font-weight:700;color:var(--brand-ink);text-align:center}
+.ck-people{display:flex;flex-direction:column;border:1px solid var(--border);border-radius:var(--r-6,16px);overflow:hidden}
+.ck-two{display:flex;gap:var(--sp-4)}
+.ck-two>*{flex:1}
+.ck-two .ck-big{min-height:64px;font-size:1.2rem}
+.ck-nav{display:flex;align-items:center;justify-content:space-between}
+.ck-nav button{border:none;background:var(--brand-soft);color:var(--brand-ink);width:36px;height:36px;border-radius:50%;cursor:pointer}
+.ck-nav button:disabled{opacity:.35;cursor:default}
+.ck-nav svg{width:18px;height:18px}
+.ck-rep{border:1px solid var(--border);border-radius:var(--r-6,16px);overflow:hidden}
+.ck-rrow{display:grid;grid-template-columns:1fr auto auto auto;gap:var(--sp-4);align-items:center;padding:var(--sp-4) var(--sp-5);border-bottom:1px solid var(--border)}
+.ck-rrow:last-child{border-bottom:none}
+.ck-rn{font-weight:600}
+.ck-rmiss{color:var(--bad);font-weight:600}
+.ck-cfg{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-4);color:var(--text-2);font-size:var(--fs-2,.85rem)}
+.ck-cfg input{width:80px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;font-family:Heebo}
