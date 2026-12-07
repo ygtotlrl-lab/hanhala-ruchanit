@@ -24,7 +24,7 @@ var CK_WHY = {
 };
 var CK_NO_NET = 'ההחתמה לא נרשמה — אין חיבור לשרת. נסו שוב כשתהיה רשת';
 var CK_NO_SESSION = 'ההחתמה לא נרשמה — צריך לצאת ולהיכנס שוב לאפליקציה';
-var ck = { open: false, rows: [], busy: false, files: [], other: null, off: 0, rep: [] };
+var ck = { open: false, noteOpen: false, rows: [], busy: false, files: [], other: null, off: 0, rep: [] };
 
 function _me() { return AUTH.user ? String(AUTH.user.client_id) : ''; }
 function _pad(n) { return (n < 10 ? '0' : '') + n; }
@@ -139,7 +139,7 @@ function _result(res, who, nf) {
 
 // ── החלון ──
 async function clockOpen() {
-  ck.open = false; ck.files = []; ck.other = null;
+  ck.open = false; ck.files = []; ck.other = null; ck.noteOpen = false;
   var c = _cacheGet('mine_' + _monthWin(0).key);
   ck.rows = c ? c.rows : [];
   openModal('נוכחות', '<div id="ck-body" class="ck"></div>',
@@ -160,28 +160,52 @@ function _todayState(rows, uid) {
 }
 
 // ראש החלון והכפתור — אחד לדיווח הרגיל ולדיווח על רב אחר
-function _punchHTML(name, st, act) {
-  var now = new Date();
-  var lastLine = st.last ? (st.last.kind === 'in' ? 'כניסה היום ב-' : 'יציאה היום ב-') + _hm(new Date(st.last.at)) : 'עוד אין החתמה היום';
-  // שני הכפתורים תמיד — המצופה מלא, והשני במסגרת (שכחו להחתים כניסה — היציאה עדיין זמינה)
-  function btn(k) {
-    return '<button class="ck-big' + (st.kind === k ? '' : ' ck-alt') + '" data-act="' + act + '" data-kind="' + k + '">' +
-      icon(k === 'in' ? 'login' : 'logout') + '<span>' + (k === 'in' ? 'כניסה' : 'יציאה') + '</span></button>';
-  }
-  return '<div class="ck-who">' + esc(name) + '</div>' +
-    '<div class="ck-date"><b>' + esc(_dow(now) + ' · ' + _greg(now)) + '</b><span>' + esc(_heb(now)) + '</span></div>' +
-    '<div class="ck-two">' + btn('in') + btn('out') + '</div>' +
-    '<div class="ck-last">' + esc(lastLine) + '</div>' +
-    '<div class="ck-attach">' +
-    '<input id="ck-note" class="ck-note" maxlength="300" placeholder="הערה (רשות) — תקלה, איחור, אישור…">' +
-    '<div class="ck-files">' +
-      '<label class="ck-fbtn">' + icon('upload') + '<span>קובץ</span>' +
+// החלון — «השעון במרכז»: השעה בפס, עיגול אחד לפעולה הבאה, וכפתור קטן לשנייה (שכחו להחתים כניסה · חזרו אחרי הפסקה);
+// שורת היום, ואריחי ההערה והקבצים. אחד לדיווח הרגיל ולדיווח על רב אחר.
+function _punchHTML(name, rows, uid, act) {
+  var now = new Date(), st = _todayState(rows, uid), other = st.kind === 'in' ? 'out' : 'in';
+  var today = _days(rows.filter(function (r) { return r.user_key === uid && _dayKey(new Date(r.at)) === _dayKey(now); }))[0];
+  var pairs = today ? today.pairs : [];
+  var tl = pairs.length ? pairs.map(function (p) {
+    var done = p.in && p.out;
+    return '<div class="ck-tl"><span>כניסה <b>' + (p.in ? _hm(p.in) : '—') + '</b></span><i class="ck-dot on"></i>' +
+      '<span class="ck-ln' + (done ? ' on' : '') + '"></span><i class="ck-dot' + (p.out ? ' on' : '') + '"></i>' +
+      '<span>יציאה <b>' + (p.out ? _hm(p.out) : '—') + '</b>' + (done ? ' · ' + _durTxt(p.out - p.in) : '') + '</span></div>';
+  }).join('') : '<div class="ck-tl"><span>היום</span><i class="ck-dot"></i><span class="ck-ln"></span><i class="ck-dot"></i><span>עוד אין החתמה</span></div>';
+  var noteOpen = ck.noteOpen;
+  return '<div class="ck-hero"><div class="ck-time" id="ck-time">' + _hm(now) + '</div>' +
+      '<div class="ck-hd">' + esc(_dow(now) + ' · ' + _greg(now)) + '</div>' +
+      '<div class="ck-hs">' + esc(_heb(now) + ' · ' + name) + '</div></div>' +
+    '<button class="ck-circle" data-act="' + act + '" data-kind="' + st.kind + '">' + icon(st.kind === 'in' ? 'login' : 'logout') +
+      '<span>' + (st.kind === 'in' ? 'כניסה' : 'יציאה') + '</span></button>' +
+    '<button class="ck-pill" data-act="' + act + '" data-kind="' + other + '">' + icon(other === 'in' ? 'login' : 'logout') +
+      '<span>' + (other === 'in' ? 'כניסה' : 'יציאה') + '</span></button>' +
+    '<div id="ck-msg" class="ck-msg"></div>' +
+    '<div class="ck-tls">' + tl + '</div>' +
+    '<div class="ck-tiles">' +
+      '<button type="button" class="ck-tile' + (noteOpen ? ' on' : '') + '" data-act="clock-note">' + icon('edit') + '<span>הערה</span></button>' +
+      '<label class="ck-tile">' + icon('upload') + '<span>קובץ</span>' +
         '<input type="file" accept="image/*,application/pdf" class="hidden" data-chg="clock-file"></label>' +
-      '<button type="button" class="ck-fbtn" data-act="clock-cam">' + window.Capture.icon + '<span>צילום</span></button>' +
-      '<span class="ck-fhint">אישור מחלה, אישור יציאה…</span>' +
+      '<button type="button" class="ck-tile" data-act="clock-cam">' + window.Capture.icon + '<span>צילום</span></button>' +
     '</div>' +
-    '<div id="ck-flist" class="ck-flist">' + _filesHTML() + '</div></div>' +
-    '<div id="ck-msg" class="ck-msg"></div>';
+    '<input id="ck-note" class="ck-note' + (noteOpen ? '' : ' hidden') + '" maxlength="300" placeholder="הערה (רשות) — תקלה, איחור, אישור…">' +
+    '<div id="ck-flist" class="ck-flist">' + _filesHTML() + '</div>';
+}
+// השעה שבפס — מתעדכנת כל עוד החלון פתוח
+var _ckTick = 0;
+function _tickStart() {
+  if (_ckTick) clearInterval(_ckTick);
+  _ckTick = setInterval(function () {
+    var t = document.getElementById('ck-time');
+    if (!t) { clearInterval(_ckTick); _ckTick = 0; return; }
+    t.textContent = _hm(new Date());
+  }, 15000);
+}
+function clockNote() {
+  ck.noteOpen = !ck.noteOpen;
+  var n = document.getElementById('ck-note'), b = document.querySelector('[data-act="clock-note"]');
+  if (n) { n.classList.toggle('hidden', !ck.noteOpen); if (ck.noteOpen) n.focus(); }
+  if (b) b.classList.toggle('on', ck.noteOpen);
 }
 
 function _filesHTML() {
@@ -194,20 +218,21 @@ function _filesHTML() {
 function _render() {
   var el = document.getElementById('ck-body');
   if (!el) return;
-  var me = _me(), st = _todayState(ck.rows, me);
+  var me = _me();
   var w = _monthWin(0), days = _days(ck.rows.filter(function (r) { return r.user_key === me; })), all = _filled(days, 0, [me]).reverse();
   var tot = days.reduce(function (a, d) { return a + d.ms; }, 0);
   var note = (document.getElementById('ck-note') || {}).value || '';
-  el.innerHTML = _punchHTML(AUTH.user ? AUTH.user.full_name : '', st, 'clock-punch') +
-    '<button class="ck-other" data-act="clock-other">' + icon('user') + '<span>דיווח נוכחות על רב אחר</span></button>' +
-    '<div class="ck-month">' +
-      '<button class="ck-mhead" data-act="clock-list" aria-expanded="' + ck.open + '">' +
-        '<span class="ck-mt">ההחתמות שלי · ' + esc(w.label) + '</span>' +
-        '<span class="ck-ms">' + (days.length === 1 ? 'יום אחד' : days.length + ' ימים') + (tot ? ' · ' + _durTxt(tot) : '') + '</span>' + icon(ck.open ? 'prev' : 'down') + '</button>' +
-      (ck.open ? _daysHTML(all, false) : '') +
-    '</div>';
+  el.innerHTML = _punchHTML(AUTH.user ? AUTH.user.full_name : '', ck.rows, me, 'clock-punch') +
+    '<div class="ck-foot">' +
+      '<button data-act="clock-other">' + icon('user') + '<span>רב אחר</span></button>' +
+      '<button data-act="clock-list" aria-expanded="' + ck.open + '">' + icon('calendar') + '<span>ההחתמות שלי</span></button>' +
+    '</div>' +
+    (ck.open ? '<div class="ck-month"><div class="ck-mhead"><span class="ck-mt">' + esc(w.label) + '</span>' +
+      '<span class="ck-ms">' + (days.length === 1 ? 'יום אחד' : days.length + ' ימים') + (tot ? ' · ' + _durTxt(tot) : '') + '</span></div>' +
+      _daysHTML(all, false) + '</div>' : '');
   var n = document.getElementById('ck-note');
-  if (n && note) n.value = note;
+  if (n && note) { n.value = note; n.classList.remove('hidden'); }
+  _tickStart();
 }
 
 function _daysHTML(days, withName) {
@@ -302,7 +327,7 @@ async function _punch(el, extra, who, after) {
     if (msg) msg.textContent = ck.files.length ? 'שולח את ההחתמה והקבצים…' : 'שולח…';
     var res = await _call(Object.assign({ kind: kind, note: note, files: ck.files.map(function (f) { return { ext: f.ext, b64: f.b64 }; }) }, extra, pos || {}));
     var out = _result(res, who, ck.files.length);
-    if (res.body && res.body.row) { ck.files = []; after(res.body.row); var nt = document.getElementById('ck-note'); if (nt) nt.value = ''; }
+    if (res.body && res.body.row) { ck.files = []; ck.noteOpen = false; after(res.body.row); var nt = document.getElementById('ck-note'); if (nt) nt.value = ''; }
     else el.disabled = false;
     var m = document.getElementById('ck-msg');
     if (m) { m.className = 'ck-msg ' + (out.ok ? 'ck-ok' : 'ck-bad'); m.textContent = out.text; }
@@ -376,8 +401,9 @@ async function clockOtherGo(el) {
 function _renderOther() {
   var o = ck.other;
   if (!o) return;
-  openModal('נוכחות — ' + o.name, '<div id="ck-body" class="ck">' + _punchHTML(o.name, _todayState(o.rows, o.uid), 'clock-other-send') + '</div>',
+  openModal('נוכחות — ' + o.name, '<div id="ck-body" class="ck">' + _punchHTML(o.name, o.rows, o.uid, 'clock-other-send') + '</div>',
     '<button data-act="clock-back" class="md-btn-ghost-lg">סיום</button>', 'clock');
+  _tickStart();
 }
 
 function clockOtherSend(el) {
@@ -387,7 +413,7 @@ function clockOtherSend(el) {
     o.rows.push(row);
     var note = document.getElementById('ck-note');
     var b = document.getElementById('ck-body');
-    if (b) b.innerHTML = _punchHTML(o.name, _todayState(o.rows, o.uid), 'clock-other-send');
+    if (b) b.innerHTML = _punchHTML(o.name, o.rows, o.uid, 'clock-other-send');
     if (note) note.value = '';
   });
 }
@@ -498,6 +524,7 @@ var CLOCK_ACTIONS = {
   'clock-open': function () { var m = document.getElementById('user-menu'); if (m) m.classList.add('hidden'); return clockOpen(); },
   'clock-punch': function (el) { return clockPunch(el); },
   'clock-list': function () { clockList(); },
+  'clock-note': function () { clockNote(); },
   'clock-cam': function () { return clockCam(); },
   'clock-file-del': function (el) { clockFileDel(el); },
   'clock-file-open': function (el) { return clockFileOpen(el); },
