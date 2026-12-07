@@ -1,8 +1,8 @@
 // hr-clock — שעון הנוכחות של הנהלה רוחנית: ההחתמה נכתבת רק כאן (hr_clock), במפתח השירות.
 // המחתים — לפי הסשן שלו (jwt); ודיווח על רב אחר — בסיסמה של אותו רב, נבדקת כמו בכניסה (hr-auth) ונספרת באותה נעילה.
 // המיקום נבדק כאן מול clock_cfg (מרכז · רדיוס · דיוק מרבי); החתמה שלא עברה נרשמת גם היא (ok=false והסיבה), עם ההערה.
-// a=peek — בדיקת הסיסמה של רב אחר וההחתמות שלו היום, בלי לכתוב · a=file — קובץ מצורף, לבעליו, למי שדיווח ולמנהל.
-// קבצים מצורפים (אישור מחלה וכד׳) — במאגר הפרטי, תחת clock/<המשתמש>/, בנתיב חדש לכל קובץ.
+// a=peek — בדיקת הסיסמה של רב אחר וההחתמות שלו היום, בלי לכתוב · a=file — קישור חתום לשעה לקובץ מצורף (לבעליו, למי שדיווח ולמנהל), ו-GET a=raw — הקובץ עצמו.
+// קבצים מצורפים (אישור מחלה וכד׳) — בתקן המאגר הפרטי, כמו בשער hr-gate: תחת clock/<המשתמש>/, נתיב חדש לכל קובץ, עד 15MB.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { decodeBase64 } from "jsr:@std/encoding@1/base64";
 
@@ -12,8 +12,12 @@ const ITER = 100000;
 const LOCK_MAX = 5, LOCK_MS = 15 * 60 * 1000;
 const REPO = "ygtotlrl-lab/hanhala-ruchanit-files";
 const GH = Deno.env.get("GITHUB_FILES_TOKEN") || "";
-const MIME: Record<string, string> = { pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", heic: "image/heic" };
-const FILE_MAX = 8 * 1024 * 1024, FILES_MAX = 4;
+const MIME: Record<string, string> = { pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", heic: "image/heic" };
+// כמו בשער hr-gate: עד 15MB לקובץ, נתיב חדש בכל העלאה, והפתיחה — קישור חתום לשעה
+const FILE_MAX = 15 * 1024 * 1024, FILES_MAX = 4, LINK_MS = 60 * 60 * 1000;
+const PATH_RE = /^clock\/[A-Za-z0-9_-]+\/[A-Za-z0-9-]+\.[a-z0-9]{1,5}$/;
+const SIGN_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+const URL_ = Deno.env.get("SUPABASE_URL") || "";
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 
 function cors(req: Request) {
@@ -53,15 +57,33 @@ function ghUrl(path: string) { return "https://api.github.com/repos/" + REPO + "
 function ghHeaders(accept = "application/vnd.github+json") {
   return { Authorization: "Bearer " + GH, Accept: accept, "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "hr-clock" };
 }
-async function ghPut(path: string, b64: string) {
-  const body = JSON.stringify({ message: "נוכחות: " + path, content: b64 });
+// נתיב חדש בלבד (בלי sha — GitHub מסרב לדרוס); התנגשות של שתי כתיבות בו-זמנית (409) — עוד ניסיון
+async function ghPut(path: string, b64: string, by: string) {
+  const body = JSON.stringify({ message: "העלאה: " + path + (by ? " · " + by : ""), content: b64 });
   for (let i = 0; i < 4; i++) {
     const r = await fetch(ghUrl(path), { method: "PUT", headers: { ...ghHeaders(), "Content-Type": "application/json" }, body });
     if (r.status === 200 || r.status === 201) return true;
+    if (r.status === 422) return false;
     if (r.status !== 409) { console.error("[hr-clock gh]", r.status, await r.text()); return false; }
     await new Promise((res) => setTimeout(res, 400 * (i + 1)));
   }
   return false;
+}
+async function sign(msg: string) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode("hr-clock-link|" + SIGN_KEY), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return hex(new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(msg))));
+}
+function same(a: string, b: string) { if (a.length !== b.length) return false; let x = 0; for (let i = 0; i < a.length; i++) x |= a.charCodeAt(i) ^ b.charCodeAt(i); return x === 0; }
+// הקישור החתום — הקובץ עצמו, בלי כניסה, עד שפג תוקפו
+async function raw(req: Request) {
+  const q = new URL(req.url).searchParams, path = q.get("p") || "", e = Number(q.get("e") || 0), s = q.get("s") || "";
+  const txt = { ...cors(req), "Content-Type": "text/plain; charset=utf-8" };
+  if (!PATH_RE.test(path) || !e || e < Date.now() || !same(s, await sign("raw|" + path + "|" + e))) return new Response("הקישור אינו תקף או שפג תוקפו", { status: 403, headers: txt });
+  const r = await fetch(ghUrl(path), { headers: ghHeaders("application/vnd.github.raw") });
+  if (!r.ok || !r.body) return new Response("הקובץ לא נמצא", { status: 404, headers: txt });
+  const ext = (path.split(".").pop() || "").toLowerCase();
+  return new Response(r.body, { headers: { ...cors(req), "Content-Type": MIME[ext] || "application/octet-stream",
+    "Content-Disposition": 'inline; filename="' + path.split("/").pop() + '"', "Cache-Control": "private, max-age=3600" } });
 }
 // הסיסמה של רב אחר — כמו בכניסה, ונספרת באותה נעילה; מחזיר את המזהה או תשובה
 async function verifyOther(req: Request, id: string, password: string, device: string): Promise<string | Response> {
@@ -91,6 +113,7 @@ async function callerUid(jwt: string) {
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors(req) });
+  if (req.method === "GET" && new URL(req.url).searchParams.get("a") === "raw") return raw(req);
   const org = req.headers.get("origin") || "";
   if (org && !ORIGINS.includes(org) && !org.startsWith("http://localhost") && !org.startsWith("http://127.0.0.1")) return out(req, { ok: false, why: "origin" }, 403);
   if (req.method !== "POST") return out(req, { ok: false, why: "method" }, 405);
@@ -100,18 +123,16 @@ Deno.serve(async (req: Request) => {
     const device = typeof b.device === "string" ? b.device.slice(0, 80) : "";
     const by = await callerUid(typeof b.jwt === "string" ? b.jwt : "");
     if (!by) return out(req, { ok: false, why: "session" }, 401);
-    // קובץ מצורף — לבעליו, למי שדיווח ולמנהל
+    // קובץ מצורף — לבעליו, למי שדיווח ולמנהל: קישור חתום לשעה, כמו בשער hr-gate
     if (b.a === "file") {
       const path = typeof b.path === "string" ? b.path : "";
-      if (!/^clock\/[A-Za-z0-9_-]+\/[A-Za-z0-9-]+\.[a-z0-9]{1,5}$/.test(path)) return out(req, { ok: false, why: "args" }, 400);
+      if (!PATH_RE.test(path)) return out(req, { ok: false, why: "args" }, 400);
       const { data: rows } = await admin.from("hr_clock").select("user_key,by_key").contains("files", [path]).limit(1);
       const row = (rows || [])[0];
       const { data: me } = await admin.from("hr_users").select("role").eq("client_id", by).maybeSingle();
       if (!row || (row.user_key !== by && row.by_key !== by && !(me && me.role === "admin"))) return out(req, { ok: false, why: "perm" }, 403);
-      const r = await fetch(ghUrl(path), { headers: ghHeaders("application/vnd.github.raw") });
-      if (!r.ok || !r.body) return out(req, { ok: false, why: "missing" }, 404);
-      const ext = (path.split(".").pop() || "").toLowerCase();
-      return new Response(r.body, { headers: { ...cors(req), "Content-Type": MIME[ext] || "application/octet-stream", "Cache-Control": "private, no-store" } });
+      const e = Date.now() + LINK_MS;
+      return out(req, { ok: true, url: URL_ + "/functions/v1/hr-clock?a=raw&p=" + encodeURIComponent(path) + "&e=" + e + "&s=" + (await sign("raw|" + path + "|" + e)) });
     }
     let target = by;
     const id = typeof b.id === "string" ? b.id.trim() : "", password = typeof b.password === "string" ? b.password : "";
@@ -145,6 +166,8 @@ Deno.serve(async (req: Request) => {
       else if (dist === null || dist > radius) why = "far";
     }
     // הקבצים — לפני השורה, כדי שהשורה תישא את הנתיבים
+    const { data: bu } = await admin.from("hr_users").select("full_name").eq("client_id", by).maybeSingle();
+    const byName = bu && bu.full_name ? String(bu.full_name) : by;
     const files: string[] = [];
     const fin = Array.isArray(b.files) ? b.files.slice(0, FILES_MAX) : [];
     for (const f of fin as Record<string, unknown>[]) {
@@ -153,7 +176,7 @@ Deno.serve(async (req: Request) => {
       if (!MIME[ext] || !b64 || b64.length * 0.75 > FILE_MAX) return out(req, { ok: false, why: "file" }, 400);
       try { decodeBase64(b64); } catch { return out(req, { ok: false, why: "file" }, 400); }
       const path = "clock/" + String(target).replace(/[^A-Za-z0-9_-]/g, "") + "/" + crypto.randomUUID() + "." + ext;
-      if (!(await ghPut(path, b64))) return out(req, { ok: false, why: "upload" }, 502);
+      if (!(await ghPut(path, b64, byName))) return out(req, { ok: false, why: "upload" }, 502);
       files.push(path);
     }
     const row = { client_id: crypto.randomUUID(), user_key: target, by_key: by, kind, at: new Date().toISOString(),

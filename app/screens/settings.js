@@ -138,7 +138,7 @@ ${contactsPaneHTML()}
         </div>
       </div>
       <div class="ss hidden" id="ss-clock">
-        <div class="ss-t">נוכחות הצוות</div>
+        <div class="ss-t">שעון נוכחות</div>
         <div id="ck-admin"></div>
       </div>
       <!-- אזור מצב — שני האלמנטים האחרונים במסך, בסדר הזה -->
