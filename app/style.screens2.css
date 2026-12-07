@@ -541,3 +541,8 @@
 .ck-note{min-height:52px;padding:var(--sp-5)}
 .modal-body .ck label.ck-fbtn,.ck .ck-fbtn{height:44px;padding:0 var(--sp-6);gap:var(--sp-3);font-size:.95rem}
 .ck-other{padding-block:var(--sp-5);margin-top:var(--sp-2)}
+/* הכפתורים — נמוכים יותר, ואוויר מעליהם ומתחתיהם */
+.ck-two{margin-block:var(--sp-4) var(--sp-2)}
+.ck-big{min-height:68px;font-size:1.3rem}
+.ck-big svg{width:24px;height:24px}
+.ck-last{margin-top:0}
