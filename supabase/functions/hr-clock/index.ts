@@ -3,6 +3,7 @@
 // המיקום נבדק כאן מול clock_cfg (מרכז · רדיוס · דיוק מרבי); החתמה שלא עברה נרשמת גם היא (ok=false והסיבה), עם ההערה.
 // a=peek — בדיקת הסיסמה של רב אחר וההחתמות שלו היום, בלי לכתוב · a=file — קישור חתום לשעה לקובץ מצורף (לבעליו, למי שדיווח ולמנהל), ו-GET a=raw — הקובץ עצמו.
 // החתמה שנרשמה בלי רשת (offline_at — השעה בטלפון, qid — המזהה שלה בתור): נרשמת בשעה שלה ומסומנת offline; אותו qid פעמיים — שורה אחת.
+// ודיווח על רב אחר בלי רשת (local) — הסיסמה שלו נבדקה בטלפון מול הטביעה שבו, כמו הכניסה בלי רשת; נרשם בלי סיסמה ומסומן local_auth.
 // קבצים מצורפים (אישור מחלה וכד׳) — בתקן המאגר הפרטי, כמו בשער hr-gate: תחת clock/<המשתמש>/, נתיב חדש לכל קובץ, עד 15MB.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { decodeBase64 } from "jsr:@std/encoding@1/base64";
@@ -137,12 +138,19 @@ Deno.serve(async (req: Request) => {
       const e = Date.now() + LINK_MS;
       return out(req, { ok: true, url: URL_ + "/functions/v1/hr-clock?a=raw&p=" + encodeURIComponent(path) + "&e=" + e + "&s=" + (await sign("raw|" + path + "|" + e)) });
     }
-    let target = by;
+    let target = by, localAuth = false;
     const id = typeof b.id === "string" ? b.id.trim() : "", password = typeof b.password === "string" ? b.password : "";
     if (id && id !== by) {
-      const v = await verifyOther(req, id, password, device);
-      if (typeof v !== "string") return v;
-      target = v;
+      if (b.local === true && !password && typeof b.offline_at === "number" && b.a !== "peek") {
+        const { data: ou } = await admin.from("hr_users").select("client_id,active").eq("client_id", id).maybeSingle();
+        if (!ou || ou.active !== true) return out(req, { ok: false, why: "nouser" }, 400);
+        target = String(ou.client_id);
+        localAuth = true;
+      } else {
+        const v = await verifyOther(req, id, password, device);
+        if (typeof v !== "string") return v;
+        target = v;
+      }
     }
     // בדיקת הסיסמה וההחתמות של היום — בלי לכתוב
     if (b.a === "peek") {
@@ -194,7 +202,7 @@ Deno.serve(async (req: Request) => {
       files.push(path);
     }
     const row = { client_id: qid || crypto.randomUUID(), user_key: target, by_key: by, kind, at: new Date(offAt ?? Date.now()).toISOString(),
-      lat, lng, acc, dist, ok: !why, why, note: note || null, device: device || null, files, offline: offAt !== null };
+      lat, lng, acc, dist, ok: !why, why, note: note || null, device: device || null, files, offline: offAt !== null, local_auth: localAuth };
     const w = await admin.from("hr_clock").insert(row);
     if (w.error) throw w.error;
     return out(req, { ok: true, row, radius, maxAcc });

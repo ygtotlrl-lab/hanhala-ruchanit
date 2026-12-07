@@ -1,10 +1,11 @@
 // app/screens/clock.js — שעון הנוכחות של הצוות: חלון מתפריט המשתמש («נוכחות»), לכל מי שנכנס, בלי הרשאה.
 // ההחתמה נכתבת רק בשרת (hr-clock), והמיקום נבדק שם; בלי רשת — ההחתמה שלי נשמרת במכשיר בשעה ובמיקום של הטלפון (התור, _q*),
-// ונשלחת כשהרשת חוזרת, מסומנת «נרשמה בלי רשת» (offline). דיווח על רב אחר — בסיסמה שלו, ולכן רק ברשת.
+// ונשלחת כשהרשת חוזרת, מסומנת «נרשמה בלי רשת» (offline). דיווח על רב אחר — בסיסמה שלו: ברשת — בשרת; ובלי רשת — מול הטביעה שבמכשיר,
+// כמו הכניסה בלי רשת (רק למי שכבר נכנס במכשיר), ומסומן «אומת בטלפון» (local_auth).
 // הקריאה — מ-hr_clock (RLS: שלי ושדיווחתי, והמנהל — הכל), ועותק במכשיר — כך שההחתמות והדוח מוצגים גם בלי רשת.
 // הדוח החודשי והרדיוס — למנהל, בכרטיס «שעון נוכחות» שבהגדרות המערכת (clockAdminRender).
 import { getDeviceId, netTimeout } from '../../core/util.js';
-import { isAdminOf, usersGet } from '../../core/auth.js';
+import { authVerify, isAdminOf, usersGet } from '../../core/auth.js';
 import { esc, openModal, toast } from '../../core/ui.js';
 import { lsGet, lsKeys, lsRemove, lsSet, lsSpace } from '../../core/storage.js';
 import { HEB_DOW, hebDate } from '../../core/hebrew.js';
@@ -25,7 +26,7 @@ var CK_WHY = {
 };
 var CK_NO_NET = 'ההחתמה לא נרשמה — אין חיבור לשרת. נסו שוב כשתהיה רשת';
 var CK_QUEUED = 'אין רשת — ההחתמה נשמרה במכשיר ותישלח כשהרשת תחזור';
-var CK_OTHER_NET = 'דיווח על רב אחר דורש רשת — הסיסמה נבדקת בשרת';
+var CK_OTHER_NET = 'אין רשת, והסיסמה של הרב הזה אינה שמורה במכשיר — בלי רשת אפשר לדווח רק על מי שכבר נכנס במכשיר הזה';
 var CK_FLUSH_MS = 60000;
 var CK_NO_SESSION = 'ההחתמה לא נרשמה — צריך לצאת ולהיכנס שוב לאפליקציה';
 var ck = { open: false, noteOpen: false, rows: [], busy: false, files: [], other: null, off: 0, rep: [] };
@@ -66,7 +67,7 @@ function _qSet(a) { if (a.length) lsSet(_qKey(), JSON.stringify(a)); else lsRemo
 function _qRows() {
   var me = _me();
   return _qGet().map(function (q) {
-    return { client_id: q.qid, user_key: me, by_key: me, kind: q.kind, at: new Date(q.at).toISOString(), ok: true, note: q.note || null, files: [], offline: true, pending: true };
+    return { client_id: q.qid, user_key: q.id || me, by_key: me, local_auth: !!q.id, kind: q.kind, at: new Date(q.at).toISOString(), ok: true, note: q.note || null, files: [], offline: true, pending: true };
   });
 }
 function _withQ(rows) {
@@ -90,7 +91,7 @@ async function clockFlush() {
     for (var i = 0; i < q.length; i++) {
       var it = q[i], res;
       try {
-        res = await _call({ kind: it.kind, note: it.note || '', files: it.files || [], lat: it.lat, lng: it.lng, acc: it.acc, offline_at: it.at, qid: it.qid });
+        res = await _call({ kind: it.kind, note: it.note || '', files: it.files || [], lat: it.lat, lng: it.lng, acc: it.acc, offline_at: it.at, qid: it.qid, id: it.id || undefined, local: it.id ? true : undefined });
       } catch (e) { break; }
       if (res.status === 200 && res.body && res.body.row) {
         var row = res.body.row, k = 'mine_' + _mKey(new Date(row.at)), c = _cacheGet(k), rows = (c ? c.rows : []).filter(function (r) { return r.client_id !== row.client_id; });
@@ -115,9 +116,10 @@ try {
 } catch (e) { /* */ }
 
 // סימון ליד השעה: ממתינה לשליחה · נרשמה בלי רשת
-function _flag(r) { return r.pending ? 'pend' : r.offline ? 'off' : ''; }
-function _flagHTML(f) { return f === 'pend' ? '<span class="ck-off">ממתינה לשליחה</span>' : f === 'off' ? '<span class="ck-off">נרשמה בלי רשת</span>' : ''; }
-function _flagTxt(f) { return f === 'off' ? ' (בלי רשת)' : ''; }
+function _flag(r) { return r.pending ? 'pend' : r.local_auth ? 'loc' : r.offline ? 'off' : ''; }
+var CK_FLAG = { pend: 'ממתינה לשליחה', off: 'נרשמה בלי רשת', loc: 'בלי רשת · אומת בטלפון' };
+function _flagHTML(f) { return CK_FLAG[f] ? '<span class="ck-off">' + CK_FLAG[f] + '</span>' : ''; }
+function _flagTxt(f) { return f === 'off' ? ' (בלי רשת)' : f === 'loc' ? ' (בלי רשת · אומת בטלפון)' : ''; }
 
 // היום של כל משתמש: זוגות כניסה ⟵ יציאה מההחתמות שעברו, השעות, וכניסה בלי יציאה — חסר
 function _days(rows) {
@@ -391,10 +393,10 @@ async function _punch(el, extra, who, after) {
   var kind = el.getAttribute('data-kind'), msg = document.getElementById('ck-msg'), note = (document.getElementById('ck-note') || {}).value || '';
   if (msg) { msg.className = 'ck-msg'; msg.textContent = 'בודק מיקום…'; }
   el.disabled = true;
-  var own = !(extra && extra.id), pos = null;
+  var other = extra && extra.id ? extra.id : '', pos = null;
   try {
     pos = await _where();
-    if (!navigator.onLine) throw new Error('offline');
+    if (!navigator.onLine || (ck.other && ck.other.local && other)) throw new Error('offline');
     if (msg) msg.textContent = ck.files.length ? 'שולח את ההחתמה והקבצים…' : 'שולח…';
     var res = await _call(Object.assign({ kind: kind, note: note, files: ck.files.map(function (f) { return { ext: f.ext, b64: f.b64 }; }) }, extra, pos || {}));
     var out = _result(res, who, ck.files.length);
@@ -405,14 +407,16 @@ async function _punch(el, extra, who, after) {
     if (out.ok) toast(out.text, null, 'ok');
   } catch (e) {
     var m2 = document.getElementById('ck-msg');
-    if (own) {
+    // רב אחר בלי רשת — רק אחרי שהסיסמה שלו אומתה במכשיר (clockOtherGo)
+    if (!other || (ck.other && ck.other.local)) {
       // בלי רשת — נשמרת במכשיר, בשעה ובמיקום של הטלפון, ונשלחת כשהרשת חוזרת
-      var q = _qGet();
-      q.push(Object.assign({ qid: _uuid(), kind: kind, note: note, at: Date.now(), files: ck.files.map(function (f) { return { ext: f.ext, b64: f.b64 }; }) }, pos || {}));
+      var q = _qGet(), item = Object.assign({ qid: _uuid(), kind: kind, note: note, at: Date.now(), files: ck.files.map(function (f) { return { ext: f.ext, b64: f.b64 }; }) }, pos || {});
+      if (other) item.id = other;
+      q.push(item);
       _qSet(q);
       ck.files = []; ck.noteOpen = false;
       var nt2 = document.getElementById('ck-note'); if (nt2) nt2.value = '';
-      _render();
+      if (other) _otherRedraw(); else _render();
       var m3 = document.getElementById('ck-msg');
       if (m3) { m3.className = 'ck-msg ck-ok'; m3.textContent = CK_QUEUED; }
       toast(CK_QUEUED, null, 'ok');
@@ -467,7 +471,10 @@ async function clockOtherGo(el) {
   ck.busy = true; el.disabled = true;
   if (msg) { msg.className = 'ck-msg'; msg.textContent = 'בודק…'; }
   try {
-    var res = await _call({ a: 'peek', id: uid, password: pass });
+    if (!navigator.onLine) { await _otherLocal(uid, name, pass, el); return; }
+    var res;
+    try { res = await _call({ a: 'peek', id: uid, password: pass }); }
+    catch (e0) { await _otherLocal(uid, name, pass, el); return; }
     if (res.status !== 200 || !res.body.ok) {
       var out = _result(res, name);
       if (msg) { msg.className = 'ck-msg ck-bad'; msg.textContent = res.status >= 500 || !res.status ? 'אין חיבור לשרת — נסו שוב כשתהיה רשת' : out.text; }
@@ -482,10 +489,28 @@ async function clockOtherGo(el) {
   } finally { ck.busy = false; }
 }
 
+// בלי רשת — הסיסמה מול הטביעה שבמכשיר, כמו הכניסה בלי רשת; רק מי שכבר נכנס במכשיר הזה
+async function _otherLocal(uid, name, pass, el) {
+  var msg = document.getElementById('ck-msg');
+  var u = usersGet().filter(function (x) { return x && String(x.client_id) === String(uid); })[0];
+  var v = u ? await authVerify(u, pass) : 'no-fp';
+  if (v !== 'ok') {
+    if (msg) { msg.className = 'ck-msg ck-bad'; msg.textContent = v === 'bad' ? 'הסיסמה שגויה' : CK_OTHER_NET; }
+    el.disabled = false;
+    return;
+  }
+  ck.other = { uid: uid, name: name, pass: null, local: true, rows: [] };
+  _renderOther();
+}
+function _otherRows(o) { return _withQ(o.rows).filter(function (r) { return r.user_key === o.uid; }); }
+function _otherRedraw() {
+  var o = ck.other, b = document.getElementById('ck-body');
+  if (o && b) b.innerHTML = _punchHTML(o.name, _otherRows(o), o.uid, 'clock-other-send');
+}
 function _renderOther() {
   var o = ck.other;
   if (!o) return;
-  openModal('נוכחות — ' + o.name, '<div id="ck-body" class="ck">' + _punchHTML(o.name, o.rows, o.uid, 'clock-other-send') + '</div>',
+  openModal('נוכחות — ' + o.name, '<div id="ck-body" class="ck">' + _punchHTML(o.name, _otherRows(o), o.uid, 'clock-other-send') + '</div>',
     '<button data-act="clock-back" class="md-btn-ghost-lg">סיום</button>', 'clock');
   _tickStart();
 }
@@ -496,8 +521,7 @@ function clockOtherSend(el) {
   return _punch(el, { id: o.uid, password: o.pass }, o.name, function (row) {
     o.rows.push(row);
     var note = document.getElementById('ck-note');
-    var b = document.getElementById('ck-body');
-    if (b) b.innerHTML = _punchHTML(o.name, o.rows, o.uid, 'clock-other-send');
+    _otherRedraw();
     if (note) note.value = '';
   });
 }
