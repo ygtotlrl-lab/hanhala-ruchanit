@@ -356,7 +356,9 @@ async function pubSubmit(b: Record<string, any>) {
   if (!/^[0-9a-f]{16}$/.test(id) || !(year > 5700 && year < 6000) || !isObj(row.data) || !isObj(row.files || {})) return out({ error: 'bad_request' }, 400);
   if (JSON.stringify(row).length > ROW_MAX) return out({ error: 'size' }, 413);
   const r = await db.from(table).insert({ client_id: id, school_year: year, data: row.data, files: row.files || {}, updated_at: Date.now() });
-  if (r.error) { console.error('[hr-gate submit]', r.error); return out({ error: r.error.code === '23505' ? 'exists' : 'db' }, r.error.code === '23505' ? 409 : 500); }
+  // שליחה חוזרת באותו מזהה (התשובה הקודמת אבדה בדרך) — התגובה כבר נרשמה: הצלחה, בלי שורה שנייה ובלי התראה שנייה
+  if (r.error && r.error.code === '23505') return out({ ok: true, already: true });
+  if (r.error) { console.error('[hr-gate submit]', r.error); return out({ error: 'db' }, 500); }
   // ברקע — ההורה אינו ממתין לשליחה
   // @ts-ignore EdgeRuntime
   try { EdgeRuntime.waitUntil(notifyNew(form, row.data)); } catch (_) { /* */ }
