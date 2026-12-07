@@ -172,6 +172,7 @@ function _punchHTML(name, st, act) {
     '<div class="ck-date"><b>' + esc(_dow(now) + ' · ' + _greg(now)) + '</b><span>' + esc(_heb(now)) + '</span></div>' +
     '<div class="ck-two">' + btn('in') + btn('out') + '</div>' +
     '<div class="ck-last">' + esc(lastLine) + '</div>' +
+    '<div class="ck-attach">' +
     '<input id="ck-note" class="ck-note" maxlength="300" placeholder="הערה (רשות) — תקלה, איחור, אישור…">' +
     '<div class="ck-files">' +
       '<label class="ck-fbtn">' + icon('upload') + '<span>קובץ</span>' +
@@ -179,7 +180,7 @@ function _punchHTML(name, st, act) {
       '<button type="button" class="ck-fbtn" data-act="clock-cam">' + window.Capture.icon + '<span>צילום</span></button>' +
       '<span class="ck-fhint">אישור מחלה, אישור יציאה…</span>' +
     '</div>' +
-    '<div id="ck-flist" class="ck-flist">' + _filesHTML() + '</div>' +
+    '<div id="ck-flist" class="ck-flist">' + _filesHTML() + '</div></div>' +
     '<div id="ck-msg" class="ck-msg"></div>';
 }
 

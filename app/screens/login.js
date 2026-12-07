@@ -239,39 +239,56 @@ function onAfterLogin(fn) { _afterHook = fn; }
 
 // ── מסירה ברענון העדכון ──
 // המשתמש המחובר בזיכרון בלבד (שורת «המשתמש המחובר» בטבלה), אבל רענון העדכון — מהבאנר ומעצמו — אינו מוציא: לפני הרענון המזהה נמסר
-// ב-sessionStorage לחצי דקה, ובעלייה הוא נקרא ונמחק מיד. השורה נבדקת מול הענן — מושבת או שהסיסמה הוחלפה, חוזרים למסך הכניסה;
-// בלי רשת — כמו כניסה אופליין, ומאומתת מחדש כשהרשת חוזרת.
+// ב-sessionStorage לחצי דקה, ובעלייה הוא נקרא ונמחק מיד. הכניסה ממשיכה מיד מהעותק שבמכשיר — בלי מסך הכניסה בינתיים —
+// והשורה נבדקת מול הענן ברקע: מושבת או שהסיסמה הוחלפה — יציאה; בלי רשת — כמו כניסה אופליין, ומאומתת מחדש כשהרשת חוזרת.
 var HANDOFF_KEY = 'hr_sw_handoff', HANDOFF_MS = 30000;
 function hrHandoffSave() {
   try { if (AUTH.user && AUTH.user.client_id != null) sessionStorage.setItem(HANDOFF_KEY, JSON.stringify({ id: String(AUTH.user.client_id), t: Date.now() })); }
   catch (e) { console.warn('[handoff] save', e); }
 }
+// הסיבה שהמסירה נכשלה או בוטלה — בקונסולה ובמכשיר (hr_handoff_last)
+function _handoffNo(why) { console.warn('[handoff] ' + why); lsSet('hr_handoff_last', JSON.stringify({ why: why, t: Date.now() })); return false; }
 async function hrHandoffResume() {
   var h = null;
   try { h = JSON.parse(sessionStorage.getItem(HANDOFF_KEY) || 'null'); sessionStorage.removeItem(HANDOFF_KEY); } catch (e) { return false; }
   var age = h ? Date.now() - Number(h.t) : -1;
-  // הסיבה שהמסירה נכשלה — בקונסולה ובמכשיר (hr_handoff_last), כדי שרענון שהוציא יוסבר
-  function no(why) { console.warn('[handoff] ' + why); lsSet('hr_handoff_last', JSON.stringify({ why: why, t: Date.now() })); return false; }
   if (!h) return false;
-  if (!h.id || !(age >= 0 && age < HANDOFF_MS)) return no('stale ' + age);
+  if (!h.id || !(age >= 0 && age < HANDOFF_MS)) return _handoffNo('stale ' + age);
   mirrorLoadOne(authUsersTable());
   var cache = usersGet();
   var cu = Array.isArray(cache) ? cache.find(function (u) { return u && String(u.client_id) === h.id; }) : null;
-  if (!cu || cu.active === false) return no('nocache');
-  var row = null, net = true;
-  try {
-    var res = await netTimeout(S.SB.from(authUsersTable()).select(AUTH_USER_COLS.join(',')).eq('client_id', h.id).maybeSingle());
-    if (res && res.error) { if (isNetErr(res.error)) net = false; else return no('db ' + (res.error.code || res.error.message)); }
-    else row = res ? res.data : null;
-  } catch (e) { net = false; }
-  if (net && (!row || row.active !== true || String(row.pass_rev) !== String(cu.pass_rev))) return no(!row ? 'norow' : row.active !== true ? 'inactive' : 'rev');
+  if (!cu || cu.active === false) return _handoffNo('nocache');
   ctxSwitch();
-  AUTH.user = net ? row : cu;
-  AUTH.offlineLogin = !net;
-  if (net) usersSaveOne(row);
-  authLog(true, net ? 'online' : 'offline', AUTH.user.username);
-  await afterLogin();
+  AUTH.user = cu;
+  AUTH.offlineLogin = true;
+  // מסך הכניסה יורד מיד — ההרשאות נטענות בינתיים, והמשתמש אינו רואה טופס שאינו צריך
+  var as = document.getElementById('auth-screen');
+  if (as) as.classList.add('hidden');
+  // ההרשאות — מהעותק שבמכשיר מיד (קודם ממתינה לענן), ומהענן ברקע אחרי האימות
+  var go = afterLogin(Promise.resolve(null));
+  _handoffVerify(h.id, cu);
+  await go;
   return true;
+}
+// הבדיקה מול הענן — אחרי שהמסך כבר עלה; מושבת או סיסמה שהוחלפה — יציאה, ובלי רשת — נשאר כמו כניסה אופליין
+async function _handoffVerify(id, cu) {
+  var row = null;
+  try {
+    var res = await netTimeout(S.SB.from(authUsersTable()).select(AUTH_USER_COLS.join(',')).eq('client_id', id).maybeSingle());
+    if (res && res.error) { if (!isNetErr(res.error)) _handoffNo('db ' + (res.error.code || res.error.message)); return; }
+    row = res ? res.data : null;
+  } catch (e) { return; }
+  if (!AUTH.user || String(AUTH.user.client_id) !== String(id)) return;
+  if (!row || row.active !== true || String(row.pass_rev) !== String(cu.pass_rev)) {
+    _handoffNo(!row ? 'norow' : row.active !== true ? 'inactive' : 'rev');
+    doLogout();
+    return;
+  }
+  AUTH.user = row;
+  AUTH.offlineLogin = false;
+  usersSaveOne(row);
+  authLog(true, 'online', row.username);
+  try { await loadPerms(); } catch (e) { console.warn('[handoff] perms', e); }
 }
 
 function doLogout() {
