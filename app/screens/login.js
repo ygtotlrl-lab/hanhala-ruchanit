@@ -243,16 +243,27 @@ function onAfterLogin(fn) { _afterHook = fn; }
 // והשורה נבדקת מול הענן ברקע: מושבת או שהסיסמה הוחלפה — יציאה; בלי רשת — כמו כניסה אופליין, ומאומתת מחדש כשהרשת חוזרת.
 var HANDOFF_KEY = 'hr_sw_handoff', HANDOFF_MS = 30000;
 function hrHandoffSave() {
-  try { if (AUTH.user && AUTH.user.client_id != null) sessionStorage.setItem(HANDOFF_KEY, JSON.stringify({ id: String(AUTH.user.client_id), t: Date.now() })); }
-  catch (e) { console.warn('[handoff] save', e); }
+  try {
+    // עקבה לבדיקה — האם המסירה נשמרה לפני הרענון (נקראת בעלייה ונרשמת ב-hr_handoff_last)
+    sessionStorage.setItem(HANDOFF_KEY + '_t', JSON.stringify({ t: Date.now(), u: !!AUTH.user }));
+    if (AUTH.user && AUTH.user.client_id != null) sessionStorage.setItem(HANDOFF_KEY, JSON.stringify({ id: String(AUTH.user.client_id), t: Date.now() }));
+  } catch (e) { console.warn('[handoff] save', e); }
 }
 // הסיבה שהמסירה נכשלה או בוטלה — בקונסולה ובמכשיר (hr_handoff_last)
 function _handoffNo(why) { console.warn('[handoff] ' + why); lsSet('hr_handoff_last', JSON.stringify({ why: why, t: Date.now() })); return false; }
 async function hrHandoffResume() {
   var h = null;
-  try { h = JSON.parse(sessionStorage.getItem(HANDOFF_KEY) || 'null'); sessionStorage.removeItem(HANDOFF_KEY); } catch (e) { return false; }
+  var tr = null;
+  try {
+    h = JSON.parse(sessionStorage.getItem(HANDOFF_KEY) || 'null'); sessionStorage.removeItem(HANDOFF_KEY);
+    tr = JSON.parse(sessionStorage.getItem(HANDOFF_KEY + '_t') || 'null'); sessionStorage.removeItem(HANDOFF_KEY + '_t');
+  } catch (e) { return false; }
   var age = h ? Date.now() - Number(h.t) : -1;
-  if (!h) return false;
+  if (!h) {
+    if (tr) _handoffNo('nouser-at-save ' + JSON.stringify(tr));
+    else { try { lsSet('hr_boot_last', JSON.stringify({ t: Date.now(), nav: (performance.getEntriesByType('navigation')[0] || {}).type || '' })); } catch (e) { /* */ } }
+    return false;
+  }
   if (!h.id || !(age >= 0 && age < HANDOFF_MS)) return _handoffNo('stale ' + age);
   mirrorLoadOne(authUsersTable());
   var cache = usersGet();
