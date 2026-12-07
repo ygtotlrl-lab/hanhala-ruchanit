@@ -70,7 +70,7 @@ function _days(rows) {
     var x = by[k];
     x.ms = x.pairs.reduce(function (a, p) { return a + (p.in && p.out ? p.out - p.in : 0); }, 0);
     // היום עוד לא נגמר — כניסה בלי יציאה אינה חסר
-    x.missing = x.pairs.some(function (p) { return !p.in || (!p.out && x.day !== _dayKey(new Date())); });
+    x.missing = !x.pairs.length || x.pairs.some(function (p) { return !p.in || (!p.out && x.day !== _dayKey(new Date())); });
     return x;
   }).sort(function (a, b) { return a.day < b.day ? 1 : -1; });
 }
@@ -146,10 +146,14 @@ function _todayState(rows, uid) {
 function _punchHTML(name, st, act) {
   var now = new Date();
   var lastLine = st.last ? (st.last.kind === 'in' ? 'כניסה היום ב-' : 'יציאה היום ב-') + _hm(new Date(st.last.at)) : 'עוד אין החתמה היום';
-  return '<div class="ck-head"><div class="ck-who">' + esc(name) + '</div>' +
-      '<div class="ck-date">' + esc(_dow(now) + ' · ' + _greg(now)) + '<br>' + esc(_heb(now)) + '</div></div>' +
-    '<button class="ck-big ck-' + st.kind + '" data-act="' + act + '" data-kind="' + st.kind + '">' +
-      icon('clock') + '<span>' + (st.kind === 'in' ? 'כניסה' : 'יציאה') + '</span></button>' +
+  // שני הכפתורים תמיד — המצופה מלא, והשני במסגרת (שכחו להחתים כניסה — היציאה עדיין זמינה)
+  function btn(k) {
+    return '<button class="ck-big' + (st.kind === k ? '' : ' ck-alt') + '" data-act="' + act + '" data-kind="' + k + '">' +
+      icon(k === 'in' ? 'login' : 'logout') + '<span>' + (k === 'in' ? 'כניסה' : 'יציאה') + '</span></button>';
+  }
+  return '<div class="ck-who">' + esc(name) + '</div>' +
+    '<div class="ck-date"><b>' + esc(_dow(now) + ' · ' + _greg(now)) + '</b><span>' + esc(_heb(now)) + '</span></div>' +
+    '<div class="ck-two">' + btn('in') + btn('out') + '</div>' +
     '<div class="ck-last">' + esc(lastLine) + '</div>' +
     '<input id="ck-note" class="ck-note" maxlength="300" placeholder="הערה (רשות) — תקלה, איחור, אישור…">' +
     '<div class="ck-files">' +
@@ -176,13 +180,12 @@ function _render() {
   var w = _monthWin(0), days = _days(ck.rows.filter(function (r) { return r.user_key === me; }));
   var tot = days.reduce(function (a, d) { return a + d.ms; }, 0);
   var note = (document.getElementById('ck-note') || {}).value || '';
-  var worked = days.filter(function (d) { return d.pairs.length; }).length;
   el.innerHTML = _punchHTML(AUTH.user ? AUTH.user.full_name : '', st, 'clock-punch') +
     '<button class="ck-other" data-act="clock-other">' + icon('user') + '<span>דיווח נוכחות על רב אחר</span></button>' +
     '<div class="ck-month">' +
       '<button class="ck-mhead" data-act="clock-list" aria-expanded="' + ck.open + '">' +
         '<span class="ck-mt">ההחתמות שלי · ' + esc(w.label) + '</span>' +
-        '<span class="ck-ms">' + (worked === 1 ? 'יום אחד' : worked + ' ימים') + (tot ? ' · ' + _durTxt(tot) : '') + '</span>' + icon(ck.open ? 'prev' : 'down') + '</button>' +
+        '<span class="ck-ms">' + (days.length === 1 ? 'יום אחד' : days.length + ' ימים') + (tot ? ' · ' + _durTxt(tot) : '') + '</span>' + icon(ck.open ? 'prev' : 'down') + '</button>' +
       (ck.open ? _daysHTML(days, false) : '') +
     '</div>';
   var n = document.getElementById('ck-note');
@@ -192,7 +195,7 @@ function _render() {
 function _daysHTML(days, withName) {
   if (!days.length) return '<div class="ck-empty">אין עדיין החתמות בחודש הזה</div>';
   return '<div class="ck-days">' + days.map(function (d) {
-    return '<div class="ck-day' + (d.missing || !d.pairs.length ? ' ck-miss' : '') + '">' +
+    return '<div class="ck-day' + (d.missing ? ' ck-miss' : '') + '">' +
       '<div class="ck-dd"><b>' + esc((withName ? (_name(d.user) || '') + ' · ' : '') + _dow(d.date) + ' · ' + _greg(d.date)) + '</b><span>' + esc(_heb(d.date)) + '</span></div>' +
       '<div class="ck-pairs">' + d.pairs.map(function (p) {
         return '<span class="ck-pair">' +
@@ -395,7 +398,7 @@ function _repDraw() {
   var el = document.getElementById('ck-admin');
   if (!el) return;
   var w = _monthWin(ck.off), days = _days(ck.rep), per = {};
-  days.forEach(function (d) { var p = per[d.user] || (per[d.user] = { days: 0, ms: 0, miss: 0 }); if (d.pairs.length) p.days++; p.ms += d.ms; if (d.missing) p.miss++; });
+  days.forEach(function (d) { var p = per[d.user] || (per[d.user] = { days: 0, ms: 0, miss: 0 }); p.days++; p.ms += d.ms; if (d.missing) p.miss++; });
   var ids = Object.keys(per).sort(function (a, b) { return _name(a).localeCompare(_name(b), 'he'); });
   var radius = (_cacheGet('cfg') || {}).rows;
   el.innerHTML =

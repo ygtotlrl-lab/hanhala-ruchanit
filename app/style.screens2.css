@@ -456,16 +456,17 @@
 @media (hover:hover){ .day-row:hover{background:var(--card-2)} }
 
 /* ── שעון הנוכחות (app/screens/clock.js) — חלון מתפריט המשתמש ── */
-.ck{display:flex;flex-direction:column;gap:var(--sp-4)}
-.ck-head{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--sp-4)}
-.ck-who{font-weight:700;font-size:var(--fs-4,1.1rem);color:var(--brand-ink)}
-.ck-date{font-size:var(--fs-2,.85rem);color:var(--text-2);text-align:left;line-height:1.5}
-.ck-big{display:flex;align-items:center;justify-content:center;gap:var(--sp-4);width:100%;min-height:88px;border:none;border-radius:var(--r-6,18px);
-  font-family:Heebo;font-size:1.6rem;font-weight:700;cursor:pointer;color:var(--on-brand);background:var(--ok)}
-.ck-big svg{width:30px;height:30px}
-.ck-big.ck-out{background:var(--brand-fill)}
+.ck{display:flex;flex-direction:column;gap:var(--sp-6)}
+.ck-who{font-weight:700;font-size:var(--fs-3,1rem);color:var(--text-2);text-align:center}
+.ck-date{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;margin-top:calc(-1 * var(--sp-4))}
+.ck-date b{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs-6,1.6rem);font-weight:700;color:var(--brand-ink);line-height:1.2}
+.ck-date span{font-size:var(--fs-4,1.1rem);color:var(--text-2)}
+.ck-big{display:flex;align-items:center;justify-content:center;gap:var(--sp-4);width:100%;min-height:84px;border:2px solid var(--brand-fill);border-radius:var(--r-6,18px);
+  font-family:Heebo;font-size:1.45rem;font-weight:700;cursor:pointer;color:var(--on-brand);background:var(--brand-fill)}
+.ck-big svg{width:28px;height:28px}
+.ck-big.ck-alt{background:var(--card);color:var(--brand-ink)}
 .ck-big:disabled{opacity:.6;cursor:default}
-.ck-last{text-align:center;color:var(--text-2);font-size:var(--fs-2,.85rem)}
+.ck-last{margin-top:calc(-1 * var(--sp-3));text-align:center;color:var(--text-2);font-size:var(--fs-2,.85rem)}
 .ck-note{width:100%;box-sizing:border-box;padding:var(--sp-4) var(--sp-5);border:1px solid var(--border);border-radius:var(--r-3,10px);
   font-family:Heebo;font-size:var(--fs-3,1rem);background:var(--card);color:var(--text)}
 .ck-msg{min-height:1.2em;text-align:center;font-size:var(--fs-3,1rem)}
@@ -499,7 +500,6 @@
 .ck-people{display:flex;flex-direction:column;border:1px solid var(--border);border-radius:var(--r-6,16px);overflow:hidden}
 .ck-two{display:flex;gap:var(--sp-4)}
 .ck-two>*{flex:1}
-.ck-two .ck-big{min-height:64px;font-size:1.2rem}
 .ck-nav{display:flex;align-items:center;justify-content:space-between}
 .ck-nav button{border:none;background:var(--brand-soft);color:var(--brand-ink);width:36px;height:36px;border-radius:50%;cursor:pointer}
 .ck-nav button:disabled{opacity:.35;cursor:default}
@@ -513,7 +513,7 @@
 .ck-cfg input{width:80px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;font-family:Heebo}
 
 .ck-files{display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap}
-.ck-fbtn{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--border);border-radius:var(--r-7);background:var(--card);color:var(--brand-ink);cursor:pointer;font-family:Heebo;font-size:var(--fs-2,.85rem)}
+.ck-fbtn{display:inline-flex;align-items:center;box-sizing:border-box;height:38px;margin:0;line-height:1;gap:6px;padding:0 14px;border:1px solid var(--border);border-radius:var(--r-7);background:var(--card);color:var(--brand-ink);cursor:pointer;font-family:Heebo;font-size:var(--fs-2,.85rem)}
 .ck-fbtn svg{width:16px;height:16px}
 .ck-fhint{color:var(--text-2);font-size:var(--fs-1,.78rem)}
 .ck-flist:empty{display:none}
