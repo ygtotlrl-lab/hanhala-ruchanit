@@ -873,6 +873,8 @@ create table if not exists public.hr_clock (
 );
 alter table public.hr_clock add column if not exists files jsonb not null default '[]'::jsonb; -- קבצים מצורפים: clock/<משתמש>/<מזהה>.<סיומת> במאגר הפרטי
 create index if not exists hr_clock_user_at on public.hr_clock (user_key, at);
+drop trigger if exists hr_clock_history on public.hr_clock;
+create trigger hr_clock_history AFTER INSERT OR DELETE OR UPDATE ON public.hr_clock FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
 alter table public.hr_clock enable row level security;
 create or replace function public.hr_my_uid() returns text language sql stable security definer set search_path to 'public' as $$
   select u.client_id from public.hr_users u
