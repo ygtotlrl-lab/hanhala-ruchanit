@@ -3,7 +3,7 @@ import { MSG_FILL_LOGIN, MSG_LOCKED, MSG_LOGIN_ERR, MSG_NO_CRYPTO, MSG_OFF_NO_CR
          MSG_OFF_UNKNOWN, MSG_SERVER_ERR, dayToday, errMsg, isNetErr,
          netTimeout } from '../../core/util.js';
 import { ctxSwitch } from '../../core/sync.js';
-import { lsGet } from '../../core/storage.js';
+import { lsGet, lsSet } from '../../core/storage.js';
 import { mirrorLoadOne } from '../../core/mirror.js';
 import { AUTH_USER_COLS, authLog, authUsersTable, authVerify, isAdminOf, lkReset, lkStop, usersGet,
          usersSaveOne } from '../../core/auth.js';
@@ -250,18 +250,21 @@ async function hrHandoffResume() {
   var h = null;
   try { h = JSON.parse(sessionStorage.getItem(HANDOFF_KEY) || 'null'); sessionStorage.removeItem(HANDOFF_KEY); } catch (e) { return false; }
   var age = h ? Date.now() - Number(h.t) : -1;
-  if (!h || !h.id || !(age >= 0 && age < HANDOFF_MS)) return false;
+  // הסיבה שהמסירה נכשלה — בקונסולה ובמכשיר (hr_handoff_last), כדי שרענון שהוציא יוסבר
+  function no(why) { console.warn('[handoff] ' + why); lsSet('hr_handoff_last', JSON.stringify({ why: why, t: Date.now() })); return false; }
+  if (!h) return false;
+  if (!h.id || !(age >= 0 && age < HANDOFF_MS)) return no('stale ' + age);
   mirrorLoadOne(authUsersTable());
   var cache = usersGet();
   var cu = Array.isArray(cache) ? cache.find(function (u) { return u && String(u.client_id) === h.id; }) : null;
-  if (!cu || cu.active === false) return false;
+  if (!cu || cu.active === false) return no('nocache');
   var row = null, net = true;
   try {
     var res = await netTimeout(S.SB.from(authUsersTable()).select(AUTH_USER_COLS.join(',')).eq('client_id', h.id).maybeSingle());
-    if (res && res.error) { if (isNetErr(res.error)) net = false; else return false; }
+    if (res && res.error) { if (isNetErr(res.error)) net = false; else return no('db ' + (res.error.code || res.error.message)); }
     else row = res ? res.data : null;
   } catch (e) { net = false; }
-  if (net && (!row || row.active !== true || String(row.pass_rev) !== String(cu.pass_rev))) return false;
+  if (net && (!row || row.active !== true || String(row.pass_rev) !== String(cu.pass_rev))) return no(!row ? 'norow' : row.active !== true ? 'inactive' : 'rev');
   ctxSwitch();
   AUTH.user = net ? row : cu;
   AUTH.offlineLogin = !net;
