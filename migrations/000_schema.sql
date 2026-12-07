@@ -544,6 +544,7 @@ create table if not exists public.hr_users (
   updated_at bigint not null,
   pass_salt text,
   pass_fp text,
+  pass_rev bigint, -- חותמת הסיסמה: מתחלפת כשהטביעה מתחלפת (hr_users_pass_rev), והרענון בודק אותה
   sort integer,
   notify boolean not null default false,
   constraint hr_users_pkey PRIMARY KEY (client_id),
@@ -595,6 +596,64 @@ $function$;
 revoke all on function public.hr_is_user() from public, anon, authenticated, service_role;
 grant execute on function public.hr_is_user() to anon, authenticated, service_role;
 
+-- ההרשאות במסד: מנהל — hr_is_admin; עריכה במודול — hr_can_edit, לפי ההרשאות השמורות (perms) ובלעדיהן ברירת המחדל (DEFAULT_PERMS)
+CREATE OR REPLACE FUNCTION public.hr_is_admin()
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select exists (
+    select 1 from public.hr_users u
+    where u.active is true and u.role = 'admin'
+      and 'hr-' || lower(regexp_replace(u.client_id, '[^A-Za-z0-9-]', '', 'g')) || '@users.hanhala-ruchanit.ygtotlrl-lab.github.io'
+          = lower(coalesce(auth.jwt() ->> 'email', ''))
+  );
+$function$;
+revoke all on function public.hr_is_admin() from public, anon, authenticated, service_role;
+grant execute on function public.hr_is_admin() to authenticated, service_role;
+
+CREATE OR REPLACE FUNCTION public.hr_can_edit(p_mod text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  with me as (
+    select u.role from public.hr_users u
+    where u.active is true
+      and 'hr-' || lower(regexp_replace(u.client_id, '[^A-Za-z0-9-]', '', 'g')) || '@users.hanhala-ruchanit.ygtotlrl-lab.github.io'
+          = lower(coalesce(auth.jwt() ->> 'email', ''))
+  ),
+  saved as (
+    select value::jsonb v from public.hr_settings where key = 'perms' and coalesce(deleted, false) = false
+  ),
+  dflt as (select '{"students":{"admin":"edit","manager":"edit","junior":"view"},"attend":{"admin":"edit","manager":"edit","junior":"view"},"sleep":{"admin":"edit","manager":"edit","junior":"view"},"exams":{"admin":"edit","manager":"edit","junior":"view"},"reports":{"admin":"edit","manager":"view","junior":"none"},"files":{"admin":"edit","manager":"edit","junior":"none"},"forms":{"admin":"edit","manager":"view","junior":"view"},"settings":{"admin":"edit","manager":"none","junior":"none"}}'::jsonb v)
+  select coalesce((select role from me) = 'admin', false)
+      or coalesce(
+           (select (select v from saved) -> p_mod ->> (select role from me)),
+           (select (select v from dflt) -> p_mod ->> (select role from me))
+         ) = 'edit'
+$function$;
+revoke all on function public.hr_can_edit(text) from public, anon, authenticated, service_role;
+grant execute on function public.hr_can_edit(text) to authenticated, service_role;
+
+-- מפתח בהגדרות ⟵ המודול שהרשאת העריכה בו נדרשת; null — כל משתמש
+CREATE OR REPLACE FUNCTION public.hr_settings_mod(p_key text)
+ RETURNS text
+ LANGUAGE sql
+ IMMUTABLE
+AS $function$
+  select case
+    when p_key = 'perms' then 'settings'
+    when p_key in ('attend_cfg', 'attend_treats') then 'attend'
+    when p_key in ('sleep_cfg', 'sleep_treats') then 'sleep'
+    when p_key in ('absence_reasons', 'school_year') then 'students'
+    when p_key = 'contacts' then 'reports'
+    when p_key in ('enroll_form', 'intake_form', 'meeting_cfg', 'meeting_past') then 'forms'
+    else null end
+$function$;
+
 -- revoke לפני grant — GRANT מוסיף ואינו מחליף, וטבלה חדשה ב-Supabase נולדת עם DELETE ו-TRUNCATE ל-anon.
 revoke all on table public.hr_drafts from anon, authenticated;
 grant all on table public.hr_drafts to service_role;
@@ -634,43 +693,95 @@ revoke all on table public.hr_students_rows from anon, authenticated;
 grant select, insert, update on table public.hr_students_rows to anon, authenticated;
 grant all on table public.hr_students_rows to service_role;
 revoke all on table public.hr_users from anon, authenticated;
-grant select, insert, update on table public.hr_users to anon, authenticated;
+-- הטביעות (pass_salt · pass_fp) אינן נקראות מהלקוח — רק בשרת (hr-auth)
+grant select (client_id, username, full_name, role, active, created_at, updated_at, pass_rev, sort, notify) on table public.hr_users to authenticated;
+grant insert, update on table public.hr_users to authenticated;
 grant all on table public.hr_users to service_role;
 
 alter table public.hr_drafts enable row level security;
 alter table public.hr_enroll enable row level security;
 alter table public.hr_exam_marks enable row level security;
 drop policy if exists hr_exam_marks_users on public.hr_exam_marks;
-create policy hr_exam_marks_users on public.hr_exam_marks as permissive for all to authenticated using ((select hr_is_user())) with check ((select hr_is_user()));
+drop policy if exists hr_exam_marks_read on public.hr_exam_marks;
+create policy hr_exam_marks_read on public.hr_exam_marks as permissive for select to authenticated using ((select hr_is_user()));
+drop policy if exists hr_exam_marks_ins on public.hr_exam_marks;
+create policy hr_exam_marks_ins on public.hr_exam_marks as permissive for insert to authenticated with check (( SELECT hr_can_edit('exams'::text)));
+drop policy if exists hr_exam_marks_upd on public.hr_exam_marks;
+create policy hr_exam_marks_upd on public.hr_exam_marks as permissive for update to authenticated using (( SELECT hr_can_edit('exams'::text))) with check (( SELECT hr_can_edit('exams'::text)));
 alter table public.hr_exams enable row level security;
 drop policy if exists hr_exams_users on public.hr_exams;
-create policy hr_exams_users on public.hr_exams as permissive for all to authenticated using ((select hr_is_user())) with check ((select hr_is_user()));
+drop policy if exists hr_exams_read on public.hr_exams;
+create policy hr_exams_read on public.hr_exams as permissive for select to authenticated using ((select hr_is_user()));
+drop policy if exists hr_exams_ins on public.hr_exams;
+create policy hr_exams_ins on public.hr_exams as permissive for insert to authenticated with check (( SELECT hr_can_edit('exams'::text)));
+drop policy if exists hr_exams_upd on public.hr_exams;
+create policy hr_exams_upd on public.hr_exams as permissive for update to authenticated using (( SELECT hr_can_edit('exams'::text))) with check (( SELECT hr_can_edit('exams'::text)));
 alter table public.hr_intake enable row level security;
 alter table public.hr_marks enable row level security;
 drop policy if exists hr_marks_users on public.hr_marks;
-create policy hr_marks_users on public.hr_marks as permissive for all to authenticated using ((select hr_is_user())) with check ((select hr_is_user()));
+drop policy if exists hr_marks_read on public.hr_marks;
+create policy hr_marks_read on public.hr_marks as permissive for select to authenticated using ((select hr_is_user()));
+drop policy if exists hr_marks_ins on public.hr_marks;
+create policy hr_marks_ins on public.hr_marks as permissive for insert to authenticated with check (( SELECT hr_can_edit('attend'::text)));
+drop policy if exists hr_marks_upd on public.hr_marks;
+create policy hr_marks_upd on public.hr_marks as permissive for update to authenticated using (( SELECT hr_can_edit('attend'::text))) with check (( SELECT hr_can_edit('attend'::text)));
 alter table public.hr_meeting enable row level security;
 alter table public.hr_report_vals enable row level security;
 drop policy if exists hr_report_vals_users on public.hr_report_vals;
-create policy hr_report_vals_users on public.hr_report_vals as permissive for all to authenticated using ((select hr_is_user())) with check ((select hr_is_user()));
+drop policy if exists hr_report_vals_read on public.hr_report_vals;
+create policy hr_report_vals_read on public.hr_report_vals as permissive for select to authenticated using ((select hr_is_user()));
+drop policy if exists hr_report_vals_ins on public.hr_report_vals;
+create policy hr_report_vals_ins on public.hr_report_vals as permissive for insert to authenticated with check (( SELECT hr_can_edit('reports'::text)));
+drop policy if exists hr_report_vals_upd on public.hr_report_vals;
+create policy hr_report_vals_upd on public.hr_report_vals as permissive for update to authenticated using (( SELECT hr_can_edit('reports'::text))) with check (( SELECT hr_can_edit('reports'::text)));
 alter table public.hr_sessions enable row level security;
 drop policy if exists hr_sessions_users on public.hr_sessions;
-create policy hr_sessions_users on public.hr_sessions as permissive for all to authenticated using ((select hr_is_user())) with check ((select hr_is_user()));
+drop policy if exists hr_sessions_read on public.hr_sessions;
+create policy hr_sessions_read on public.hr_sessions as permissive for select to authenticated using ((select hr_is_user()));
+drop policy if exists hr_sessions_ins on public.hr_sessions;
+create policy hr_sessions_ins on public.hr_sessions as permissive for insert to authenticated with check (( SELECT hr_can_edit('attend'::text)));
+drop policy if exists hr_sessions_upd on public.hr_sessions;
+create policy hr_sessions_upd on public.hr_sessions as permissive for update to authenticated using (( SELECT hr_can_edit('attend'::text))) with check (( SELECT hr_can_edit('attend'::text)));
 alter table public.hr_settings enable row level security;
 drop policy if exists hr_settings_users on public.hr_settings;
-create policy hr_settings_users on public.hr_settings as permissive for all to authenticated using ((select hr_is_user())) with check ((select hr_is_user()));
+drop policy if exists hr_settings_read on public.hr_settings;
+create policy hr_settings_read on public.hr_settings as permissive for select to authenticated using ((select hr_is_user()));
+drop policy if exists hr_settings_ins on public.hr_settings;
+create policy hr_settings_ins on public.hr_settings as permissive for insert to authenticated with check ((( SELECT hr_is_user()) AND ((hr_settings_mod(key) IS NULL) OR hr_can_edit(hr_settings_mod(key)))));
+drop policy if exists hr_settings_upd on public.hr_settings;
+create policy hr_settings_upd on public.hr_settings as permissive for update to authenticated using ((( SELECT hr_is_user()) AND ((hr_settings_mod(key) IS NULL) OR hr_can_edit(hr_settings_mod(key))))) with check ((( SELECT hr_is_user()) AND ((hr_settings_mod(key) IS NULL) OR hr_can_edit(hr_settings_mod(key)))));
 alter table public.hr_sleep_marks enable row level security;
 drop policy if exists hr_sleep_marks_users on public.hr_sleep_marks;
-create policy hr_sleep_marks_users on public.hr_sleep_marks as permissive for all to authenticated using ((select hr_is_user())) with check ((select hr_is_user()));
+drop policy if exists hr_sleep_marks_read on public.hr_sleep_marks;
+create policy hr_sleep_marks_read on public.hr_sleep_marks as permissive for select to authenticated using ((select hr_is_user()));
+drop policy if exists hr_sleep_marks_ins on public.hr_sleep_marks;
+create policy hr_sleep_marks_ins on public.hr_sleep_marks as permissive for insert to authenticated with check (( SELECT hr_can_edit('sleep'::text)));
+drop policy if exists hr_sleep_marks_upd on public.hr_sleep_marks;
+create policy hr_sleep_marks_upd on public.hr_sleep_marks as permissive for update to authenticated using (( SELECT hr_can_edit('sleep'::text))) with check (( SELECT hr_can_edit('sleep'::text)));
 alter table public.hr_sleep_sessions enable row level security;
 drop policy if exists hr_sleep_sessions_users on public.hr_sleep_sessions;
-create policy hr_sleep_sessions_users on public.hr_sleep_sessions as permissive for all to authenticated using ((select hr_is_user())) with check ((select hr_is_user()));
+drop policy if exists hr_sleep_sessions_read on public.hr_sleep_sessions;
+create policy hr_sleep_sessions_read on public.hr_sleep_sessions as permissive for select to authenticated using ((select hr_is_user()));
+drop policy if exists hr_sleep_sessions_ins on public.hr_sleep_sessions;
+create policy hr_sleep_sessions_ins on public.hr_sleep_sessions as permissive for insert to authenticated with check (( SELECT hr_can_edit('sleep'::text)));
+drop policy if exists hr_sleep_sessions_upd on public.hr_sleep_sessions;
+create policy hr_sleep_sessions_upd on public.hr_sleep_sessions as permissive for update to authenticated using (( SELECT hr_can_edit('sleep'::text))) with check (( SELECT hr_can_edit('sleep'::text)));
 alter table public.hr_students_rows enable row level security;
 drop policy if exists hr_students_rows_users on public.hr_students_rows;
-create policy hr_students_rows_users on public.hr_students_rows as permissive for all to authenticated using ((select hr_is_user())) with check ((select hr_is_user()));
+drop policy if exists hr_students_rows_read on public.hr_students_rows;
+create policy hr_students_rows_read on public.hr_students_rows as permissive for select to authenticated using ((select hr_is_user()));
+drop policy if exists hr_students_rows_ins on public.hr_students_rows;
+create policy hr_students_rows_ins on public.hr_students_rows as permissive for insert to authenticated with check ((( SELECT hr_can_edit('students'::text)) OR ( SELECT hr_can_edit('files'::text))));
+drop policy if exists hr_students_rows_upd on public.hr_students_rows;
+create policy hr_students_rows_upd on public.hr_students_rows as permissive for update to authenticated using ((( SELECT hr_can_edit('students'::text)) OR ( SELECT hr_can_edit('files'::text)))) with check ((( SELECT hr_can_edit('students'::text)) OR ( SELECT hr_can_edit('files'::text))));
 alter table public.hr_users enable row level security;
 drop policy if exists hr_users_users on public.hr_users;
-create policy hr_users_users on public.hr_users as permissive for all to authenticated using ((select hr_is_user())) with check ((select hr_is_user()));
+drop policy if exists hr_users_read on public.hr_users;
+create policy hr_users_read on public.hr_users as permissive for select to authenticated using ((select hr_is_user()));
+drop policy if exists hr_users_admin_ins on public.hr_users;
+create policy hr_users_admin_ins on public.hr_users as permissive for insert to authenticated with check (( SELECT hr_is_admin()));
+drop policy if exists hr_users_admin_upd on public.hr_users;
+create policy hr_users_admin_upd on public.hr_users as permissive for update to authenticated using (( SELECT hr_is_admin())) with check (( SELECT hr_is_admin()));
 
 drop trigger if exists hr_drafts_history on public.hr_drafts;
 create trigger hr_drafts_history AFTER INSERT OR DELETE OR UPDATE ON public.hr_drafts FOR EACH ROW EXECUTE FUNCTION sh_history_log('key');
@@ -781,3 +892,78 @@ create policy hr_clock_read on public.hr_clock as permissive for select to authe
 insert into public.hr_settings (key, value, client_id, updated_at)
 values ('clock_cfg', '{"lat":31.9616259,"lng":34.8199497,"radius":150,"acc":100}'::jsonb, 'k:clock_cfg', (extract(epoch from now())*1000)::bigint)
 on conflict (key) do nothing;
+
+-- ── חותמת הסיסמה והתראות האבטחה ──
+alter table public.hr_users add column if not exists pass_rev bigint;
+CREATE OR REPLACE FUNCTION public.hr_users_pass_rev()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public'
+AS $function$
+begin
+  if tg_op = 'INSERT' or new.pass_fp is distinct from old.pass_fp or new.pass_salt is distinct from old.pass_salt then
+    new.pass_rev := (extract(epoch from clock_timestamp())*1000)::bigint;
+  else
+    new.pass_rev := old.pass_rev;
+  end if;
+  return new;
+end $function$;
+drop trigger if exists hr_users_pass_rev on public.hr_users;
+create trigger hr_users_pass_rev BEFORE INSERT OR UPDATE ON public.hr_users FOR EACH ROW EXECUTE FUNCTION hr_users_pass_rev();
+
+create index if not exists sh_sync_log_fail_uid ON public.sh_sync_log USING btree (((details ->> 'uid'::text)), created_at) WHERE (action = 'login_fail'::text);
+create index if not exists sh_sync_log_device ON public.sh_sync_log USING btree (device_id, created_at);
+
+-- התראה לבעלים (sh-gate · kind alert), בשקט של p_quiet לכל מפתח — sh_alert_log
+create table if not exists public.sh_alert_log (
+  key text primary key,
+  at timestamptz not null
+);
+alter table public.sh_alert_log enable row level security;
+revoke all on table public.sh_alert_log from anon, authenticated;
+grant all on table public.sh_alert_log to service_role;
+CREATE OR REPLACE FUNCTION public.sh_alert(p_app text, p_title text, p_body text, p_key text, p_quiet interval DEFAULT '00:20:00'::interval)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  if exists (select 1 from public.sh_alert_log where key = p_key and at > now() - p_quiet) then return; end if;
+  insert into public.sh_alert_log(key, at) values (p_key, now()) on conflict (key) do update set at = excluded.at;
+  perform net.http_post(
+    url := 'https://kxbtskqobynewvnckaaz.supabase.co/functions/v1/sh-gate',
+    headers := jsonb_build_object('Content-Type', 'application/json'),
+    body := jsonb_build_object('action', 'hook', 'app', p_app, 'kind', 'alert',
+      'hook', (select value #>> '{}' from public.sh_keys where key = 'hook'),
+      'title', p_title, 'body', p_body),
+    timeout_milliseconds := 20000);
+end $function$;
+revoke all on function public.sh_alert(text, text, text, text, interval) from public, anon, authenticated;
+grant execute on function public.sh_alert(text, text, text, text, interval) to service_role;
+
+-- נעילת כניסה · כניסה ממכשיר חדש · כניסה בשעת לילה (23:30–05:30)
+CREATE OR REPLACE FUNCTION public.hr_login_alert()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare who text := coalesce(new.user_name, new.details->>'typed_username', '');
+        hr  int := extract(hour from (new.created_at at time zone 'Asia/Jerusalem'))::int * 60 + extract(minute from (new.created_at at time zone 'Asia/Jerusalem'))::int;
+begin
+  if coalesce(new.device_id, '') = 'claude-test' then return new; end if;
+  if new.action = 'login_fail' and new.key like '%locked%' then
+    perform public.sh_alert('hanhala-ruchanit', 'נעילת כניסה', who || ' — יותר מדי ניסיונות שגויים, הכניסה נעולה ל-15 דקות', 'lock:' || who);
+  elsif new.action = 'login_ok' and new.user_name is not null then
+    if new.device_id is not null and not exists (select 1 from public.sh_sync_log l where l.device_id = new.device_id and l.id <> new.id) then
+      perform public.sh_alert('hanhala-ruchanit', 'כניסה ממכשיר חדש', who || ' · מכשיר ' || new.device_id || ' · ' || to_char(new.created_at at time zone 'Asia/Jerusalem', 'DD.MM HH24:MI'), 'newdev:' || new.device_id, interval '1 day');
+    end if;
+    if hr >= 23*60+30 or hr < 5*60+30 then
+      perform public.sh_alert('hanhala-ruchanit', 'כניסה בשעת לילה', who || ' · מכשיר ' || coalesce(new.device_id, '?') || ' · ' || to_char(new.created_at at time zone 'Asia/Jerusalem', 'DD.MM HH24:MI'), 'night:' || who);
+    end if;
+  end if;
+  return new;
+end $function$;
+drop trigger if exists hr_login_alert on public.sh_sync_log;
+create trigger hr_login_alert AFTER INSERT ON public.sh_sync_log FOR EACH ROW WHEN ((new.action = ANY (ARRAY['login_ok'::text, 'login_fail'::text]))) EXECUTE FUNCTION hr_login_alert();
