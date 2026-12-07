@@ -1,11 +1,12 @@
 // app/screens/clock.js — שעון הנוכחות של הצוות: חלון מתפריט המשתמש («נוכחות»), לכל מי שנכנס, בלי הרשאה.
-// ההחתמה נכתבת רק בשרת (hr-clock): המיקום והשעה נבדקים שם, ולכן היא דורשת רשת; דיווח על רב אחר — בסיסמה שלו.
+// ההחתמה נכתבת רק בשרת (hr-clock), והמיקום נבדק שם; בלי רשת — ההחתמה שלי נשמרת במכשיר בשעה ובמיקום של הטלפון (התור, _q*),
+// ונשלחת כשהרשת חוזרת, מסומנת «נרשמה בלי רשת» (offline). דיווח על רב אחר — בסיסמה שלו, ולכן רק ברשת.
 // הקריאה — מ-hr_clock (RLS: שלי ושדיווחתי, והמנהל — הכל), ועותק במכשיר — כך שההחתמות והדוח מוצגים גם בלי רשת.
 // הדוח החודשי והרדיוס — למנהל, בכרטיס «שעון נוכחות» שבהגדרות המערכת (clockAdminRender).
 import { getDeviceId, netTimeout } from '../../core/util.js';
 import { isAdminOf, usersGet } from '../../core/auth.js';
 import { esc, openModal, toast } from '../../core/ui.js';
-import { lsGet, lsSet } from '../../core/storage.js';
+import { lsGet, lsKeys, lsRemove, lsSet, lsSpace } from '../../core/storage.js';
 import { HEB_DOW, hebDate } from '../../core/hebrew.js';
 import { exportPdf, exportXlsx } from '../../core/export.js';
 import { hrCfgGet, hrCfgSet } from '../domain.js';
@@ -23,6 +24,9 @@ var CK_WHY = {
   far: 'מחוץ לטווח הישיבה'
 };
 var CK_NO_NET = 'ההחתמה לא נרשמה — אין חיבור לשרת. נסו שוב כשתהיה רשת';
+var CK_QUEUED = 'אין רשת — ההחתמה נשמרה במכשיר ותישלח כשהרשת תחזור';
+var CK_OTHER_NET = 'דיווח על רב אחר דורש רשת — הסיסמה נבדקת בשרת';
+var CK_FLUSH_MS = 60000;
 var CK_NO_SESSION = 'ההחתמה לא נרשמה — צריך לצאת ולהיכנס שוב לאפליקציה';
 var ck = { open: false, noteOpen: false, rows: [], busy: false, files: [], other: null, off: 0, rep: [] };
 
@@ -49,8 +53,71 @@ function _name(uid) {
 }
 
 // ── העותק במכשיר ──
+// המפתחות במרשם האחסון — מפתח שאינו במרשם נמחק בכל עלייה, והעותק והתור היו נעלמים
+lsSpace({ keys: function () { return lsKeys().filter(function (k) { return k.indexOf(CK_LS) === 0; }); }, owns: function (k) { return String(k).indexOf(CK_LS) === 0; } });
 function _cacheGet(k) { try { return JSON.parse(lsGet(CK_LS + k) || 'null'); } catch (e) { return null; } }
 function _cacheSet(k, rows) { lsSet(CK_LS + k, JSON.stringify({ at: Date.now(), rows: rows })); }
+
+// ── התור: החתמות שנרשמו בלי רשת ──
+function _qKey() { return CK_LS + 'q_' + _me(); }
+function _qGet() { try { var a = JSON.parse(lsGet(_qKey()) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function _qSet(a) { if (a.length) lsSet(_qKey(), JSON.stringify(a)); else lsRemove(_qKey()); }
+// ההחתמות שבתור — כשורות, כדי שהיום, הכפתור הבא והרשימה יראו אותן
+function _qRows() {
+  var me = _me();
+  return _qGet().map(function (q) {
+    return { client_id: q.qid, user_key: me, by_key: me, kind: q.kind, at: new Date(q.at).toISOString(), ok: true, note: q.note || null, files: [], offline: true, pending: true };
+  });
+}
+function _withQ(rows) {
+  var have = {};
+  rows.forEach(function (r) { have[r.client_id] = true; });
+  return rows.concat(_qRows().filter(function (r) { return !have[r.client_id]; }));
+}
+function _uuid() {
+  try { return crypto.randomUUID(); } catch (e) { return 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, function () { return (Math.random() * 16 | 0).toString(16); }); }
+}
+function _mKey(d) { return d.getFullYear() + '-' + _pad(d.getMonth() + 1); }
+var _qBusy = false;
+// שליחת התור — כשהרשת חוזרת, בפתיחת החלון ופעם בדקה; כל החתמה במזהה שלה, כך ששליחה כפולה אינה כפולה בשרת
+async function clockFlush() {
+  if (_qBusy || !_me() || !navigator.onLine) return;
+  var q = _qGet();
+  if (!q.length) return;
+  _qBusy = true;
+  var sent = 0, bad = 0;
+  try {
+    for (var i = 0; i < q.length; i++) {
+      var it = q[i], res;
+      try {
+        res = await _call({ kind: it.kind, note: it.note || '', files: it.files || [], lat: it.lat, lng: it.lng, acc: it.acc, offline_at: it.at, qid: it.qid });
+      } catch (e) { break; }
+      if (res.status === 200 && res.body && res.body.row) {
+        var row = res.body.row, k = 'mine_' + _mKey(new Date(row.at)), c = _cacheGet(k), rows = (c ? c.rows : []).filter(function (r) { return r.client_id !== row.client_id; });
+        rows.push(row);
+        _cacheSet(k, rows);
+        if (k === 'mine_' + _monthWin(0).key) ck.rows = rows;
+        _qSet(_qGet().filter(function (x) { return x.qid !== it.qid; }));
+        sent++;
+      } else if (res.status === 400) {
+        _qSet(_qGet().filter(function (x) { return x.qid !== it.qid; }));
+        bad++;
+      } else break;
+    }
+  } finally { _qBusy = false; }
+  if (sent) toast(sent === 1 ? 'ההחתמה שנרשמה בלי רשת נשלחה' : sent + ' החתמות שנרשמו בלי רשת נשלחו', null, 'ok');
+  if (bad) toast('החתמה שנרשמה בלי רשת לא נקלטה בשרת', null, 'bad');
+  if (sent || bad) _render();
+}
+try {
+  window.addEventListener('online', function () { clockFlush(); });
+  setInterval(function () { if (_qGet().length) clockFlush(); }, CK_FLUSH_MS);
+} catch (e) { /* */ }
+
+// סימון ליד השעה: ממתינה לשליחה · נרשמה בלי רשת
+function _flag(r) { return r.pending ? 'pend' : r.offline ? 'off' : ''; }
+function _flagHTML(f) { return f === 'pend' ? '<span class="ck-off">ממתינה לשליחה</span>' : f === 'off' ? '<span class="ck-off">נרשמה בלי רשת</span>' : ''; }
+function _flagTxt(f) { return f === 'off' ? ' (בלי רשת)' : ''; }
 
 // היום של כל משתמש: זוגות כניסה ⟵ יציאה מההחתמות שעברו, השעות, וכניסה בלי יציאה — חסר
 function _days(rows) {
@@ -62,9 +129,9 @@ function _days(rows) {
     (r.files || []).forEach(function (f) { x.files.push(f); });
     if (!r.ok) { x.tries.push(r); return; }
     var last = x.pairs[x.pairs.length - 1];
-    if (r.kind === 'in') x.pairs.push({ in: d, out: null });
-    else if (last && !last.out) last.out = d;
-    else x.pairs.push({ in: null, out: d });
+    if (r.kind === 'in') x.pairs.push({ in: d, out: null, inF: _flag(r) });
+    else if (last && !last.out) { last.out = d; last.outF = _flag(r); }
+    else x.pairs.push({ in: null, out: d, outF: _flag(r) });
   });
   return Object.keys(by).map(function (k) {
     var x = by[k];
@@ -150,6 +217,7 @@ async function clockOpen() {
     _cacheSet('mine_' + _monthWin(0).key, ck.rows);
   } catch (e) { /* בלי רשת — מה שבמכשיר */ }
   _render();
+  clockFlush();
 }
 
 function _todayState(rows, uid) {
@@ -168,9 +236,9 @@ function _punchHTML(name, rows, uid, act) {
   var pairs = today ? today.pairs : [];
   var tl = pairs.length ? pairs.map(function (p) {
     var done = p.in && p.out;
-    return '<div class="ck-tl"><span>כניסה <b>' + (p.in ? _hm(p.in) : '—') + '</b></span><i class="ck-dot on"></i>' +
+    return '<div class="ck-tl"><span>כניסה <b>' + (p.in ? _hm(p.in) : '—') + '</b>' + _flagHTML(p.inF) + '</span><i class="ck-dot on"></i>' +
       '<span class="ck-ln' + (done ? ' on' : '') + '"></span><i class="ck-dot' + (p.out ? ' on' : '') + '"></i>' +
-      '<span>יציאה <b>' + (p.out ? _hm(p.out) : '—') + '</b>' + (done ? ' · ' + _durTxt(p.out - p.in) : '') + '</span></div>';
+      '<span>יציאה <b>' + (p.out ? _hm(p.out) : '—') + '</b>' + (done ? ' · ' + _durTxt(p.out - p.in) : '') + _flagHTML(p.outF) + '</span></div>';
   }).join('') : '<div class="ck-tl"><span>היום</span><i class="ck-dot"></i><span class="ck-ln"></span><i class="ck-dot"></i><span>עוד אין החתמה</span></div>';
   var noteOpen = ck.noteOpen;
   return '<div class="ck-hero"><div class="ck-time" id="ck-time">' + _hm(now) + '</div>' +
@@ -219,10 +287,11 @@ function _render() {
   var el = document.getElementById('ck-body');
   if (!el) return;
   var me = _me();
-  var w = _monthWin(0), days = _days(ck.rows.filter(function (r) { return r.user_key === me; })), all = _filled(days, 0, [me]).reverse();
+  var rows = _withQ(ck.rows);
+  var w = _monthWin(0), days = _days(rows.filter(function (r) { return r.user_key === me; })), all = _filled(days, 0, [me]).reverse();
   var tot = days.reduce(function (a, d) { return a + d.ms; }, 0);
   var note = (document.getElementById('ck-note') || {}).value || '';
-  el.innerHTML = _punchHTML(AUTH.user ? AUTH.user.full_name : '', ck.rows, me, 'clock-punch') +
+  el.innerHTML = _punchHTML(AUTH.user ? AUTH.user.full_name : '', rows, me, 'clock-punch') +
     '<div class="ck-foot">' +
       '<button data-act="clock-other">' + icon('user') + '<span>רב אחר</span></button>' +
       '<button data-act="clock-list" aria-expanded="' + ck.open + '">' + icon('calendar') + '<span>ההחתמות שלי</span></button>' +
@@ -242,8 +311,8 @@ function _daysHTML(days, withName) {
       '<div class="ck-dd"><b>' + esc((withName ? (_name(d.user) || '') + ' · ' : '') + _dow(d.date) + ' · ' + _greg(d.date)) + '</b><span>' + esc(_heb(d.date)) + '</span></div>' +
       '<div class="ck-pairs">' + d.pairs.map(function (p) {
         return '<span class="ck-pair">' +
-          '<span>כניסה <b>' + (p.in ? _hm(p.in) : 'חסרה') + '</b></span>' +
-          '<span>יציאה <b>' + (p.out ? _hm(p.out) : (d.day === _dayKey(new Date()) && p.in ? 'עוד לא' : 'חסרה')) + '</b></span></span>';
+          '<span>כניסה <b>' + (p.in ? _hm(p.in) : 'חסרה') + '</b>' + _flagHTML(p.inF) + '</span>' +
+          '<span>יציאה <b>' + (p.out ? _hm(p.out) : (d.day === _dayKey(new Date()) && p.in ? 'עוד לא' : 'חסרה')) + '</b>' + _flagHTML(p.outF) + '</span></span>';
       }).join('') + (d.none ? '<span class="ck-nopunch">אין החתמה</span>' : '') + (d.ms ? '<span class="ck-hrs">סה״כ ' + _durTxt(d.ms) + '</span>' : '') + '</div>' +
       d.tries.map(function (t) {
         return '<div class="ck-try">נחסם ניסיון ' + (t.kind === 'in' ? 'כניסה' : 'יציאה') + ' ב-' + _hm(new Date(t.at)) + ': ' + esc(CK_WHY[t.why] || '') +
@@ -322,8 +391,10 @@ async function _punch(el, extra, who, after) {
   var kind = el.getAttribute('data-kind'), msg = document.getElementById('ck-msg'), note = (document.getElementById('ck-note') || {}).value || '';
   if (msg) { msg.className = 'ck-msg'; msg.textContent = 'בודק מיקום…'; }
   el.disabled = true;
+  var own = !(extra && extra.id), pos = null;
   try {
-    var pos = await _where();
+    pos = await _where();
+    if (!navigator.onLine) throw new Error('offline');
     if (msg) msg.textContent = ck.files.length ? 'שולח את ההחתמה והקבצים…' : 'שולח…';
     var res = await _call(Object.assign({ kind: kind, note: note, files: ck.files.map(function (f) { return { ext: f.ext, b64: f.b64 }; }) }, extra, pos || {}));
     var out = _result(res, who, ck.files.length);
@@ -334,8 +405,21 @@ async function _punch(el, extra, who, after) {
     if (out.ok) toast(out.text, null, 'ok');
   } catch (e) {
     var m2 = document.getElementById('ck-msg');
-    if (m2) { m2.className = 'ck-msg ck-bad'; m2.textContent = CK_NO_NET; }
-    el.disabled = false;
+    if (own) {
+      // בלי רשת — נשמרת במכשיר, בשעה ובמיקום של הטלפון, ונשלחת כשהרשת חוזרת
+      var q = _qGet();
+      q.push(Object.assign({ qid: _uuid(), kind: kind, note: note, at: Date.now(), files: ck.files.map(function (f) { return { ext: f.ext, b64: f.b64 }; }) }, pos || {}));
+      _qSet(q);
+      ck.files = []; ck.noteOpen = false;
+      var nt2 = document.getElementById('ck-note'); if (nt2) nt2.value = '';
+      _render();
+      var m3 = document.getElementById('ck-msg');
+      if (m3) { m3.className = 'ck-msg ck-ok'; m3.textContent = CK_QUEUED; }
+      toast(CK_QUEUED, null, 'ok');
+    } else {
+      if (m2) { m2.className = 'ck-msg ck-bad'; m2.textContent = CK_OTHER_NET; }
+      el.disabled = false;
+    }
   } finally { ck.busy = false; }
 }
 
@@ -489,8 +573,8 @@ async function clockRepXlsx() {
   var detail = lines.map(function (d) {
     var p = d.pairs;
     return [_name(d.user), _dayKey(d.date), _heb(d.date), _weekend(d.date) ? { v: _dow(d.date), tone: 'info' } : _dow(d.date),
-      p.map(function (x) { return x.in ? _hm(x.in) : ''; }).filter(Boolean).join(' · ') || (d.missing ? { v: 'חסר', tone: 'bad' } : ''),
-      p.map(function (x) { return x.out ? _hm(x.out) : ''; }).filter(Boolean).join(' · ') || (d.missing ? { v: 'חסר', tone: 'bad' } : ''),
+      p.map(function (x) { return x.in ? _hm(x.in) + _flagTxt(x.inF) : ''; }).filter(Boolean).join(' · ') || (d.missing ? { v: 'חסר', tone: 'bad' } : ''),
+      p.map(function (x) { return x.out ? _hm(x.out) + _flagTxt(x.outF) : ''; }).filter(Boolean).join(' · ') || (d.missing ? { v: 'חסר', tone: 'bad' } : ''),
       d.ms ? _dur(d.ms) : '', d.notes.concat(d.tries.map(function (t) { return 'נחסם: ' + (CK_WHY[t.why] || ''); })).join(' | '),
       d.files.length || ''];
   });
@@ -511,7 +595,7 @@ async function clockRepPdf() {
     if (!cur || cur.uid !== d.user) { cur = { uid: d.user, label: _name(d.user), rows: [] }; groups.push(cur); }
     tot += d.ms; if (d.missing) miss++;
     cur.rows.push([_weekend(d.date) ? { text: _dow(d.date).replace('יום ', '') + ' · ' + _greg(d.date), tone: 'info' } : _dow(d.date).replace('יום ', '') + ' · ' + _greg(d.date), _heb(d.date),
-      d.none ? '' : d.pairs.map(function (p) { return 'כניסה ' + (p.in ? _hm(p.in) : '—') + ' · יציאה ' + (p.out ? _hm(p.out) : '—'); }).join(' | '),
+      d.none ? '' : d.pairs.map(function (p) { return 'כניסה ' + (p.in ? _hm(p.in) + _flagTxt(p.inF) : '—') + ' · יציאה ' + (p.out ? _hm(p.out) + _flagTxt(p.outF) : '—'); }).join(' | '),
       d.missing ? { text: 'חסר', tone: 'bad' } : (d.ms ? _dur(d.ms) : ''),
       d.notes.join(' | ')]);
   });

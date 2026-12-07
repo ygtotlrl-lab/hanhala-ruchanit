@@ -2,6 +2,7 @@
 // המחתים — לפי הסשן שלו (jwt); ודיווח על רב אחר — בסיסמה של אותו רב, נבדקת כמו בכניסה (hr-auth) ונספרת באותה נעילה.
 // המיקום נבדק כאן מול clock_cfg (מרכז · רדיוס · דיוק מרבי); החתמה שלא עברה נרשמת גם היא (ok=false והסיבה), עם ההערה.
 // a=peek — בדיקת הסיסמה של רב אחר וההחתמות שלו היום, בלי לכתוב · a=file — קישור חתום לשעה לקובץ מצורף (לבעליו, למי שדיווח ולמנהל), ו-GET a=raw — הקובץ עצמו.
+// החתמה שנרשמה בלי רשת (offline_at — השעה בטלפון, qid — המזהה שלה בתור): נרשמת בשעה שלה ומסומנת offline; אותו qid פעמיים — שורה אחת.
 // קבצים מצורפים (אישור מחלה וכד׳) — בתקן המאגר הפרטי, כמו בשער hr-gate: תחת clock/<המשתמש>/, נתיב חדש לכל קובץ, עד 15MB.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { decodeBase64 } from "jsr:@std/encoding@1/base64";
@@ -15,6 +16,8 @@ const GH = Deno.env.get("GITHUB_FILES_TOKEN") || "";
 const MIME: Record<string, string> = { pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", heic: "image/heic" };
 // כמו בשער hr-gate: עד 15MB לקובץ, נתיב חדש בכל העלאה, והפתיחה — קישור חתום לשעה
 const FILE_MAX = 15 * 1024 * 1024, FILES_MAX = 4, LINK_MS = 60 * 60 * 1000;
+const OFF_MAX_MS = 30 * 24 * 3600 * 1000, OFF_SKEW_MS = 5 * 60 * 1000;
+const QID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const PATH_RE = /^clock\/[A-Za-z0-9_-]+\/[A-Za-z0-9-]+\.[a-z0-9]{1,5}$/;
 const SIGN_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
 const URL_ = Deno.env.get("SUPABASE_URL") || "";
@@ -150,6 +153,17 @@ Deno.serve(async (req: Request) => {
     }
     const kind = b.kind === "out" ? "out" : b.kind === "in" ? "in" : "";
     if (!kind) return out(req, { ok: false, why: "args" }, 400);
+    // בלי רשת — השעה מהטלפון, בטווח סביר; ואותה החתמה שנשלחה שוב — השורה שכבר נרשמה
+    const offAt = typeof b.offline_at === "number" && isFinite(b.offline_at) ? b.offline_at : null;
+    if (offAt !== null && (offAt > Date.now() + OFF_SKEW_MS || offAt < Date.now() - OFF_MAX_MS)) return out(req, { ok: false, why: "stale" }, 400);
+    const qid = typeof b.qid === "string" && QID_RE.test(b.qid) ? b.qid : "";
+    if (qid) {
+      const { data: had } = await admin.from("hr_clock").select("*").eq("client_id", qid).maybeSingle();
+      if (had) {
+        if (had.user_key !== target) return out(req, { ok: false, why: "args" }, 400);
+        return out(req, { ok: true, row: had });
+      }
+    }
     const num = (v: unknown) => (typeof v === "number" && isFinite(v) ? v : null);
     const lat = num(b.lat), lng = num(b.lng), acc = num(b.acc);
     const note = typeof b.note === "string" ? b.note.trim().slice(0, 300) : "";
@@ -179,8 +193,8 @@ Deno.serve(async (req: Request) => {
       if (!(await ghPut(path, b64, byName))) return out(req, { ok: false, why: "upload" }, 502);
       files.push(path);
     }
-    const row = { client_id: crypto.randomUUID(), user_key: target, by_key: by, kind, at: new Date().toISOString(),
-      lat, lng, acc, dist, ok: !why, why, note: note || null, device: device || null, files };
+    const row = { client_id: qid || crypto.randomUUID(), user_key: target, by_key: by, kind, at: new Date(offAt ?? Date.now()).toISOString(),
+      lat, lng, acc, dist, ok: !why, why, note: note || null, device: device || null, files, offline: offAt !== null };
     const w = await admin.from("hr_clock").insert(row);
     if (w.error) throw w.error;
     return out(req, { ok: true, row, radius, maxAcc });

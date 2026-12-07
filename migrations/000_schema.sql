@@ -872,6 +872,7 @@ create table if not exists public.hr_clock (
   deleted_by text
 );
 alter table public.hr_clock add column if not exists files jsonb not null default '[]'::jsonb; -- קבצים מצורפים: clock/<משתמש>/<מזהה>.<סיומת> במאגר הפרטי
+alter table public.hr_clock add column if not exists offline boolean not null default false; -- נרשמה בלי רשת: at — השעה בטלפון, created_at — כשהגיעה לשרת
 create index if not exists hr_clock_user_at on public.hr_clock (user_key, at);
 drop trigger if exists hr_clock_history on public.hr_clock;
 create trigger hr_clock_history AFTER INSERT OR DELETE OR UPDATE ON public.hr_clock FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');

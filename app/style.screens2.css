@@ -476,6 +476,7 @@
 .ck-tls{display:flex;flex-direction:column;gap:var(--sp-3);padding-inline:var(--sp-2)}
 .ck-tl{display:flex;align-items:center;gap:var(--sp-3);font-size:var(--fs-2,.85rem);color:var(--text-2);font-variant-numeric:tabular-nums}
 .ck-tl b{color:var(--text);font-weight:700}
+.ck-off{display:inline-block;margin-inline-start:6px;padding:0 7px;border-radius:var(--r-7);background:var(--info-soft);color:var(--info);font-size:.72rem;font-weight:600;vertical-align:middle}
 .ck-dot{flex:none;width:11px;height:11px;border-radius:50%;border:2px solid var(--border);box-sizing:border-box}
 .ck-dot.on{background:var(--ok);border-color:var(--ok)}
 .ck-ln{flex:1;height:2px;background:repeating-linear-gradient(90deg,var(--border) 0 6px,transparent 6px 12px)}
