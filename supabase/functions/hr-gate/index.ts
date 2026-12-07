@@ -102,6 +102,12 @@ async function who(token: string) {
   if (pl.r !== rev) return null;
   return { client_id: r.data.client_id, role: r.data.role, full_name: r.data.full_name, rev } as { client_id: string; role: string; full_name: string; rev: string };
 }
+// רישום ביומן — כל פתיחה של קובץ וכל צפייה בתגובות: מי, מאיזה מכשיר, ומה
+async function audit(u: { client_id: string; full_name: string }, device: string, action: string, key: string, count: number, details: Record<string, unknown>) {
+  const r = await db.from('sh_sync_log').insert({ device_id: device || null, user_name: u.full_name || null, action, key: key.slice(0, 300), record_count: count,
+    details: { uid: u.client_id, ...details } });
+  if (r.error) console.error('audit', action, r.error.message);
+}
 async function can(u: { role: string }, mod: string, need: 'view' | 'edit') {
   const p = await perms();
   const lvl = ((p[mod] || DEF[mod] || {})[u.role]) || 'none';
@@ -401,6 +407,7 @@ Deno.serve(async (req) => {
 
   const u = await who(b.token);
   if (!u) return out({ error: 'login' }, 401);
+  const device = typeof b.device === 'string' ? b.device.slice(0, 80) : '';
 
   // חידוש — אסימון תקף מחליף את עצמו בחדש ל-30 יום, בלי סיסמה: הצפייה בתגובות נשארת פתוחה כל עוד האפליקציה בשימוש
   if (act === 'renew') {
@@ -420,7 +427,9 @@ Deno.serve(async (req) => {
       if (long ? !(area === 'exams' && await can(u, 'reports', 'view')) : !(await can(u, AREA_MOD[area], 'view'))) continue;
       urls[path] = await link(path, long ? NEVER : Date.now() + LINK_TTL * 1000);
     }
-    if (!Object.keys(urls).length && paths.length) return out({ error: 'perm' }, 403);
+    const got = Object.keys(urls);
+    await audit(u, device, 'file_open', got.join(' · '), got.length, { paths: got, denied: paths.filter((x) => !urls[x]), ttl: long ? 'forever' : LINK_TTL });
+    if (!got.length && paths.length) return out({ error: 'perm' }, 403);
     return out({ urls });
   }
 
@@ -433,6 +442,7 @@ Deno.serve(async (req) => {
       : 'client_id,created_at,school_year,data,files,track,updated_at';
     const r = await db.from(table).select(cols).eq('deleted', false).order('created_at', { ascending: false });
     if (r.error) return out({ error: 'db' }, 500);
+    await audit(u, device, 'responses_view', mod, (r.data || []).length, { mod });
     return out({ rows: r.data });
   }
   if (act === 'track') {

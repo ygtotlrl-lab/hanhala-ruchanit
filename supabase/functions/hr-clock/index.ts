@@ -132,6 +132,10 @@ Deno.serve(async (req: Request) => {
       const { data: me } = await admin.from("hr_users").select("role").eq("client_id", by).maybeSingle();
       if (!row || (row.user_key !== by && row.by_key !== by && !(me && me.role === "admin"))) return out(req, { ok: false, why: "perm" }, 403);
       const e = Date.now() + LINK_MS;
+      // רישום ביומן — כל פתיחה של קובץ
+      const lg = await admin.from("sh_sync_log").insert({ device_id: device || null, user_name: null, action: "file_open", key: path, record_count: 1,
+        details: { uid: by, owner: row.user_key, area: "clock" } });
+      if (lg.error) console.error("audit", lg.error.message);
       return out(req, { ok: true, url: URL_ + "/functions/v1/hr-clock?a=raw&p=" + encodeURIComponent(path) + "&e=" + e + "&s=" + (await sign("raw|" + path + "|" + e)) });
     }
     let target = by;

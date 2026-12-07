@@ -132,13 +132,13 @@ async function gateCall(mod, action, body) {
   var t = await _tokEnsure(false);
   if (!t) return { login: true };
   var r;
-  try { r = await _gatePost(Object.assign({ action: action, token: t, mod: mod }, body || {})); }
+  try { r = await _gatePost(Object.assign({ action: action, token: t, mod: mod, device: _device() }, body || {})); }
   catch (e) { return { net: true }; }
   // השער דחה את האסימון — חיבור מחדש בשקט, וניסיון אחד נוסף
   if (r.status === 401) {
     t = await _tokEnsure(true);
     if (!t) return { login: true };
-    try { r = await _gatePost(Object.assign({ action: action, token: t, mod: mod }, body || {})); } catch (e) { return { net: true }; }
+    try { r = await _gatePost(Object.assign({ action: action, token: t, mod: mod, device: _device() }, body || {})); } catch (e) { return { net: true }; }
     if (r.status === 401) { _drop(); return { login: true }; }
   }
   if (r.status === 403) return { perm: true };
