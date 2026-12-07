@@ -1,25 +1,30 @@
 // app/screens/clock.js — שעון הנוכחות של הצוות: חלון מתפריט המשתמש («נוכחות»), לכל מי שנכנס, בלי הרשאה.
-// ההחתמה נכתבת רק בשרת (hr-clock): המיקום נבדק שם מול clock_cfg, ודיווח על רב אחר — בסיסמה שלו.
-// הקריאה — מ-hr_clock (RLS: שלי ושדיווחתי, והמנהל — הכל). הדוח החודשי — למנהל: PDF ואקסל, והימים החסרים מסומנים.
+// ההחתמה נכתבת רק בשרת (hr-clock): המיקום והשעה נבדקים שם, ולכן היא דורשת רשת; דיווח על רב אחר — בסיסמה שלו.
+// הקריאה — מ-hr_clock (RLS: שלי ושדיווחתי, והמנהל — הכל), ועותק במכשיר — כך שההחתמות והדוח מוצגים גם בלי רשת.
+// הדוח החודשי והרדיוס — למנהל, בכרטיס «נוכחות הצוות» שבהגדרות המערכת (clockAdminRender).
 import { getDeviceId, netTimeout } from '../../core/util.js';
 import { isAdminOf, usersGet } from '../../core/auth.js';
 import { esc, openModal, toast } from '../../core/ui.js';
+import { lsGet, lsSet } from '../../core/storage.js';
 import { HEB_DOW, hebDate } from '../../core/hebrew.js';
 import { exportPdf, exportXlsx } from '../../core/export.js';
-import { HR_ORG } from '../constants.js';
 import { hrCfgGet, hrCfgSet } from '../domain.js';
 import { AUTH, S } from '../state.js';
 import { icon } from '../icons.js';
 
 var CK_CFG = 'clock_cfg';
 var CK_GEO_MS = 20000;
+var CK_FILE_MAX = 8 * 1024 * 1024, CK_FILES_MAX = 4;
+var CK_LS = 'hr_clock_';
 var CK_GREG = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
 var CK_WHY = {
   noloc: 'הטלפון לא נתן מיקום',
   acc: 'המיקום לא מדויק מספיק',
   far: 'מחוץ לטווח הישיבה'
 };
-var ck = { open: false, rows: [], all: false, off: 0, busy: false };
+var CK_NO_NET = 'ההחתמה לא נרשמה — אין חיבור לשרת. נסו שוב כשתהיה רשת';
+var CK_NO_SESSION = 'ההחתמה לא נרשמה — צריך לצאת ולהיכנס שוב לאפליקציה';
+var ck = { open: false, rows: [], busy: false, files: [], other: null, cachedAt: 0, off: 0, rep: [], repAt: 0 };
 
 function _me() { return AUTH.user ? String(AUTH.user.client_id) : ''; }
 function _pad(n) { return (n < 10 ? '0' : '') + n; }
@@ -27,24 +32,35 @@ function _hm(d) { return _pad(d.getHours()) + ':' + _pad(d.getMinutes()); }
 function _dayKey(d) { return d.getFullYear() + '-' + _pad(d.getMonth() + 1) + '-' + _pad(d.getDate()); }
 function _monthWin(off) {
   var n = new Date(), a = new Date(n.getFullYear(), n.getMonth() + off, 1), b = new Date(n.getFullYear(), n.getMonth() + off + 1, 1);
-  return { from: a, to: b, label: CK_GREG[a.getMonth()] + ' ' + a.getFullYear() };
+  return { from: a, to: b, key: a.getFullYear() + '-' + _pad(a.getMonth() + 1), label: CK_GREG[a.getMonth()] + ' ' + a.getFullYear() };
 }
 function _greg(d) { return d.getDate() + '.' + (d.getMonth() + 1) + '.' + d.getFullYear(); }
 function _heb(d) { var h = hebDate(d); return h && h.ok ? h.dayLabel + ' ב' + h.monthName + ' ' + h.yearLabelFull : ''; }
 function _dow(d) { return 'יום ' + HEB_DOW[d.getDay()]; }
 function _dur(ms) { var m = Math.round(ms / 60000); return Math.floor(m / 60) + ':' + _pad(m % 60); }
+// משך במילים — «6 ש׳ 18 ד׳»
+function _durTxt(ms) {
+  var m = Math.round(ms / 60000), h = Math.floor(m / 60), r = m % 60;
+  return h ? h + ' ש׳' + (r ? ' ' + r + ' ד׳' : '') : r + ' ד׳';
+}
 function _name(uid) {
   var u = usersGet().filter(function (x) { return x && String(x.client_id) === String(uid); })[0];
   return u ? u.full_name : '';
 }
+function _since(t) { var d = new Date(t); return _dayKey(d) === _dayKey(new Date()) ? _hm(d) : _greg(d) + ' ' + _hm(d); }
+
+// ── העותק במכשיר ──
+function _cacheGet(k) { try { return JSON.parse(lsGet(CK_LS + k) || 'null'); } catch (e) { return null; } }
+function _cacheSet(k, rows) { lsSet(CK_LS + k, JSON.stringify({ at: Date.now(), rows: rows })); }
 
 // היום של כל משתמש: זוגות כניסה ⟵ יציאה מההחתמות שעברו, השעות, וכניסה בלי יציאה — חסר
 function _days(rows) {
   var by = {};
   rows.slice().sort(function (a, b) { return a.at < b.at ? -1 : 1; }).forEach(function (r) {
     var d = new Date(r.at), k = r.user_key + '|' + _dayKey(d);
-    var x = by[k] || (by[k] = { user: r.user_key, day: _dayKey(d), date: d, pairs: [], tries: [], notes: [] });
+    var x = by[k] || (by[k] = { user: r.user_key, day: _dayKey(d), date: d, pairs: [], tries: [], notes: [], files: [] });
     if (r.note) x.notes.push(r.note);
+    (r.files || []).forEach(function (f) { x.files.push(f); });
     if (!r.ok) { x.tries.push(r); return; }
     var last = x.pairs[x.pairs.length - 1];
     if (r.kind === 'in') x.pairs.push({ in: d, out: null });
@@ -54,7 +70,8 @@ function _days(rows) {
   return Object.keys(by).map(function (k) {
     var x = by[k];
     x.ms = x.pairs.reduce(function (a, p) { return a + (p.in && p.out ? p.out - p.in : 0); }, 0);
-    x.missing = x.pairs.some(function (p) { return !p.in || !p.out; });
+    // היום עוד לא נגמר — כניסה בלי יציאה אינה חסר
+    x.missing = x.pairs.some(function (p) { return !p.in || (!p.out && x.day !== _dayKey(new Date())); });
     return x;
   }).sort(function (a, b) { return a.day < b.day ? 1 : -1; });
 }
@@ -68,67 +85,7 @@ async function _load(off, all) {
   return r.data || [];
 }
 
-// ── החלון ──
-async function clockOpen() {
-  ck.open = false; ck.off = 0;
-  openModal('נוכחות', '<div id="ck-body" class="ck"><div class="ck-wait">טוען…</div></div>',
-    '<button data-act="modal-close" class="md-btn-ghost-lg">סגירה</button>', 'clock');
-  try { ck.rows = await _load(0, false); } catch (e) { ck.rows = []; toast('אין חיבור — ההחתמות יוצגו כשתהיה רשת', null, 'warn'); }
-  _render();
-}
-
-function _todayState() {
-  var t = _dayKey(new Date());
-  var mine = ck.rows.filter(function (r) { return r.ok && r.user_key === _me() && _dayKey(new Date(r.at)) === t; });
-  var last = mine[mine.length - 1];
-  return { kind: last && last.kind === 'in' ? 'out' : 'in', last: last };
-}
-
-function _render() {
-  var el = document.getElementById('ck-body');
-  if (!el) return;
-  var now = new Date(), st = _todayState();
-  var w = _monthWin(0), days = _days(ck.rows.filter(function (r) { return r.user_key === _me(); }));
-  var tot = days.reduce(function (a, d) { return a + d.ms; }, 0);
-  var lastLine = st.last ? (st.last.kind === 'in' ? 'נכנסת היום ב-' : 'יצאת היום ב-') + _hm(new Date(st.last.at)) : 'עוד לא החתמת היום';
-  el.innerHTML =
-    '<div class="ck-head"><div class="ck-who">' + esc(AUTH.user ? AUTH.user.full_name : '') + '</div>' +
-      '<div class="ck-date">' + esc(_dow(now) + ' · ' + _greg(now)) + '<br>' + esc(_heb(now)) + '</div></div>' +
-    '<button class="ck-big ck-' + st.kind + '" data-act="clock-punch" data-kind="' + st.kind + '">' +
-      icon('clock') + '<span>' + (st.kind === 'in' ? 'כניסה' : 'יציאה') + '</span></button>' +
-    '<div class="ck-last">' + esc(lastLine) + '</div>' +
-    '<input id="ck-note" class="ck-note" maxlength="300" placeholder="הערה (רשות) — תקלה, איחור, יציאה מוקדמת…">' +
-    '<div id="ck-msg" class="ck-msg"></div>' +
-    '<button class="ck-other" data-act="clock-other">' + icon('user') + '<span>דיווח נוכחות על רב אחר</span></button>' +
-    '<div class="ck-month">' +
-      '<button class="ck-mhead" data-act="clock-list" aria-expanded="' + ck.open + '">' +
-        '<span class="ck-mt">ההחתמות שלי · ' + esc(w.label) + '</span>' +
-        '<span class="ck-ms">' + days.length + ' ימים · ' + _dur(tot) + ' שעות</span>' + icon(ck.open ? 'prev' : 'down') + '</button>' +
-      (ck.open ? _daysHTML(days) : '') +
-    '</div>' +
-    (isAdminOf(AUTH.user) ? '<button class="ck-other" data-act="clock-report">' + icon('table') + '<span>דוח חודשי — כל הצוות</span></button>' : '');
-}
-
-function _daysHTML(days) {
-  if (!days.length) return '<div class="ck-empty">אין עדיין החתמות החודש</div>';
-  return '<div class="ck-days">' + days.map(function (d) {
-    return '<div class="ck-day' + (d.missing ? ' ck-miss' : '') + '">' +
-      '<div class="ck-dd"><b>' + esc(_dow(d.date) + ' · ' + _greg(d.date)) + '</b><span>' + esc(_heb(d.date)) + '</span></div>' +
-      '<div class="ck-pairs">' + d.pairs.map(function (p) {
-        return '<span class="ck-pair">' + (p.in ? _hm(p.in) : '—') + ' ⟵ ' + (p.out ? _hm(p.out) : '—') + '</span>';
-      }).join('') + (d.ms ? '<span class="ck-hrs">' + _dur(d.ms) + '</span>' : '') + '</div>' +
-      d.tries.map(function (t) {
-        return '<div class="ck-try">נחסם (' + (t.kind === 'in' ? 'כניסה' : 'יציאה') + ' ' + _hm(new Date(t.at)) + '): ' + esc(CK_WHY[t.why] || '') +
-          (t.dist != null ? ' · ' + t.dist + ' מ׳' : '') + '</div>';
-      }).join('') +
-      d.notes.map(function (n) { return '<div class="ck-dn">' + esc(n) + '</div>'; }).join('') +
-    '</div>';
-  }).join('') + '</div>';
-}
-
-function clockList() { ck.open = !ck.open; _render(); }
-
-// ── ההחתמה ──
+// ── השרת ──
 function _where() {
   return new Promise(function (ok) {
     if (!navigator.geolocation) { ok(null); return; }
@@ -138,7 +95,7 @@ function _where() {
   });
 }
 
-async function _send(body) {
+async function _call(body, raw) {
   var s = await S.SB.auth.getSession();
   var jwt = s && s.data && s.data.session ? s.data.session.access_token : '';
   var k = self.APP.supabase.key, dev = '';
@@ -146,24 +103,178 @@ async function _send(body) {
   var r = await fetch(self.APP.supabase.url + '/functions/v1/hr-clock', { method: 'POST',
     headers: { apikey: k, Authorization: 'Bearer ' + k, 'Content-Type': 'application/json' },
     body: JSON.stringify(Object.assign({ jwt: jwt, device: dev }, body)) });
+  if (raw) return r;
   var j = await r.json().catch(function () { return {}; });
   return { status: r.status, body: j };
 }
 
 function _result(res, who) {
   if (res.status === 429) return { ok: false, text: 'יותר מדי ניסיונות שגויים — נסו שוב בעוד רבע שעה' };
-  if (res.status === 401 && res.body.why === 'session') return { ok: false, text: 'החיבור לשרת פג — צאו והיכנסו שוב' };
+  if (res.status === 401 && res.body.why === 'session') return { ok: false, text: CK_NO_SESSION };
   if (res.status === 401) return { ok: false, text: 'הסיסמה שגויה' };
-  if (res.status !== 200 || !res.body.row) return { ok: false, text: 'השרת לא ענה — נסו שוב' };
+  if (res.status === 400 && res.body.why === 'file') return { ok: false, text: 'הקובץ אינו נתמך או גדול מדי (עד 8MB)' };
+  if (res.status !== 200 || !res.body.row) return { ok: false, text: CK_NO_NET };
   var r = res.body.row, t = _hm(new Date(r.at)), what = r.kind === 'in' ? 'כניסה' : 'יציאה';
   if (r.ok) return { ok: true, text: 'נרשמה ' + what + (who ? ' ל' + who : '') + ' ב-' + t };
   return { ok: false, row: true, text: 'ההחתמה נחסמה: ' + (CK_WHY[r.why] || '') +
     (r.why === 'far' && r.dist != null ? ' (' + r.dist + ' מ׳ מהישיבה, הטווח ' + res.body.radius + ' מ׳)' : '') +
     (r.why === 'acc' && r.acc != null ? ' (סטייה של ' + Math.round(r.acc) + ' מ׳)' : '') +
-    ' — הניסיון וההערה נרשמו' };
+    ' — הניסיון, ההערה והקבצים נרשמו' };
 }
 
-async function clockPunch(el) {
+// ── החלון ──
+async function clockOpen() {
+  ck.open = false; ck.files = []; ck.other = null;
+  var c = _cacheGet('mine_' + _monthWin(0).key);
+  ck.rows = c ? c.rows : []; ck.cachedAt = c ? c.at : 0;
+  openModal('נוכחות', '<div id="ck-body" class="ck"></div>',
+    '<button data-act="modal-close" class="md-btn-ghost-lg">סגירה</button>', 'clock');
+  _render(true);
+  try {
+    ck.rows = await _load(0, false); ck.cachedAt = 0;
+    _cacheSet('mine_' + _monthWin(0).key, ck.rows);
+  } catch (e) { /* בלי רשת — מה שבמכשיר */ }
+  _render(false);
+}
+
+function _todayState(rows, uid) {
+  var t = _dayKey(new Date());
+  var mine = rows.filter(function (r) { return r.ok && r.user_key === uid && _dayKey(new Date(r.at)) === t; });
+  var last = mine[mine.length - 1];
+  return { kind: last && last.kind === 'in' ? 'out' : 'in', last: last };
+}
+
+// ראש החלון והכפתור — אחד לדיווח הרגיל ולדיווח על רב אחר
+function _punchHTML(name, st, act) {
+  var now = new Date();
+  var lastLine = st.last ? (st.last.kind === 'in' ? 'כניסה היום ב-' : 'יציאה היום ב-') + _hm(new Date(st.last.at)) : 'עוד אין החתמה היום';
+  return '<div class="ck-head"><div class="ck-who">' + esc(name) + '</div>' +
+      '<div class="ck-date">' + esc(_dow(now) + ' · ' + _greg(now)) + '<br>' + esc(_heb(now)) + '</div></div>' +
+    '<button class="ck-big ck-' + st.kind + '" data-act="' + act + '" data-kind="' + st.kind + '">' +
+      icon('clock') + '<span>' + (st.kind === 'in' ? 'כניסה' : 'יציאה') + '</span></button>' +
+    '<div class="ck-last">' + esc(lastLine) + '</div>' +
+    '<input id="ck-note" class="ck-note" maxlength="300" placeholder="הערה (רשות) — תקלה, איחור, אישור…">' +
+    '<div class="ck-files">' +
+      '<label class="ck-fbtn">' + icon('upload') + '<span>קובץ</span>' +
+        '<input type="file" accept="image/*,application/pdf" class="hidden" data-chg="clock-file"></label>' +
+      '<button type="button" class="ck-fbtn" data-act="clock-cam">' + window.Capture.icon + '<span>צילום</span></button>' +
+      '<span class="ck-fhint">אישור מחלה, אישור יציאה…</span>' +
+    '</div>' +
+    '<div id="ck-flist" class="ck-flist">' + _filesHTML() + '</div>' +
+    '<div id="ck-msg" class="ck-msg"></div>';
+}
+
+function _filesHTML() {
+  return ck.files.map(function (f, i) {
+    return '<span class="ck-fchip">' + icon(f.ext === 'pdf' ? 'pdf' : 'image') + '<span>' + esc(f.name) + '</span>' +
+      '<button type="button" data-act="clock-file-del" data-i="' + i + '" aria-label="הסרת הקובץ">' + icon('close') + '</button></span>';
+  }).join('');
+}
+
+function _render(first) {
+  var el = document.getElementById('ck-body');
+  if (!el) return;
+  var me = _me(), st = _todayState(ck.rows, me);
+  var w = _monthWin(0), days = _days(ck.rows.filter(function (r) { return r.user_key === me; }));
+  var tot = days.reduce(function (a, d) { return a + d.ms; }, 0);
+  var note = (document.getElementById('ck-note') || {}).value || '';
+  el.innerHTML = _punchHTML(AUTH.user ? AUTH.user.full_name : '', st, 'clock-punch') +
+    '<button class="ck-other" data-act="clock-other">' + icon('user') + '<span>דיווח נוכחות על רב אחר</span></button>' +
+    '<div class="ck-month">' +
+      '<button class="ck-mhead" data-act="clock-list" aria-expanded="' + ck.open + '">' +
+        '<span class="ck-mt">ההחתמות שלי · ' + esc(w.label) + '</span>' +
+        '<span class="ck-ms">' + days.length + ' ימים · ' + _durTxt(tot) + '</span>' + icon(ck.open ? 'prev' : 'down') + '</button>' +
+      (ck.open ? _daysHTML(days, false) : '') +
+    '</div>' +
+    (ck.cachedAt ? '<div class="ck-cached">מוצג מהמכשיר, מ-' + esc(_since(ck.cachedAt)) + ' — יתעדכן כשתהיה רשת</div>'
+      : first ? '<div class="ck-cached">מעדכן…</div>' : '');
+  var n = document.getElementById('ck-note');
+  if (n && note) n.value = note;
+}
+
+function _daysHTML(days, withName) {
+  if (!days.length) return '<div class="ck-empty">אין עדיין החתמות בחודש הזה</div>';
+  return '<div class="ck-days">' + days.map(function (d) {
+    return '<div class="ck-day' + (d.missing ? ' ck-miss' : '') + '">' +
+      '<div class="ck-dd"><b>' + esc((withName ? (_name(d.user) || '') + ' · ' : '') + _dow(d.date) + ' · ' + _greg(d.date)) + '</b><span>' + esc(_heb(d.date)) + '</span></div>' +
+      '<div class="ck-pairs">' + d.pairs.map(function (p) {
+        return '<span class="ck-pair">' +
+          '<span>כניסה <b>' + (p.in ? _hm(p.in) : 'חסרה') + '</b></span>' +
+          '<span>יציאה <b>' + (p.out ? _hm(p.out) : (d.day === _dayKey(new Date()) && p.in ? 'עוד לא' : 'חסרה')) + '</b></span></span>';
+      }).join('') + (d.ms ? '<span class="ck-hrs">סה״כ ' + _durTxt(d.ms) + '</span>' : '') + '</div>' +
+      d.tries.map(function (t) {
+        return '<div class="ck-try">נחסם ניסיון ' + (t.kind === 'in' ? 'כניסה' : 'יציאה') + ' ב-' + _hm(new Date(t.at)) + ': ' + esc(CK_WHY[t.why] || '') +
+          (t.dist != null ? ' (' + t.dist + ' מ׳ מהישיבה)' : '') + '</div>';
+      }).join('') +
+      d.notes.map(function (n) { return '<div class="ck-dn">' + esc(n) + '</div>'; }).join('') +
+      (d.files.length ? '<div class="ck-dfiles">' + d.files.map(function (f, i) {
+        return '<button type="button" class="ck-fchip" data-act="clock-file-open" data-path="' + esc(f) + '">' +
+          icon(/\.pdf$/.test(f) ? 'pdf' : 'image') + '<span>קובץ ' + (i + 1) + '</span></button>';
+      }).join('') + '</div>' : '') +
+    '</div>';
+  }).join('') + '</div>';
+}
+
+function clockList() { ck.open = !ck.open; _render(false); }
+
+// ── הקבצים ──
+function _b64(blob) {
+  return new Promise(function (ok, bad) {
+    var fr = new FileReader();
+    fr.onload = function () { ok(String(fr.result).split(',')[1] || ''); };
+    fr.onerror = bad;
+    fr.readAsDataURL(blob);
+  });
+}
+function _ext(f) {
+  var t = String(f.type || '').toLowerCase();
+  if (t === 'application/pdf') return 'pdf';
+  if (t === 'image/png') return 'png';
+  if (t === 'image/webp') return 'webp';
+  if (t === 'image/heic') return 'heic';
+  if (t.indexOf('image/') === 0) return 'jpg';
+  var m = String(f.name || '').toLowerCase().match(/\.([a-z0-9]{1,5})$/);
+  return m ? (m[1] === 'jpeg' ? 'jpg' : m[1]) : '';
+}
+async function _addFile(file, name) {
+  if (!file) return;
+  if (ck.files.length >= CK_FILES_MAX) { toast('עד ' + CK_FILES_MAX + ' קבצים בהחתמה', null, 'warn'); return; }
+  if (String(file.type || '').indexOf('image/') === 0) file = await window.Capture.compress(file, {});
+  var ext = _ext(file);
+  if (['pdf', 'jpg', 'png', 'webp', 'heic'].indexOf(ext) < 0) { toast('אפשר לצרף תמונה או PDF', null, 'warn'); return; }
+  if (file.size > CK_FILE_MAX) { toast('הקובץ גדול מדי (עד 8MB)', null, 'warn'); return; }
+  ck.files.push({ name: name || file.name || ('קובץ.' + ext), ext: ext, b64: await _b64(file) });
+  var l = document.getElementById('ck-flist');
+  if (l) l.innerHTML = _filesHTML();
+}
+function clockFilePicked(input) {
+  var f = input && input.files && input.files[0];
+  if (input) input.value = '';
+  return _addFile(f);
+}
+function clockCam() {
+  return window.Capture.camera({ title: 'צילום אישור', name: 'אישור' }).then(function (f) { if (f) return _addFile(f, 'צילום.pdf'); });
+}
+function clockFileDel(el) {
+  ck.files.splice(Number(el.getAttribute('data-i')), 1);
+  var l = document.getElementById('ck-flist');
+  if (l) l.innerHTML = _filesHTML();
+}
+// פתיחת קובץ מצורף — דרך השרת, שבודק שהוא שלי, שדיווחתי אותו, או שאני מנהל
+async function clockFileOpen(el) {
+  var path = el.getAttribute('data-path');
+  if (!navigator.onLine) { toast('פתיחת קובץ דורשת חיבור לרשת', null, 'off'); return; }
+  var w = window.open('', '_blank');
+  try {
+    var r = await _call({ a: 'file', path: path }, true);
+    if (!r.ok) throw new Error(String(r.status));
+    var url = URL.createObjectURL(await r.blob());
+    if (w) w.location.href = url; else window.location.href = url;
+  } catch (e) { if (w) w.close(); toast('הקובץ לא נפתח — נסו שוב', null, 'bad'); }
+}
+
+// ── ההחתמה ──
+async function _punch(el, extra, who, after) {
   if (ck.busy) return;
   ck.busy = true;
   var kind = el.getAttribute('data-kind'), msg = document.getElementById('ck-msg'), note = (document.getElementById('ck-note') || {}).value || '';
@@ -171,99 +282,149 @@ async function clockPunch(el) {
   el.disabled = true;
   try {
     var pos = await _where();
-    var res = await _send(Object.assign({ kind: kind, note: note }, pos || {}));
-    var out = _result(res, '');
-    if (res.body && res.body.row) ck.rows.push(res.body.row);
-    _render();
+    if (msg) msg.textContent = ck.files.length ? 'שולח את ההחתמה והקבצים…' : 'שולח…';
+    var res = await _call(Object.assign({ kind: kind, note: note, files: ck.files.map(function (f) { return { ext: f.ext, b64: f.b64 }; }) }, extra, pos || {}));
+    var out = _result(res, who);
+    if (res.body && res.body.row) { ck.files = []; after(res.body.row); }
+    else el.disabled = false;
     var m = document.getElementById('ck-msg');
     if (m) { m.className = 'ck-msg ' + (out.ok ? 'ck-ok' : 'ck-bad'); m.textContent = out.text; }
     if (out.ok) toast(out.text, null, 'ok');
   } catch (e) {
-    if (msg) { msg.className = 'ck-msg ck-bad'; msg.textContent = 'אין חיבור — ההחתמה לא נרשמה'; }
+    var m2 = document.getElementById('ck-msg');
+    if (m2) { m2.className = 'ck-msg ck-bad'; m2.textContent = CK_NO_NET; }
     el.disabled = false;
   } finally { ck.busy = false; }
 }
 
-// ── דיווח על רב אחר: בחירה ⟵ סיסמה ⟵ כניסה או יציאה ──
+function clockPunch(el) {
+  return _punch(el, {}, '', function (row) {
+    ck.rows.push(row);
+    _cacheSet('mine_' + _monthWin(0).key, ck.rows);
+    _render(false);
+  });
+}
+
+// ── דיווח על רב אחר: השם ⟵ דיאלוג הסיסמה ⟵ חלון הדיווח, כמו הרגיל ובלי הסיכום החודשי ──
 function clockOther() {
   var me = _me();
+  ck.other = null; ck.files = [];
   var list = usersGet().filter(function (u) { return u && u.active !== false && String(u.client_id) !== me; })
     .sort(function (a, b) { return String(a.full_name || '').localeCompare(String(b.full_name || ''), 'he'); });
-  var el = document.getElementById('ck-body');
-  if (!el) return;
-  el.innerHTML = '<div class="ck-sub">דיווח נוכחות על רב אחר — בחרו רב</div><div class="ck-people">' +
+  openModal('דיווח נוכחות על רב אחר', '<div class="ck"><div class="ck-people">' +
     list.map(function (u) {
       return '<button class="user-switch" data-act="clock-other-pick" data-uid="' + esc(u.client_id) + '" data-uname="' + esc(u.full_name) + '">' +
         '<span class="user-switch-ico">' + icon('user') + '</span><span>' + esc(u.full_name) + '</span></button>';
-    }).join('') + '</div><button class="ck-back" data-act="clock-back">' + icon('back') + '<span>חזרה</span></button>';
+    }).join('') + '</div></div>',
+    '<button data-act="clock-back" class="md-btn-ghost-lg">חזרה</button>', 'clock');
 }
 
 function clockOtherPick(el) {
   var uid = el.getAttribute('data-uid'), name = el.getAttribute('data-uname') || '';
-  var b = document.getElementById('ck-body');
-  if (!b) return;
-  b.innerHTML = '<div class="ck-sub">' + esc(name) + '</div>' +
-    '<input type="password" id="ck-pass" class="switch-pass" maxlength="20" inputmode="numeric" autocomplete="off" placeholder="הסיסמה של ' + esc(name) + '" aria-label="הסיסמה של הרב">' +
-    '<input id="ck-note" class="ck-note" maxlength="300" placeholder="הערה (רשות)">' +
-    '<div class="ck-two">' +
-      '<button class="ck-big ck-in" data-act="clock-other-send" data-kind="in" data-uid="' + esc(uid) + '" data-uname="' + esc(name) + '">' + icon('clock') + '<span>כניסה</span></button>' +
-      '<button class="ck-big ck-out" data-act="clock-other-send" data-kind="out" data-uid="' + esc(uid) + '" data-uname="' + esc(name) + '">' + icon('clock') + '<span>יציאה</span></button>' +
-    '</div><div id="ck-msg" class="ck-msg"></div>' +
-    '<button class="ck-back" data-act="clock-other">' + icon('back') + '<span>רב אחר</span></button>';
+  openModal('הסיסמה של ' + name,
+    '<div class="ck"><input type="password" id="ck-pass" class="switch-pass" maxlength="20" inputmode="numeric" autocomplete="off" aria-label="הסיסמה של ' + esc(name) + '">' +
+    '<div id="ck-msg" class="ck-msg"></div></div>',
+    '<button data-act="clock-other-go" data-uid="' + esc(uid) + '" data-uname="' + esc(name) + '" class="md-btn-primary-lg">המשך</button>' +
+    '<button data-act="clock-other" class="md-btn-ghost-lg">רב אחר</button>', 'clock');
   var p = document.getElementById('ck-pass');
-  if (p) p.focus();
+  if (p) {
+    p.focus();
+    p.addEventListener('keydown', function (e) { if (e.key === 'Enter') { var b = document.querySelector('[data-act="clock-other-go"]'); if (b) b.click(); } });
+  }
 }
 
-async function clockOtherSend(el) {
+async function clockOtherGo(el) {
   if (ck.busy) return;
   var pass = ((document.getElementById('ck-pass') || {}).value || '').trim(), msg = document.getElementById('ck-msg');
-  if (!pass) { if (msg) { msg.className = 'ck-msg ck-bad'; msg.textContent = 'הקלידו את הסיסמה של הרב'; } return; }
-  ck.busy = true;
-  if (msg) { msg.className = 'ck-msg'; msg.textContent = 'בודק מיקום…'; }
+  if (!pass) { var p0 = document.getElementById('ck-pass'); if (p0) p0.focus(); return; }
+  var uid = el.getAttribute('data-uid'), name = el.getAttribute('data-uname') || '';
+  ck.busy = true; el.disabled = true;
+  if (msg) { msg.className = 'ck-msg'; msg.textContent = 'בודק…'; }
   try {
-    var pos = await _where();
-    var res = await _send(Object.assign({ id: el.getAttribute('data-uid'), password: pass, kind: el.getAttribute('data-kind'),
-      note: (document.getElementById('ck-note') || {}).value || '' }, pos || {}));
-    var out = _result(res, el.getAttribute('data-uname'));
-    if (msg) { msg.className = 'ck-msg ' + (out.ok ? 'ck-ok' : 'ck-bad'); msg.textContent = out.text; }
-    if (out.ok) { toast(out.text, null, 'ok'); var p = document.getElementById('ck-pass'); if (p) p.value = ''; }
-  } catch (e) { if (msg) { msg.className = 'ck-msg ck-bad'; msg.textContent = 'אין חיבור — ההחתמה לא נרשמה'; } }
-  finally { ck.busy = false; }
+    var res = await _call({ a: 'peek', id: uid, password: pass });
+    if (res.status !== 200 || !res.body.ok) {
+      var out = _result(res, name);
+      if (msg) { msg.className = 'ck-msg ck-bad'; msg.textContent = res.status >= 500 || !res.status ? 'אין חיבור לשרת — נסו שוב כשתהיה רשת' : out.text; }
+      el.disabled = false;
+      return;
+    }
+    ck.other = { uid: uid, name: name, pass: pass, rows: (res.body.today || []).map(function (r) { return Object.assign({ user_key: uid }, r); }) };
+    _renderOther();
+  } catch (e) {
+    if (msg) { msg.className = 'ck-msg ck-bad'; msg.textContent = 'אין חיבור לשרת — נסו שוב כשתהיה רשת'; }
+    el.disabled = false;
+  } finally { ck.busy = false; }
 }
 
-function clockBack() { _render(); }
+function _renderOther() {
+  var o = ck.other;
+  if (!o) return;
+  openModal('נוכחות — ' + o.name, '<div id="ck-body" class="ck">' + _punchHTML(o.name, _todayState(o.rows, o.uid), 'clock-other-send') + '</div>',
+    '<button data-act="clock-back" class="md-btn-ghost-lg">סיום</button>', 'clock');
+}
 
-// ── הדוח החודשי (מנהל) ──
-async function clockReport(off) {
+function clockOtherSend(el) {
+  var o = ck.other;
+  if (!o) return;
+  return _punch(el, { id: o.uid, password: o.pass }, o.name, function (row) {
+    o.rows.push(row);
+    var note = document.getElementById('ck-note');
+    var b = document.getElementById('ck-body');
+    if (b) b.innerHTML = _punchHTML(o.name, _todayState(o.rows, o.uid), 'clock-other-send');
+    if (note) note.value = '';
+  });
+}
+
+// חזרה לחלון שלי — והסיסמה של הרב האחר יורדת מהזיכרון
+function clockBack() { ck.other = null; ck.files = []; return clockOpen(); }
+
+// ── כרטיס «נוכחות הצוות» בהגדרות המערכת (מנהל): הדוח החודשי והרדיוס ──
+async function clockAdminRender(off) {
+  var card = document.getElementById('ss-clock'), el = document.getElementById('ck-admin');
+  if (!card || !el) return;
+  if (!isAdminOf(AUTH.user)) { card.classList.add('hidden'); return; }
+  card.classList.remove('hidden');
   ck.off = typeof off === 'number' ? off : 0;
-  var el = document.getElementById('ck-body');
+  var w = _monthWin(ck.off), c = _cacheGet('rep_' + w.key);
+  ck.rep = c ? c.rows : []; ck.repAt = c ? c.at : 0;
+  _repDraw(c ? null : 'מעדכן…');
+  try {
+    ck.rep = await _load(ck.off, true); ck.repAt = 0;
+    _cacheSet('rep_' + w.key, ck.rep);
+    _repDraw(null);
+  } catch (e) { _repDraw(ck.repAt ? null : 'אין עדיין עותק של החודש הזה במכשיר — יוצג כשתהיה רשת'); }
+}
+
+function _repDraw(wait) {
+  var el = document.getElementById('ck-admin');
   if (!el) return;
-  el.innerHTML = '<div class="ck-wait">טוען…</div>';
-  var rows, cfg;
-  try { rows = await _load(ck.off, true); cfg = await hrCfgGet(CK_CFG).catch(function () { return null; }); }
-  catch (e) { el.innerHTML = '<div class="ck-empty">אין חיבור — הדוח דורש רשת</div>'; return; }
-  ck.rep = rows;
-  var w = _monthWin(ck.off), days = _days(rows), per = {};
+  var w = _monthWin(ck.off), days = _days(ck.rep), per = {};
   days.forEach(function (d) { var p = per[d.user] || (per[d.user] = { days: 0, ms: 0, miss: 0 }); p.days++; p.ms += d.ms; if (d.missing) p.miss++; });
   var ids = Object.keys(per).sort(function (a, b) { return _name(a).localeCompare(_name(b), 'he'); });
-  var c = cfg || {};
+  var radius = (_cacheGet('cfg') || {}).rows;
   el.innerHTML =
     '<div class="ck-nav"><button data-act="clock-rep-nav" data-d="-1" aria-label="החודש הקודם">' + icon('next') + '</button>' +
       '<b>' + esc(w.label) + '</b>' +
       '<button data-act="clock-rep-nav" data-d="1" aria-label="החודש הבא"' + (ck.off >= 0 ? ' disabled' : '') + '>' + icon('prev') + '</button></div>' +
-    (ids.length ? '<div class="ck-rep">' + ids.map(function (id) {
-      var p = per[id];
-      return '<div class="ck-rrow"><span class="ck-rn">' + esc(_name(id) || id) + '</span><span>' + p.days + ' ימים</span><span>' + _dur(p.ms) + ' ש׳</span>' +
-        (p.miss ? '<span class="ck-rmiss">' + p.miss + ' חסרים</span>' : '<span></span>') + '</div>';
-    }).join('') + '</div>' : '<div class="ck-empty">אין החתמות בחודש הזה</div>') +
-    '<div class="ck-two"><button class="btn out" data-act="clock-rep-pdf">' + icon('pdf') + ' PDF</button>' +
-      '<button class="btn out" data-act="clock-rep-xlsx">' + icon('table') + ' אקסל</button></div>' +
-    '<div class="ck-cfg"><label>רדיוס מהישיבה (מטר) <input id="ck-radius" type="number" min="50" max="1000" step="10" value="' + esc(c.radius || 150) + '"></label>' +
-      '<button class="btn out" data-act="clock-cfg-save">שמירה</button></div>' +
-    '<button class="ck-back" data-act="clock-back">' + icon('back') + '<span>חזרה</span></button>';
+    (wait ? '<div class="ck-empty">' + esc(wait) + '</div>' :
+      ids.length ? '<div class="ck-rep"><div class="ck-rrow ck-rhead"><span>שם</span><span>ימים</span><span>שעות</span><span>חסרים</span></div>' + ids.map(function (id) {
+        var p = per[id];
+        return '<div class="ck-rrow"><span class="ck-rn">' + esc(_name(id) || id) + '</span><span>' + p.days + '</span><span>' + _durTxt(p.ms) + '</span>' +
+          (p.miss ? '<span class="ck-rmiss">' + p.miss + '</span>' : '<span>—</span>') + '</div>';
+      }).join('') + '</div>' : '<div class="ck-empty">אין החתמות בחודש הזה</div>') +
+    (ck.repAt ? '<div class="ck-cached">מוצג מהמכשיר, מ-' + esc(_since(ck.repAt)) + ' — יתעדכן כשתהיה רשת</div>' : '') +
+    '<div class="ck-two"><button class="btn out" data-act="clock-rep-pdf"' + (ck.rep.length ? '' : ' disabled') + '>' + icon('pdf') + ' PDF</button>' +
+      '<button class="btn out" data-act="clock-rep-xlsx"' + (ck.rep.length ? '' : ' disabled') + '>' + icon('table') + ' אקסל</button></div>' +
+    '<div class="ck-cfg"><label>רדיוס ההחתמה מהישיבה (מטר) <input id="ck-radius" type="number" min="50" max="1000" step="10" value="' + esc(radius || '') + '"></label>' +
+      '<button class="btn out" data-act="clock-cfg-save">שמירה</button></div>';
+  if (!radius) hrCfgGet(CK_CFG).then(function (c) {
+    var r = c && c.radius ? c.radius : 150, i = document.getElementById('ck-radius');
+    lsSet(CK_LS + 'cfg', JSON.stringify({ rows: r }));
+    if (i && !i.value) i.value = r;
+  }).catch(function () { var i = document.getElementById('ck-radius'); if (i && !i.value) i.value = 150; });
 }
 
-function clockRepNav(el) { clockReport(ck.off + Number(el.getAttribute('data-d') || 0)); }
+function clockRepNav(el) { return clockAdminRender(ck.off + Number(el.getAttribute('data-d') || 0)); }
 
 async function clockCfgSave() {
   var v = Number((document.getElementById('ck-radius') || {}).value);
@@ -271,6 +432,7 @@ async function clockCfgSave() {
   var c = (await hrCfgGet(CK_CFG).catch(function () { return null; })) || {};
   c.radius = Math.round(v);
   hrCfgSet(CK_CFG, c);
+  lsSet(CK_LS + 'cfg', JSON.stringify({ rows: c.radius }));
   toast('הרדיוס נשמר — ' + c.radius + ' מטר', null, 'ok');
 }
 
@@ -285,7 +447,8 @@ async function clockRepXlsx() {
     return [_name(d.user), _dayKey(d.date), _heb(d.date), _dow(d.date),
       p.map(function (x) { return x.in ? _hm(x.in) : ''; }).filter(Boolean).join(' · ') || (d.missing ? { v: 'חסר', tone: 'bad' } : ''),
       p.map(function (x) { return x.out ? _hm(x.out) : ''; }).filter(Boolean).join(' · ') || (d.missing ? { v: 'חסר', tone: 'bad' } : ''),
-      d.ms ? _dur(d.ms) : '', d.notes.concat(d.tries.map(function (t) { return 'נחסם: ' + (CK_WHY[t.why] || ''); })).join(' | ')];
+      d.ms ? _dur(d.ms) : '', d.notes.concat(d.tries.map(function (t) { return 'נחסם: ' + (CK_WHY[t.why] || ''); })).join(' | '),
+      d.files.length || ''];
   });
   var per = {};
   lines.forEach(function (d) { var p = per[d.user] || (per[d.user] = [_name(d.user), 0, 0, 0]); p[1]++; p[2] += d.ms; if (d.missing) p[3]++; });
@@ -293,7 +456,8 @@ async function clockRepXlsx() {
   await exportXlsx({ name: 'נוכחות הצוות ' + w.label, sheets: [
     { name: 'לפי רב', cols: [{ label: 'שם', type: 'text' }, { label: 'ימים', type: 'number' }, { label: 'שעות', type: 'text' }, { label: 'ימים חסרים', type: 'number' }], rows: sum },
     { name: 'פירוט', cols: [{ label: 'שם', type: 'text' }, { label: 'תאריך', type: 'date' }, { label: 'תאריך עברי', type: 'text' }, { label: 'יום', type: 'text' },
-      { label: 'כניסה', type: 'text' }, { label: 'יציאה', type: 'text' }, { label: 'שעות', type: 'text' }, { label: 'הערות', type: 'text', width: 50 }], rows: detail }
+      { label: 'כניסה', type: 'text' }, { label: 'יציאה', type: 'text' }, { label: 'שעות', type: 'text' }, { label: 'הערות', type: 'text', width: 50 },
+      { label: 'קבצים', type: 'number' }], rows: detail }
   ] });
 }
 
@@ -307,7 +471,7 @@ async function clockRepPdf() {
       d.missing ? { text: 'חסר', tone: 'bad' } : (d.ms ? _dur(d.ms) : ''),
       d.notes.join(' | ')]);
   });
-  await exportPdf({ title: 'נוכחות הצוות', sub: HR_ORG + ' · ' + w.label, date: _heb(new Date()), name: 'נוכחות הצוות ' + w.label,
+  await exportPdf({ title: 'נוכחות הצוות', sub: w.label, date: _heb(new Date()), name: 'נוכחות הצוות ' + w.label,
     kpis: [{ n: groups.length, label: 'אנשי צוות', tone: 'info' }, { n: _dur(tot), label: 'שעות', tone: 'ok' }, { n: miss, label: 'ימים חסרים', tone: 'bad' }],
     sections: [{ title: 'לפי רב', cols: [{ label: 'תאריך' }, { label: 'תאריך עברי' }, { label: 'כניסה–יציאה' }, { label: 'שעות', num: true }, { label: 'הערות' }], groups: groups }] });
 }
@@ -316,15 +480,18 @@ var CLOCK_ACTIONS = {
   'clock-open': function () { var m = document.getElementById('user-menu'); if (m) m.classList.add('hidden'); return clockOpen(); },
   'clock-punch': function (el) { return clockPunch(el); },
   'clock-list': function () { clockList(); },
+  'clock-cam': function () { return clockCam(); },
+  'clock-file-del': function (el) { clockFileDel(el); },
+  'clock-file-open': function (el) { return clockFileOpen(el); },
   'clock-other': function () { clockOther(); },
   'clock-other-pick': function (el) { clockOtherPick(el); },
+  'clock-other-go': function (el) { return clockOtherGo(el); },
   'clock-other-send': function (el) { return clockOtherSend(el); },
-  'clock-back': function () { clockBack(); },
-  'clock-report': function () { return clockReport(0); },
+  'clock-back': function () { return clockBack(); },
   'clock-rep-nav': function (el) { return clockRepNav(el); },
   'clock-rep-pdf': function () { return clockRepPdf(); },
   'clock-rep-xlsx': function () { return clockRepXlsx(); },
   'clock-cfg-save': function () { return clockCfgSave(); }
 };
 
-export { CLOCK_ACTIONS, clockOpen };
+export { CLOCK_ACTIONS, clockAdminRender, clockFilePicked, clockOpen };

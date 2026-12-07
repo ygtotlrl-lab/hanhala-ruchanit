@@ -19,6 +19,7 @@ import { HR_STREAMS } from '../domain.sessions.js';
 import { icon } from '../icons.js';
 import { contactsPaneHTML, renderContactsSettings } from './contacts.js';
 import { renderFormsSettings } from './forms.js';
+import { clockAdminRender } from './clock.js';
 import { stIcon } from '../../core/icons.js';
 
 function screenSettingsHTML() {
@@ -136,6 +137,10 @@ ${contactsPaneHTML()}
           </table>
         </div>
       </div>
+      <div class="ss hidden" id="ss-clock">
+        <div class="ss-t">נוכחות הצוות</div>
+        <div id="ck-admin"></div>
+      </div>
       <!-- אזור מצב — שני האלמנטים האחרונים במסך, בסדר הזה -->
     </div>
 
@@ -172,7 +177,7 @@ function showSettingsModule(mod) {
   var target = document.getElementById('settings-'+mod);
   if (target) target.classList.remove('hidden');
   shell.hdrTitle(SETTINGS_TITLES[mod] || 'הגדרות מערכת');
-  if (mod === 'system') { renderUsersList(); renderPermsTable(); }
+  if (mod === 'system') { renderUsersList(); renderPermsTable(); clockAdminRender(0); }
   if (mod === 'students') { renderAbsenceReasons(); }
   if (mod === 'reports') { renderContactsSettings(); }
   if (mod === 'forms') { renderFormsSettings(); }

@@ -1,12 +1,19 @@
 // hr-clock — שעון הנוכחות של הנהלה רוחנית: ההחתמה נכתבת רק כאן (hr_clock), במפתח השירות.
 // המחתים — לפי הסשן שלו (jwt); ודיווח על רב אחר — בסיסמה של אותו רב, נבדקת כמו בכניסה (hr-auth) ונספרת באותה נעילה.
 // המיקום נבדק כאן מול clock_cfg (מרכז · רדיוס · דיוק מרבי); החתמה שלא עברה נרשמת גם היא (ok=false והסיבה), עם ההערה.
+// a=peek — בדיקת הסיסמה של רב אחר וההחתמות שלו היום, בלי לכתוב · a=file — קובץ מצורף, לבעליו, למי שדיווח ולמנהל.
+// קבצים מצורפים (אישור מחלה וכד׳) — במאגר הפרטי, תחת clock/<המשתמש>/, בנתיב חדש לכל קובץ.
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { decodeBase64 } from "jsr:@std/encoding@1/base64";
 
 const ORIGINS = ["https://ygtotlrl-lab.github.io"];
 const CTX = "hanhala-ruchanit/hr_users/v1/";
 const ITER = 100000;
 const LOCK_MAX = 5, LOCK_MS = 15 * 60 * 1000;
+const REPO = "ygtotlrl-lab/hanhala-ruchanit-files";
+const GH = Deno.env.get("GITHUB_FILES_TOKEN") || "";
+const MIME: Record<string, string> = { pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", heic: "image/heic" };
+const FILE_MAX = 8 * 1024 * 1024, FILES_MAX = 4;
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 
 function cors(req: Request) {
@@ -42,6 +49,34 @@ function distM(lat1: number, lng1: number, lat2: number, lng2: number) {
   const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.sin(dLng / 2) ** 2;
   return Math.round(6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
 }
+function ghUrl(path: string) { return "https://api.github.com/repos/" + REPO + "/contents/" + path.split("/").map(encodeURIComponent).join("/"); }
+function ghHeaders(accept = "application/vnd.github+json") {
+  return { Authorization: "Bearer " + GH, Accept: accept, "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "hr-clock" };
+}
+async function ghPut(path: string, b64: string) {
+  const body = JSON.stringify({ message: "נוכחות: " + path, content: b64 });
+  for (let i = 0; i < 4; i++) {
+    const r = await fetch(ghUrl(path), { method: "PUT", headers: { ...ghHeaders(), "Content-Type": "application/json" }, body });
+    if (r.status === 200 || r.status === 201) return true;
+    if (r.status !== 409) { console.error("[hr-clock gh]", r.status, await r.text()); return false; }
+    await new Promise((res) => setTimeout(res, 400 * (i + 1)));
+  }
+  return false;
+}
+// הסיסמה של רב אחר — כמו בכניסה, ונספרת באותה נעילה; מחזיר את המזהה או תשובה
+async function verifyOther(req: Request, id: string, password: string, device: string): Promise<string | Response> {
+  if (!password || password.length > 200 || id.length > 80) return out(req, { ok: false, why: "args" }, 400);
+  const { data: u, error } = await admin.from("hr_users").select("client_id,active,pass_salt,pass_fp").eq("client_id", id).maybeSingle();
+  if (error) throw error;
+  if (!u || u.active !== true) return out(req, { ok: false, why: "nouser" }, 401);
+  if (!u.pass_salt || !u.pass_fp) return out(req, { ok: false, why: "nofp" }, 401);
+  const [isLocked, got] = await Promise.all([locked(u.client_id), fp(password, u.pass_salt)]);
+  if (isLocked) return out(req, { ok: false, why: "locked", logged: await logFail("clock_locked", id, device, u.client_id) }, 429);
+  if (got !== u.pass_fp) return out(req, { ok: false, why: "bad", logged: await logFail("clock_wrong_credentials_online", id, device, u.client_id) }, 401);
+  return String(u.client_id);
+}
+// היום בשעון ירושלים — גם בשעון קיץ
+function jDay(d: Date) { return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem", year: "numeric", month: "2-digit", day: "2-digit" }).format(d); }
 // המשתמש המחובר — מהכתובת הפנימית שבסשן (hr-<client_id>@…)
 async function callerUid(jwt: string) {
   if (!jwt) return null;
@@ -65,18 +100,32 @@ Deno.serve(async (req: Request) => {
     const device = typeof b.device === "string" ? b.device.slice(0, 80) : "";
     const by = await callerUid(typeof b.jwt === "string" ? b.jwt : "");
     if (!by) return out(req, { ok: false, why: "session" }, 401);
+    // קובץ מצורף — לבעליו, למי שדיווח ולמנהל
+    if (b.a === "file") {
+      const path = typeof b.path === "string" ? b.path : "";
+      if (!/^clock\/[A-Za-z0-9_-]+\/[A-Za-z0-9-]+\.[a-z0-9]{1,5}$/.test(path)) return out(req, { ok: false, why: "args" }, 400);
+      const { data: rows } = await admin.from("hr_clock").select("user_key,by_key").contains("files", [path]).limit(1);
+      const row = (rows || [])[0];
+      const { data: me } = await admin.from("hr_users").select("role").eq("client_id", by).maybeSingle();
+      if (!row || (row.user_key !== by && row.by_key !== by && !(me && me.role === "admin"))) return out(req, { ok: false, why: "perm" }, 403);
+      const r = await fetch(ghUrl(path), { headers: ghHeaders("application/vnd.github.raw") });
+      if (!r.ok || !r.body) return out(req, { ok: false, why: "missing" }, 404);
+      const ext = (path.split(".").pop() || "").toLowerCase();
+      return new Response(r.body, { headers: { ...cors(req), "Content-Type": MIME[ext] || "application/octet-stream", "Cache-Control": "private, no-store" } });
+    }
     let target = by;
     const id = typeof b.id === "string" ? b.id.trim() : "", password = typeof b.password === "string" ? b.password : "";
     if (id && id !== by) {
-      if (!password || password.length > 200 || id.length > 80) return out(req, { ok: false, why: "args" }, 400);
-      const { data: u, error } = await admin.from("hr_users").select("client_id,active,pass_salt,pass_fp").eq("client_id", id).maybeSingle();
-      if (error) throw error;
-      if (!u || u.active !== true) return out(req, { ok: false, why: "nouser" }, 401);
-      if (!u.pass_salt || !u.pass_fp) return out(req, { ok: false, why: "nofp" }, 401);
-      const [isLocked, got] = await Promise.all([locked(u.client_id), fp(password, u.pass_salt)]);
-      if (isLocked) return out(req, { ok: false, why: "locked", logged: await logFail("clock_locked", id, device, u.client_id) }, 429);
-      if (got !== u.pass_fp) return out(req, { ok: false, why: "bad", logged: await logFail("clock_wrong_credentials_online", id, device, u.client_id) }, 401);
-      target = u.client_id;
+      const v = await verifyOther(req, id, password, device);
+      if (typeof v !== "string") return v;
+      target = v;
+    }
+    // בדיקת הסיסמה וההחתמות של היום — בלי לכתוב
+    if (b.a === "peek") {
+      const { data: rows } = await admin.from("hr_clock").select("kind,at,ok").eq("user_key", target).eq("deleted", false)
+        .gte("at", new Date(Date.now() - 36 * 3600 * 1000).toISOString()).order("at");
+      const t = jDay(new Date());
+      return out(req, { ok: true, today: (rows || []).filter((r) => jDay(new Date(r.at)) === t) });
     }
     const kind = b.kind === "out" ? "out" : b.kind === "in" ? "in" : "";
     if (!kind) return out(req, { ok: false, why: "args" }, 400);
@@ -95,8 +144,20 @@ Deno.serve(async (req: Request) => {
       if (acc !== null && acc > maxAcc) why = "acc";
       else if (dist === null || dist > radius) why = "far";
     }
+    // הקבצים — לפני השורה, כדי שהשורה תישא את הנתיבים
+    const files: string[] = [];
+    const fin = Array.isArray(b.files) ? b.files.slice(0, FILES_MAX) : [];
+    for (const f of fin as Record<string, unknown>[]) {
+      const ext = String(f.ext || "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5);
+      const b64 = typeof f.b64 === "string" ? f.b64 : "";
+      if (!MIME[ext] || !b64 || b64.length * 0.75 > FILE_MAX) return out(req, { ok: false, why: "file" }, 400);
+      try { decodeBase64(b64); } catch { return out(req, { ok: false, why: "file" }, 400); }
+      const path = "clock/" + String(target).replace(/[^A-Za-z0-9_-]/g, "") + "/" + crypto.randomUUID() + "." + ext;
+      if (!(await ghPut(path, b64))) return out(req, { ok: false, why: "upload" }, 502);
+      files.push(path);
+    }
     const row = { client_id: crypto.randomUUID(), user_key: target, by_key: by, kind, at: new Date().toISOString(),
-      lat, lng, acc, dist, ok: !why, why, note: note || null, device: device || null };
+      lat, lng, acc, dist, ok: !why, why, note: note || null, device: device || null, files };
     const w = await admin.from("hr_clock").insert(row);
     if (w.error) throw w.error;
     return out(req, { ok: true, row, radius, maxAcc });

@@ -39,7 +39,7 @@ import { fcChipAdd, fcChipDel, fcToggle, renderForms, screenFormsHTML } from './
 import { renderStats, screenStatsHTML, statsNav, statsOpen } from './screens/stats.js';
 import { DKEY, GATE_KEY, gateToken } from './gate.js';
 import { PUSH_ACTIONS, pushModal } from '../core/push.js';
-import { CLOCK_ACTIONS } from './screens/clock.js';
+import { CLOCK_ACTIONS, clockFilePicked } from './screens/clock.js';
 import { deleteFileEvent, fileScanPicked, openStudentFile, saveFileEvent } from './screens/file.js';
 import { hrExamCamera, hrExamSetField, hrExamSetGrade, hrExamUpload, hrOpenFile } from './domain.exam.js';
 import { MANAGE_PICK, cancelSingleAbsence, doYearTransition, editStudent, filterClass, importStudentsFromFile, openAttendanceEdit, openManageListDlg, openStatusForm, openStatusHistory, openStatusPickerModal, printStudents, confirmDeactivate, renderPickList, renderStudents, saveStudent, saveStudentStatus, screenStudentsHTML, setStudentActive, stClassChanged } from './screens/students.js';
@@ -748,6 +748,7 @@ document.addEventListener('change', function (e) {
   if (el && el.hasAttribute && el.hasAttribute('data-in-key')) { if (!canEdit('forms')) { _hrViewOnlyRevert(el); return; } intakeTrack(el); return; }
   if (el && el.classList && el.classList.contains('fc-chip-add')) { if (!canEdit('forms')) { _hrViewOnlyRevert(el); return; } fcChipAdd(el); }
   if (c === 'dev-name') { setDeviceName(el); return; }
+  if (c === 'clock-file') { clockFilePicked(el); return; }
   if (c === 'rp-fill-one') { if (!canEdit('reports')) { _hrViewOnlyRevert(el); return; } rpFillOne(el, true); return; }
   _hrAutosave(el);
   if (c && c.indexOf(ex.p + '-') === 0 && !canEdit('exams')) { _hrViewOnlyRevert(el); return; }
