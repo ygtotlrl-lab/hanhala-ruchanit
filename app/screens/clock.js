@@ -228,7 +228,7 @@ function _render() {
       '<button data-act="clock-list" aria-expanded="' + ck.open + '">' + icon('calendar') + '<span>ההחתמות שלי</span></button>' +
     '</div>' +
     (ck.open ? '<div class="ck-month"><div class="ck-mhead"><span class="ck-mt">' + esc(w.label) + '</span>' +
-      '<span class="ck-ms">' + (days.length === 1 ? 'יום אחד' : days.length + ' ימים') + (tot ? ' · ' + _durTxt(tot) : '') + '</span></div>' +
+      '<span class="ck-ms">' + (!days.length ? 'אין החתמות' : days.length === 1 ? 'יום אחד' : days.length + ' ימים') + (tot ? ' · ' + _durTxt(tot) : '') + '</span></div>' +
       _daysHTML(all, false) + '</div>' : '');
   var n = document.getElementById('ck-note');
   if (n && note) { n.value = note; n.classList.remove('hidden'); }
