@@ -527,7 +527,7 @@
 .ck-day.ck-we{background:var(--card-2,var(--bg))}
 .ck-day.ck-none{border-inline-start-color:var(--border)}
 .ck-nopunch{color:var(--text-3,var(--text-2));font-size:var(--fs-2,.85rem)}
-/* תווית הקובץ — label, שכלל כללי מציב לה display:block; כאן היא בצורת כפתור הצילום */
-.ck .ck-fbtn{display:inline-flex;align-items:center;font-size:.85rem;font-weight:400;line-height:1}
+/* תווית הקובץ — label, שהכלל של תוויות החלון (.modal-body label) מציב לה display:block; כאן היא בצורת כפתור הצילום */
+.modal-body .ck label.ck-fbtn,.ck .ck-fbtn{margin:0;color:var(--brand-ink);display:inline-flex;align-items:center;font-size:.85rem;font-weight:400;line-height:1}
 .ck .ck-fbtn span{line-height:1}
 .ck-msg:empty{display:none}
