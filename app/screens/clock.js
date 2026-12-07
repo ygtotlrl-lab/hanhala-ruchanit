@@ -75,6 +75,23 @@ function _days(rows) {
   }).sort(function (a, b) { return a.day < b.day ? 1 : -1; });
 }
 
+// כל ימי החודש הם ימי עבודה — יום בלי רישום מוצג ריק (none), ומי צריך לעבוד בו — הכרעת המנהל; שישי ושבת מודגשים קלות
+function _weekend(d) { return d.getDay() === 5 || d.getDay() === 6; }
+function _filled(days, off, users) {
+  var w = _monthWin(off), n = new Date(), now = new Date(n.getFullYear(), n.getMonth(), n.getDate(), 23, 59), end = w.to < now ? new Date(w.to.getTime() - 1) : now, by = {}, out = [];
+  days.forEach(function (d) { by[d.user + '|' + d.day] = d; });
+  users.forEach(function (u) {
+    for (var d = new Date(w.from.getFullYear(), w.from.getMonth(), 1, 12); d <= end; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 12)) {
+      var k = _dayKey(d);
+      out.push(by[u + '|' + k] || { user: u, day: k, date: new Date(d), pairs: [], tries: [], notes: [], files: [], ms: 0, missing: false, none: true });
+    }
+  });
+  return out;
+}
+function _staff() {
+  return usersGet().filter(function (u) { return u && u.active !== false; }).map(function (u) { return String(u.client_id); });
+}
+
 async function _load(off, all) {
   var w = _monthWin(off);
   var q = S.SB.from('hr_clock').select('*').eq('deleted', false).gte('at', w.from.toISOString()).lt('at', w.to.toISOString());
@@ -177,7 +194,7 @@ function _render() {
   var el = document.getElementById('ck-body');
   if (!el) return;
   var me = _me(), st = _todayState(ck.rows, me);
-  var w = _monthWin(0), days = _days(ck.rows.filter(function (r) { return r.user_key === me; }));
+  var w = _monthWin(0), days = _days(ck.rows.filter(function (r) { return r.user_key === me; })), all = _filled(days, 0, [me]).reverse();
   var tot = days.reduce(function (a, d) { return a + d.ms; }, 0);
   var note = (document.getElementById('ck-note') || {}).value || '';
   el.innerHTML = _punchHTML(AUTH.user ? AUTH.user.full_name : '', st, 'clock-punch') +
@@ -186,7 +203,7 @@ function _render() {
       '<button class="ck-mhead" data-act="clock-list" aria-expanded="' + ck.open + '">' +
         '<span class="ck-mt">ההחתמות שלי · ' + esc(w.label) + '</span>' +
         '<span class="ck-ms">' + (days.length === 1 ? 'יום אחד' : days.length + ' ימים') + (tot ? ' · ' + _durTxt(tot) : '') + '</span>' + icon(ck.open ? 'prev' : 'down') + '</button>' +
-      (ck.open ? _daysHTML(days, false) : '') +
+      (ck.open ? _daysHTML(all, false) : '') +
     '</div>';
   var n = document.getElementById('ck-note');
   if (n && note) n.value = note;
@@ -195,13 +212,13 @@ function _render() {
 function _daysHTML(days, withName) {
   if (!days.length) return '<div class="ck-empty">אין עדיין החתמות בחודש הזה</div>';
   return '<div class="ck-days">' + days.map(function (d) {
-    return '<div class="ck-day' + (d.missing ? ' ck-miss' : '') + '">' +
+    return '<div class="ck-day' + (d.missing ? ' ck-miss' : '') + (d.none ? ' ck-none' : '') + (_weekend(d.date) ? ' ck-we' : '') + '">' +
       '<div class="ck-dd"><b>' + esc((withName ? (_name(d.user) || '') + ' · ' : '') + _dow(d.date) + ' · ' + _greg(d.date)) + '</b><span>' + esc(_heb(d.date)) + '</span></div>' +
       '<div class="ck-pairs">' + d.pairs.map(function (p) {
         return '<span class="ck-pair">' +
           '<span>כניסה <b>' + (p.in ? _hm(p.in) : 'חסרה') + '</b></span>' +
           '<span>יציאה <b>' + (p.out ? _hm(p.out) : (d.day === _dayKey(new Date()) && p.in ? 'עוד לא' : 'חסרה')) + '</b></span></span>';
-      }).join('') + (d.ms ? '<span class="ck-hrs">סה״כ ' + _durTxt(d.ms) + '</span>' : '') + '</div>' +
+      }).join('') + (d.none ? '<span class="ck-nopunch">אין החתמה</span>' : '') + (d.ms ? '<span class="ck-hrs">סה״כ ' + _durTxt(d.ms) + '</span>' : '') + '</div>' +
       d.tries.map(function (t) {
         return '<div class="ck-try">נחסם ניסיון ' + (t.kind === 'in' ? 'כניסה' : 'יציאה') + ' ב-' + _hm(new Date(t.at)) + ': ' + esc(CK_WHY[t.why] || '') +
           (t.dist != null ? ' (' + t.dist + ' מ׳ מהישיבה)' : '') + '</div>';
@@ -398,6 +415,7 @@ function _repDraw() {
   var el = document.getElementById('ck-admin');
   if (!el) return;
   var w = _monthWin(ck.off), days = _days(ck.rep), per = {};
+  _staff().forEach(function (u) { per[u] = { days: 0, ms: 0, miss: 0 }; });
   days.forEach(function (d) { var p = per[d.user] || (per[d.user] = { days: 0, ms: 0, miss: 0 }); p.days++; p.ms += d.ms; if (d.missing) p.miss++; });
   var ids = Object.keys(per).sort(function (a, b) { return _name(a).localeCompare(_name(b), 'he'); });
   var radius = (_cacheGet('cfg') || {}).rows;
@@ -434,24 +452,26 @@ async function clockCfgSave() {
 }
 
 function _repLines() {
-  return _days(ck.rep || []).sort(function (a, b) { return _name(a.user).localeCompare(_name(b.user), 'he') || (a.day < b.day ? -1 : 1); });
+  var days = _days(ck.rep || []), ids = _staff();
+  days.forEach(function (d) { if (ids.indexOf(d.user) < 0) ids.push(d.user); });
+  return _filled(days, ck.off, ids).sort(function (a, b) { return _name(a.user).localeCompare(_name(b.user), 'he') || (a.day < b.day ? -1 : 1); });
 }
 
 async function clockRepXlsx() {
   var w = _monthWin(ck.off), lines = _repLines();
   var detail = lines.map(function (d) {
     var p = d.pairs;
-    return [_name(d.user), _dayKey(d.date), _heb(d.date), _dow(d.date),
+    return [_name(d.user), _dayKey(d.date), _heb(d.date), _weekend(d.date) ? { v: _dow(d.date), tone: 'info' } : _dow(d.date),
       p.map(function (x) { return x.in ? _hm(x.in) : ''; }).filter(Boolean).join(' · ') || (d.missing ? { v: 'חסר', tone: 'bad' } : ''),
       p.map(function (x) { return x.out ? _hm(x.out) : ''; }).filter(Boolean).join(' · ') || (d.missing ? { v: 'חסר', tone: 'bad' } : ''),
       d.ms ? _dur(d.ms) : '', d.notes.concat(d.tries.map(function (t) { return 'נחסם: ' + (CK_WHY[t.why] || ''); })).join(' | '),
       d.files.length || ''];
   });
   var per = {};
-  lines.forEach(function (d) { var p = per[d.user] || (per[d.user] = [_name(d.user), 0, 0, 0]); p[1]++; p[2] += d.ms; if (d.missing) p[3]++; });
+  lines.forEach(function (d) { var p = per[d.user] || (per[d.user] = [_name(d.user), 0, 0, 0]); if (!d.none) p[1]++; p[2] += d.ms; if (d.missing) p[3]++; });
   var sum = Object.keys(per).map(function (k) { var p = per[k]; return [p[0], p[1], _dur(p[2]), p[3] ? { v: p[3], tone: 'bad' } : 0]; });
   await exportXlsx({ name: 'שעון נוכחות ' + w.label, sheets: [
-    { name: 'לפי רב', cols: [{ label: 'שם', type: 'text' }, { label: 'ימים', type: 'number' }, { label: 'שעות', type: 'text' }, { label: 'ימים חסרים', type: 'number' }], rows: sum },
+    { name: 'לפי רב', cols: [{ label: 'שם', type: 'text' }, { label: 'ימים עם החתמה', type: 'number' }, { label: 'שעות', type: 'text' }, { label: 'ימים חסרים', type: 'number' }], rows: sum },
     { name: 'פירוט', cols: [{ label: 'שם', type: 'text' }, { label: 'תאריך', type: 'date' }, { label: 'תאריך עברי', type: 'text' }, { label: 'יום', type: 'text' },
       { label: 'כניסה', type: 'text' }, { label: 'יציאה', type: 'text' }, { label: 'שעות', type: 'text' }, { label: 'הערות', type: 'text', width: 50 },
       { label: 'קבצים', type: 'number' }], rows: detail }
@@ -463,14 +483,14 @@ async function clockRepPdf() {
   lines.forEach(function (d) {
     if (!cur || cur.uid !== d.user) { cur = { uid: d.user, label: _name(d.user), rows: [] }; groups.push(cur); }
     tot += d.ms; if (d.missing) miss++;
-    cur.rows.push([_greg(d.date), _heb(d.date),
-      d.pairs.map(function (p) { return (p.in ? _hm(p.in) : '—') + '–' + (p.out ? _hm(p.out) : '—'); }).join(' · '),
+    cur.rows.push([_weekend(d.date) ? { text: _dow(d.date).replace('יום ', '') + ' · ' + _greg(d.date), tone: 'info' } : _dow(d.date).replace('יום ', '') + ' · ' + _greg(d.date), _heb(d.date),
+      d.none ? '' : d.pairs.map(function (p) { return 'כניסה ' + (p.in ? _hm(p.in) : '—') + ' · יציאה ' + (p.out ? _hm(p.out) : '—'); }).join(' | '),
       d.missing ? { text: 'חסר', tone: 'bad' } : (d.ms ? _dur(d.ms) : ''),
       d.notes.join(' | ')]);
   });
   await exportPdf({ title: 'שעון נוכחות', sub: w.label, date: _heb(new Date()), name: 'שעון נוכחות ' + w.label,
     kpis: [{ n: groups.length, label: 'אנשי צוות', tone: 'info' }, { n: _dur(tot), label: 'שעות', tone: 'ok' }, { n: miss, label: 'ימים חסרים', tone: 'bad' }],
-    sections: [{ title: 'לפי רב', cols: [{ label: 'תאריך' }, { label: 'תאריך עברי' }, { label: 'כניסה–יציאה' }, { label: 'שעות', num: true }, { label: 'הערות' }], groups: groups }] });
+    sections: [{ title: 'לפי רב', cols: [{ label: 'תאריך' }, { label: 'תאריך עברי' }, { label: 'כניסה ויציאה' }, { label: 'שעות', num: true }, { label: 'הערות' }], groups: groups }] });
 }
 
 var CLOCK_ACTIONS = {
