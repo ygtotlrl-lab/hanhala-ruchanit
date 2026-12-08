@@ -6,7 +6,7 @@ import { _rowsPaged, ctxEpoch, ctxStale, mergeCore, mergeWinner,
          tombInherit, tombKill } from '../core/sync.js';
 import { lsGet, lsLog, lsSet } from '../core/storage.js';
 import { MIRROR, mirrorSave } from '../core/mirror.js';
-import { logAction } from '../core/backup.js';
+import { logAction } from '../core/log.js';
 import { isAdminOf, sessGet, usersRefresh } from '../core/auth.js';
 import { closeModal, esc, pullRender, toast } from '../core/ui.js';
 import { HR_PERMS_KEY, HR_ROWS_KINDS, HR_ROWS_READ_KEYS, HR_SET_FLAT,
@@ -547,7 +547,6 @@ function hrCfgGet(key, res) {
   });
 }
 
-// אין לעטוף כאן את bkMaybeDaily — גיבוי שנתלה במסלול הדחיפה אינו רץ כשאין כתיבה; נקודת ההפעלה היא bkBoot() שבעליית הליבה.
 function hrSyncLog(action, key, recordCount, details) {
   logAction(action, key, recordCount, details);
 }

@@ -5,7 +5,7 @@ import { ctxEpoch, ctxStale, eraKeys, pendCount,
          plStampRead, runSave, sbWatch } from '../core/sync.js';
 import { lsOpen } from '../core/storage.js';
 import { exportConfigure } from '../core/export.js';
-import { logAwait } from '../core/backup.js';
+import { logAwait } from '../core/log.js';
 import { bootRun } from '../core/boot-run.js';
 import { MIRROR, mirrorKey, mirrorTables } from '../core/mirror.js';
 import { authUsersTable, lkReset, sessActive, sessGet, sessSet,
@@ -55,7 +55,7 @@ import { hrAddSessionRow, hrAddTreat, hrAddTreatRow, hrDeleteTreat, hrEditMark, 
 // ── החיווט ──
 // החיווט נמסר בשומרי קריאה — ה-CFG מוגדרים בהמשך, והשומר קורא אותם בזמן הקריאה ולא בזמן המסירה.
 appConfigure({
-  get BK_CFG() { return BK_CFG; },
+  get LOG_CFG() { return LOG_CFG; },
   get DEV_CFG() { return DEV_CFG; },
   get DOM_ACTIONS() { return DOM_ACTIONS; },
   get ERA_CFG() { return ERA_CFG; },
@@ -92,27 +92,18 @@ var LS_CFG = {
   // ומפתח המכשיר של הרשימה הלבנה (DKEY): בלעדיו המכשיר המאושר נחסם בכניסה הבאה.
   keys: function () {
     return [LS_CFG.logKey, LS_CFG.dismissKey, DEV_CFG.key, PEND_CFG.key,
-            BK_CFG.flagKey, BK_CFG.logQueueKey, HR_PERMS_KEY, GATE_KEY, DKEY, USERS_CACHE]
+            LOG_CFG.logQueueKey, HR_PERMS_KEY, GATE_KEY, DKEY, USERS_CACHE]
       .concat(eraKeys(), mirrorTables().map(mirrorKey),
               Object.keys(HR_SET_FLAT).map(function (k) { return HR_SET_FLAT[k]; }));
   }
 };
 
 // logQueueKey נשאר hr_login_log_queue — מכשיר שתורו ממתין תחת השם הזה היה מאבד אותו במחיקת המפתחות שאינם במרשם.
-// hr_users אינה מגובה — sh_backup קריאה ל-anon, וגיבויה היה מעתיק את טביעות הסיסמה.
-var BK_CFG = {
+var LOG_CFG = {
   client: function () { return S.SB; },
-  flagKey: 'hr_last_backup',
   logQueueKey: 'hr_login_log_queue',
-  prefix: '',
   device: function () { try { return getDeviceId(); } catch (e) { return null; } },
-  user: function () { try { return (AUTH.user && AUTH.user.full_name) ? AUTH.user.full_name : null; } catch (e) { return null; } },
-  // ריק כי hr_users מוחרגת כולה מהגיבוי; מנגנון הסינון נשאר דרוך לסוד עתידי.
-  secrets: [],
-  // המקורות — הטבלאות שהאפליקציה דוחפת (PUSH_TABLES), ולא רשימה שמוקלדת שנית: טבלה שנוספה לסנכרון נכנסת לגיבוי מעצמה.
-  sources: function () {
-    return PUSH_TABLES.map(function (t) { return { name: t, order: t === KV_TABLE ? 'key' : 'client_id', ts: 'updated_at' }; });
-  }
+  user: function () { try { return (AUTH.user && AUTH.user.full_name) ? AUTH.user.full_name : null; } catch (e) { return null; } }
 };
 
 var PEND_CFG = {
