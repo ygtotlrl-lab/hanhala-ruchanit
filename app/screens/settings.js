@@ -4,7 +4,7 @@ import { MSG_LOCKED, MSG_MY_PASS_TITLE, MSG_OFF_USER_WRITE,
          MSG_SERVER_ERR, errMsg, uniqHas, netTimeout } from '../../core/util.js';
 import { AUTH_ROLE_ADMIN, AUTH_USER_COLS, authPassFields, isAdmin, isAdminOf, usersRefresh,
          usersGet, usersSaveAll, usersSaveOne, writeUser } from '../../core/auth.js';
-import { closeModal, dragDef, dragOrder, esc, openModal, toast, uiNoDialog } from '../../core/ui.js';
+import { appVersionHTML, closeModal, dragDef, dragOrder, esc, openModal, toast, uiNoDialog } from '../../core/ui.js';
 import { bellHTML, pushDevices } from '../../core/push.js';
 import { lsGet, lsSet } from '../../core/storage.js';
 import { dbCheck } from '../gate.js';
@@ -55,6 +55,7 @@ function screenSettingsHTML() {
           <span class="set-module-label">הגדרות מערכת</span>
         </button>
       </div>
+      ${appVersionHTML()}
     </div>
 
     <!-- הגדרות הטפסים — שורה לכל טופס, ולחיצה פותחת את דף ההגדרות שלו -->
