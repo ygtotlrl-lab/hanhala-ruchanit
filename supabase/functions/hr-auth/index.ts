@@ -159,25 +159,20 @@ Deno.serve(async (req: Request) => {
   const dkey = typeof b.dkey === "string" ? b.dkey.slice(0, 128) : null;
   const pre = id ? "switch_" : "", typed = id || username;
   if ((!username && !id) || !password || username.length > 100 || id.length > 80 || password.length > 200) return out(req, { ok: false, why: "args" }, 400);
-  // משך כל שלב בכניסה, שורה אחת ביומן הפונקציה — כך נמדדת האיטיות ולא נוחשת
-  const t0 = Date.now(), ms: Record<string, number> = {}, mark = (k: string) => { ms[k] = Date.now() - t0; };
   try {
     const q = admin.from("hr_users").select(COLS);
     const { data: u, error } = await (id ? q.eq("client_id", id) : q.eq("username", username)).maybeSingle();
     if (error) throw error;
-    mark("user");
     // תשובות סמכותיות, נבדלות: אין משתמש פעיל כזה · אין לו טביעה · הסיסמה אינה תואמת
     if (!u || u.active !== true) return out(req, { ok: false, why: "nouser", logged: await logFail(pre + "wrong_credentials_online", typed, device) }, 401);
     if (!u.pass_salt || !u.pass_fp) return out(req, { ok: false, why: "nofp", logged: await logFail(pre + "no_fp_online", typed, device) }, 401);
     const [isLocked, got] = await Promise.all([locked(u.client_id), fp(password, u.pass_salt)]);
-    mark("fp");
     if (isLocked) return out(req, { ok: false, why: "locked", logged: await logFail(pre + "locked", typed, device, u.client_id) }, 429);
     if (got !== u.pass_fp) return out(req, { ok: false, why: "bad", logged: await logFail(pre + "wrong_credentials_online", typed, device, u.client_id) }, 401);
     // בדיקת סיסמה בלבד (הסיסמה הנוכחית בשינוי סיסמה) — בלי סשן
     if (b.check === true) return out(req, { ok: true });
     // מכשיר שאינו ברשימה הלבנה — התשובה של סיסמה שגויה, בלי רמז; הסיבה — ביומן ובהתראה לבעלים
     const gate = await deviceGate(req, u, device, dkey);
-    mark("device");
     if (!gate.ok) return out(req, { ok: false, why: "bad", logged: await logFail(pre + gate.why, typed, device, u.client_id) }, 401);
     const email = emailOf(u.client_id);
     // המשתמש הפנימי נוצר רק כשאין עדיין — בכל כניסה אחרת זו הייתה קריאה מיותרת לשרת
@@ -188,8 +183,6 @@ Deno.serve(async (req: Request) => {
       if (made.error && !/already|registered|exists/i.test(made.error.message)) throw made.error;
       s = await mintSession(email);
     }
-    mark("session");
-    console.log("[hr-auth] ms " + JSON.stringify(ms));
     return out(req, { ok: true, user: u, dkey: gate.dkey || undefined, session: { access_token: s.access_token, refresh_token: s.refresh_token, expires_at: s.expires_at } });
   } catch (e) {
     console.error("[hr-auth]", e);
