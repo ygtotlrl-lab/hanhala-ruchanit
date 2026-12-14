@@ -1,6 +1,7 @@
 // app/screens/reports.js — גיליון הציונים וההנהגה: חודש עברי, תלמיד, ומה שמתמלא לבד ומה שהרב ממלא
 // מתמלא לבד: חיסורים ואיחורים (הסדרים והתפילות), המבחנים, זמן שינה. הרב ממלא: ההנהגה, הפנימייה וההערות האישיות.
 // השדות הידניים — שורה לכל חודש, תלמיד ושדה ב-hr_report_vals; החישוב — מהמראה, בכל ציור.
+import { richHTML, richShow } from '../../core/rich.js';
 import { pendMarkMany, schedulePush } from '../../core/sync.js';
 import { MIRROR, mirrorSave } from '../../core/mirror.js';
 import { esc, openModal, toast } from '../../core/ui.js';
@@ -253,7 +254,7 @@ function rpOpenFill(f) {
   var rows = sts.map(function (s) {
     var v = rpGet(mk, s.client_id, f);
     var inp = isNote
-      ? '<textarea rows="2" data-rp-sid="' + esc(s.client_id) + '" data-inp="rp-fill-one" data-chg="rp-fill-one" placeholder="הערה">' + esc(v) + '</textarea>'
+      ? richHTML('', v, { cls: 'rp-note', ph: 'הערה', label: 'הערה', attrs: 'data-rp-sid="' + esc(s.client_id) + '" data-inp="rp-fill-one" data-chg="rp-fill-one"' })
       : '<select data-rp-sid="' + esc(s.client_id) + '" data-chg="rp-fill-one">' + opts.replace('<option>' + esc(v) + '</option>', '<option selected>' + esc(v) + '</option>') + '</select>';
     return '<div class="rp-fill-row' + (isNote ? ' rp-fill-note' : '') + '"><span class="rp-fill-cls">' + (RP_CLS[s.cls] || '') + '</span>' +
       '<span class="rp-fill-name">' + esc(s.name) + '</span>' + inp + '</div>';
@@ -280,7 +281,7 @@ var RP_CLIP = '<svg class="clip" viewBox="0 0 24 24" fill="none" stroke="current
 // scans — {נתיב: [תמונות העמודים]}: טופס המבחן מצורף לגיליון — ליד הציון «נספח N», והסריקה בעמודים בסוף הגיליון של התלמיד, בלי קישור
 function _sheetHTML(s, m, r, mk, scans) {
   var att = [];
-  function v(f) { return esc(rpGet(mk, s.client_id, f)); }
+  function v(f) { return richShow(rpGet(mk, s.client_id, f)); }
   function tr(lbl, val, extra) { return '<tr><th>' + esc(lbl) + '</th><td' + (extra ? '' : ' colspan="2"') + '>' + val + '</td>' + (extra || '') + '</tr>'; }
   // לכל לימוד: תווית מסובבת על שתי השורות (מילה בשורה) · מבחן — התיאור והתאריך, והציון בתא השמאלי (ולידו «טופס») · הנהגה
   var subj = HR_EXAM_SUBJECTS.map(function (n, i) {
@@ -289,7 +290,7 @@ function _sheetHTML(s, m, r, mk, scans) {
       g = String(e.grade);
       var pages = e.scan && scans[e.scan];
       if (pages && pages.length) { att.push([n, e, pages]); link = ' <span class="att">' + RP_CLIP + 'נספח ' + att.length + '</span>'; }
-      desc = [e.material, e.date].filter(Boolean).map(esc).join(' · ');
+      desc = [e.material ? richShow(e.material) : '', esc(e.date || '')].filter(Boolean).join(' · ');
     }
     return '<tr><th rowspan="2" class="vlbl"><span class="r">' + n.split(' ').map(esc).join('<br>') + '</span></th><th>מבחן</th><td>' + desc + '</td><td class="gr">' + g + link + '</td></tr>' +
       '<tr><th>הנהגה</th><td colspan="2">' + v('h' + i) + '</td></tr>';
@@ -320,7 +321,7 @@ function _sheetHTML(s, m, r, mk, scans) {
     return a[2].map(function (img, j) {
       return '<section class="pg ap"><div class="aph">' + RP_CLIP + 'נספח ' + (i + 1) + ' — טופס המבחן ב' + esc(a[0]) +
         (a[2].length > 1 ? ' (' + (j + 1) + '/' + a[2].length + ')' : '') +
-        '<span>' + esc(s.name) + ' · ' + [a[1].material, a[1].date].filter(Boolean).map(esc).join(' · ') + ' · ציון ' + esc(a[1].grade) + '</span></div>' +
+        '<span>' + esc(s.name) + ' · ' + [a[1].material ? richShow(a[1].material) : '', esc(a[1].date || '')].filter(Boolean).join(' · ') + ' · ציון ' + esc(a[1].grade) + '</span></div>' +
         '<img src="' + img + '" alt=""></section>';
     }).join('');
   }).join('');

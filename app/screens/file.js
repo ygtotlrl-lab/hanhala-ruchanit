@@ -1,5 +1,6 @@
 // app/screens/file.js — התיק האישי: אירועים לכל תלמיד, עם תאריך, טקסט חופשי וסריקה
 // האירועים הם פריטים ברשומת התלמיד (file_events), וממוזגים פריט-פריט במפתח id — כמו ההיעדרויות.
+import { richHTML, richShow } from '../../core/rich.js';
 import { MSG_DELETE, dayToday } from '../../core/util.js';
 import { idEq, newClientId, schedulePush, tombKill } from '../../core/sync.js';
 import { sessUserId, usersNameOf } from '../../core/auth.js';
@@ -34,8 +35,8 @@ function _fileBodyHTML(s) {
         '<label class="field-label" for="file-date">תאריך</label>' +
         '<input type="date" id="file-date" value="' + dayToday() + '">' +
       '</div>' +
-      '<label class="field-label" for="file-text">האירוע</label>' +
-      '<textarea id="file-text" rows="3" class="ex-material" placeholder="תיאור האירוע…"></textarea>' +
+      '<div class="field-label">האירוע</div>' +
+      richHTML('file-text', '', { cls: 'ex-material', ph: 'תיאור האירוע…', label: 'האירוע' }) +
       '<div class="file-form-foot">' +
         '<label class="ex-file-up">' + icon('upload') + '<span id="file-scan-lbl">צירוף סריקה</span>' +
           '<input type="file" id="file-scan" accept="image/*,application/pdf" class="hidden" data-chg="file-scan-pick"></label>' +
@@ -51,7 +52,7 @@ function _fileBodyHTML(s) {
         (e.scan ? '<button data-act="ex-open-file" data-path="' + esc(e.scan) + '" class="ex-scan-open">' + icon('pdf') + 'סריקה</button>' : '') +
         (ed ? '<button data-act="file-event-del" data-id="' + esc(e.id) + '" class="treat-del-btn" aria-label="מחיקה" title="מחיקה">' + icon('del') + '</button>' : '') +
       '</div>' +
-      '<div class="file-ev-text">' + esc(e.text || '') + '</div>' +
+      '<div class="file-ev-text">' + richShow(e.text) + '</div>' +
     '</div>';
   }).join('') : '<div class="empty-note">אין אירועים בתיק</div>';
   return form + '<div class="file-list">' + rows + '</div>';

@@ -1,4 +1,5 @@
 // app/domain.reg.js — סדרים ושינה: מסך הרישום והסימונים, לשני הזרמים
+import { richShow } from '../core/rich.js';
 import { dayIso, dayNoon, readNum, sortCompare } from '../core/util.js';
 import { idEq, newClientId, pendMark, plFreshWithin, schedulePush, tombKill } from '../core/sync.js';
 import { sessUserId } from '../core/auth.js';
@@ -181,7 +182,7 @@ function hrExamClsPanel(st) {
     var xtra=_hrExamExtras(st, data, subj, today, c);
     if(rec) return '<div class="ex-cls-tile has">'+head+
       '<div class="ex-cls-date">'+esc(hrSessHebFmt(rec))+'</div>'+
-      (rec.material?'<div class="ex-cls-mat">'+esc(rec.material)+'</div>':'')+
+      (rec.material?'<div class="ex-cls-mat">'+richShow(rec.material)+'</div>':'')+
       '<div class="ex-cls-sum">'+hrExamSummaryHTML(rec)+'</div>'+
       '<button class="btn sm" data-act="'+st.p+'-edit-session" data-id="'+esc(rec.client_id)+'">'+icon('edit')+'פתיחה</button>'+xtra+'</div>';
     return '<div class="ex-cls-tile">'+head+

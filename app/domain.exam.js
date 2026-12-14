@@ -1,5 +1,6 @@
 // app/domain.exam.js — המבחנים: רשימת התלמידים עם ציון, הערה וסריקה, פרטי המבחן והקבצים
 // המבחן הוא «סדר» של הזרם השלישי (HR_STREAMS.exams) — השמירה, הסנכרון והארכיון משותפים; כאן רק מה שנבדל.
+import { richHTML } from '../core/rich.js';
 import { idEq } from '../core/sync.js';
 import { esc, toast } from '../core/ui.js';
 import { HR_CLS_NAME, HR_CLS_SHORT, HR_EXAM_DIRS, HR_EXAM_HINTS, HR_EXAM_SUBJECTS, MSG_FILE_TOO_BIG, MSG_UPLOAD_NEEDS_NET,
@@ -36,8 +37,7 @@ function _exInfoHTML(st, rec) {
   }
   var hint = HR_EXAM_HINTS[HR_EXAM_SUBJECTS.indexOf(rec.session)];
   return '<div class="field-label">חומר המבחן</div>' +
-    '<textarea aria-label="חומר המבחן" rows="2" class="ex-material" data-inp="' + p + '-material"' +
-      (hint ? ' placeholder="' + esc('לדוגמה: ' + hint) + '"' : '') + '>' + esc(rec.material || '') + '</textarea>' +
+    richHTML('', rec.material, { cls: 'ex-material', label: 'חומר המבחן', ph: hint ? 'לדוגמה: ' + hint : '', attrs: 'data-inp="' + p + '-material"' }) +
     '<div class="ex-files">' + fileBox('material_file', 'החומר הנלמד') + fileBox('draft_file', 'טיוטת המבחן') + '</div>';
 }
 

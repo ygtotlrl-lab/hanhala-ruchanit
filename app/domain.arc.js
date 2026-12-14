@@ -1,4 +1,5 @@
 // app/domain.arc.js — סדרים ושינה: הארכיון והייצוא, לשני הזרמים
+import { richPlain, richShow } from '../core/rich.js';
 import { MSG_DELETE, dayToday, errMsg } from '../core/util.js';
 import { idEq, tombKill } from '../core/sync.js';
 import { ask, closeModal, esc, openModal, toast } from '../core/ui.js';
@@ -170,7 +171,7 @@ function _hrExamMonthHTML(st, byDay, uid, students) {
         '<button data-act="'+st.p+'-del-session" data-id="'+esc(rec.client_id)+'" aria-label="מחיקה" title="מחיקה" class="arc-sess-del">'+icon('del')+'</button>'+
       '</div>'+
       '<div id="'+sId+'" class="arc-sess-body hidden">'+
-        (rec.material?'<div class="arc-ex-mat">'+esc(rec.material)+'</div>':'');
+        (rec.material?'<div class="arc-ex-mat">'+richShow(rec.material)+'</div>':'');
     var list=hrSortStudents(students.filter(function(s){
       var m=mk[String(s.client_id)];
       var graded=m&&m.grade!=null&&m.grade!=='';
@@ -265,7 +266,7 @@ async function _hrExportExcel(st, fromIso, toIso) {
         if(st.exam){
           var g=m.grade!=null&&m.grade!==''?Number(m.grade):null;
           if(g!=null&&isFinite(g)) acc.grades.push(g);
-          detail.push([rec.session_date,heb,hrRecLabel(rec),rec.material||'',s.name,cls,g,rec.filled_by_name||'']);
+          detail.push([rec.session_date,heb,hrRecLabel(rec),richPlain(rec.material),s.name,cls,g,rec.filled_by_name||'']);
           return;
         }
         if(m.status) acc.c[m.status]=(acc.c[m.status]||0)+1;
@@ -314,7 +315,7 @@ async function _hrExportPdf(st, fromIso, toIso) {
       if(st.exam){
         var gs=ms.map(function(m){return m.grade!=null&&m.grade!==''?Number(m.grade):NaN;}).filter(isFinite);
         tot.gr=tot.gr.concat(gs);
-        cur.rows.push([String(tot.n),heb,hrRecLabel(rec),rec.material||'',String(gs.length),
+        cur.rows.push([String(tot.n),heb,hrRecLabel(rec),richPlain(rec.material),String(gs.length),
           gs.length?String(Math.round(gs.reduce(function(a,b){return a+b;},0)/gs.length)):'',
           rec.extra?'':{text:'כן',tone:'info'}]);
         return;
