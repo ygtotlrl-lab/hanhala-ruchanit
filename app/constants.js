@@ -117,11 +117,7 @@ var MSG_LIB_LOADING = 'הספרייה עדיין נטענת, נסה שוב';
 
 var MSG_FILE_READ_FAIL = 'שגיאה בקריאת הקובץ: ';
 
-var MSG_WIPE_STUDENTS_TITLE = 'מחיקת כלל התלמידים';
-
-var MSG_WIPE_STUDENTS_BODY = 'פעולה זו תמחק לצמיתות את כל התלמידים מהמערכת. לא ניתן לשחזר לאחר האישור.';
-
-var MSG_WIPE_STUDENTS_OK = 'כן, מחק הכל';
+var MSG_WIPE_STUDENTS_BODY = 'למחוק את כל התלמידים מהמצבה?';
 
 var MSG_STUDENTS_WIPED = ' תלמידים נמחקו';
 
@@ -145,9 +141,7 @@ var MSG_NEED_MINUTES = 'יש להזין מספר דקות';
 
 var MSG_LATE_OVER_30 = 'מעל 30 דקות איחור יש לסמן כחיסור';
 
-var MSG_DEL_SESSION_TITLE = 'מחיקת סדר';
-
-var MSG_DEL_SESSION_BODY = 'הסדר יימחק לצמיתות מהארכיון. לא ניתן לשחזר פעולה זו.';
+var MSG_DEL_SESSION_BODY = 'למחוק את הסדר?';
 
 var MSG_ROW_DELETED = 'רשומה נמחקה';
 
@@ -164,9 +158,7 @@ var MSG_EXPORT_FAIL = 'שגיאה בייצוא: ';
 
 var MSG_CARE_SAVED = 'טיפול נשמר';
 
-var MSG_DEL_CARE_TITLE = 'מחיקת טיפול';
-
-var MSG_DEL_CARE_BODY = 'האם למחוק את הטיפול? פעולה זו אינה הפיכה.';
+var MSG_DEL_CARE_BODY = 'למחוק את הטיפול?';
 
 var MSG_CARE_MISSING = 'הטיפול לא נמצא';
 
@@ -206,9 +198,7 @@ var MSG_REPORT_DONE = 'דו"ח כבר מולא';
 
 var MSG_REPORT_OPEN_ELSEWHERE = 'הדו"ח כבר נפתח במכשיר אחר — הסימונים נשמרים לרשומה הקיימת';
 
-var MSG_DEL_ROW_TITLE = 'מחיקת רשומה';
-
-var MSG_DEL_ROW_BODY = 'הרשומה תימחק לצמיתות מהארכיון. לא ניתן לשחזר פעולה זו.';
+var MSG_DEL_ROW_BODY = 'למחוק את הרשומה?';
 
 var MSG_SWITCH_TITLE = 'כניסה משתמש';
 
@@ -343,13 +333,11 @@ var MSG_FILE_OPEN_FAIL = 'הקובץ לא נפתח — אין חיבור לשר�
 var TTL_FILE = 'תיק אישי — ';
 var MSG_FILE_NEED = 'יש לכתוב את האירוע או לצרף סריקה';
 var MSG_FILE_ADDED = 'האירוע נוסף לתיק';
-var MSG_FILE_DEL_TITLE = 'מחיקת אירוע';
-var MSG_FILE_DEL_BODY = 'האירוע יימחק מהתיק האישי.';
+var MSG_FILE_DEL_BODY = 'למחוק את האירוע מהתיק האישי?';
 var TTL_CONTACTS = 'דף אנשי הקשר';
 var MSG_LINK_COPIED = 'הקישור הועתק';
 var TTL_MEETING = 'שיבוץ לאסיפת הורים';
 var TTL_RESP_PRE = 'התגובות — ';
-var MSG_MEET_CANCEL_TITLE = 'ביטול שיבוץ';
 var MSG_MEET_CANCEL_PRE = 'לבטל את השיבוץ של ';
 var MSG_MEET_CANCEL_AT = ' אצל ';
 var MSG_MEET_CANCEL_HOUR = ' בשעה ';
@@ -361,7 +349,6 @@ var MSG_RP_EXAMS_PART = 'חלק מטפסי המבחנים לא צורפו — א
 var TTL_INTAKE = 'קבלה לישיבה';
 var MSG_RESP_RELOGIN = 'נדרשת כניסה מחדש לתגובות';
 var MSG_SAVE_FAIL_NET = 'השמירה נכשלה — אין חיבור לשרת';
-var MSG_RESP_DEL_TITLE = 'מחיקת תגובה';
 var MSG_RESP_DEL_PRE = 'למחוק את התגובה של ';
 var MSG_DEL_FAIL_NET = 'המחיקה נכשלה — אין חיבור לשרת';
 var TTL_SET_POST = ' — הגדרות';
@@ -375,8 +362,8 @@ export { LBL_DEACT, LBL_REACT, MSG_DEACT_ASK_POST, MSG_DEACT_ASK_PRE, MSG_PL_NO_
          HR_ALERT_ABS, HR_ALERT_LATE, HR_EXPORT_FONTS, HR_FRESH_MS, HR_LOGIN_NET_MS, HR_ORG, HR_SET_FLAT, KV_TABLE, MSG_ABSENCE_ALERT, MSG_ABSENCE_DUP, MSG_ACCESS_LIMITED,
          MSG_ACTION_FAILED, MSG_ADD_STUDENT_TITLE, MSG_ADMINS_ONLY, MSG_BAD_LOGIN,
          MSG_BUSY_CHECK, MSG_CARE_MISSING, MSG_CARE_SAVED, MSG_CLOSE_REPORT_FIRST,
-         MSG_CLOSE_SESSION_FIRST, MSG_DELETED_MARK, MSG_DEL_CARE_BODY, MSG_DEL_CARE_TITLE,
-         MSG_DEL_ROW_BODY, MSG_DEL_ROW_TITLE, MSG_DEL_SESSION_BODY, MSG_DEL_SESSION_TITLE,
+         MSG_CLOSE_SESSION_FIRST, MSG_DELETED_MARK, MSG_DEL_CARE_BODY,
+         MSG_DEL_ROW_BODY, MSG_DEL_SESSION_BODY,
          MSG_EDIT_MARK, MSG_EDIT_STUDENT_TITLE, MSG_EXPORT_FAIL,
          MSG_EXPORT_PDF, MSG_EXPORT_XLS, MSG_FILE_READ_FAIL, MSG_FILL_ALL_X,
          MSG_LATE_OVER_30, MSG_LIB_LOADING, MSG_MARKED_ACTIVE, MSG_MARKED_INACTIVE, MSG_PERIOD_END_BEFORE, MSG_PERIOD_NONE, MSG_PERIOD_OPEN_LAST, MSG_PERIOD_OVERLAP,
@@ -396,7 +383,7 @@ export { LBL_DEACT, LBL_REACT, MSG_DEACT_ASK_POST, MSG_DEACT_ASK_PRE, MSG_PL_NO_
          MSG_SWITCH_NEED_PASS, MSG_SWITCH_TITLE, MSG_SWITCH_WRONG_PASS,
          MSG_TABLES_MISSING, MSG_USER_OFF, MSG_USER_ON, MSG_USER_SAVED,
          MSG_USER_SAVED_NO_FP, MSG_USER_SWITCHED_MID, MSG_WIPE_STUDENTS_BODY,
-         MSG_WIPE_STUDENTS_OK, MSG_WIPE_STUDENTS_TITLE, MSG_YEAR_ROLL_A, MSG_YEAR_ROLL_C,
+         MSG_YEAR_ROLL_A, MSG_YEAR_ROLL_C,
          MSG_YEAR_ROLL_DONE, MSG_YEAR_ROLL_TITLE, MSG_YEAR_UNSET, PEND_KV_PREFIX, PK_AT_SESS, PK_SET,
          PK_AT_MARK, PK_EX_MARK, PK_EX_SESS, PK_RP_VAL, PK_SL_MARK, PK_SL_SESS, PK_STUDENT, PUSH_TABLES,
-         MSG_NO_PERM, MSG_FILE_NO_PERM, MSG_FILE_OPEN_FAIL, TTL_FILE, MSG_FILE_NEED, MSG_FILE_ADDED, MSG_FILE_DEL_TITLE, MSG_FILE_DEL_BODY, TTL_CONTACTS, MSG_LINK_COPIED, TTL_MEETING, TTL_RESP_PRE, MSG_MEET_CANCEL_TITLE, MSG_MEET_CANCEL_PRE, MSG_MEET_CANCEL_AT, MSG_MEET_CANCEL_HOUR, MSG_MEET_CANCEL_OK, MSG_MEET_CANCEL_FAIL, TTL_MEETING_SET, MSG_MEET_NEW, MSG_RP_EXAMS_PART, TTL_INTAKE, MSG_RESP_RELOGIN, MSG_SAVE_FAIL_NET, MSG_RESP_DEL_TITLE, MSG_RESP_DEL_PRE, MSG_DEL_FAIL_NET, TTL_SET_POST, TTL_ENROLL, MSG_IMG_NEED_NET, MSG_IMG_FAIL, TTL_INACTIVE };
+         MSG_NO_PERM, MSG_FILE_NO_PERM, MSG_FILE_OPEN_FAIL, TTL_FILE, MSG_FILE_NEED, MSG_FILE_ADDED, MSG_FILE_DEL_BODY, TTL_CONTACTS, MSG_LINK_COPIED, TTL_MEETING, TTL_RESP_PRE, MSG_MEET_CANCEL_PRE, MSG_MEET_CANCEL_AT, MSG_MEET_CANCEL_HOUR, MSG_MEET_CANCEL_OK, MSG_MEET_CANCEL_FAIL, TTL_MEETING_SET, MSG_MEET_NEW, MSG_RP_EXAMS_PART, TTL_INTAKE, MSG_RESP_RELOGIN, MSG_SAVE_FAIL_NET, MSG_RESP_DEL_PRE, MSG_DEL_FAIL_NET, TTL_SET_POST, TTL_ENROLL, MSG_IMG_NEED_NET, MSG_IMG_FAIL, TTL_INACTIVE };

@@ -5,7 +5,7 @@ import { MSG_DELETE } from '../../core/util.js';
 import { ask, closeModal, dragDef, esc, openModal, toast } from '../../core/ui.js';
 import { gateCall, gateOpen } from '../gate.js';
 import { hebYearLabelFull } from '../../core/hebrew.js';
-import { ENROLL_DEFAULT, MSG_DEL_FAIL_NET, MSG_IMG_FAIL, MSG_IMG_NEED_NET, MSG_LINK_COPIED, MSG_RESP_DEL_PRE, MSG_RESP_DEL_TITLE, MSG_RESP_RELOGIN, MSG_SAVE_FAIL_NET, TTL_ENROLL, TTL_RESP_PRE, TTL_SET_POST } from '../constants.js';
+import { ENROLL_DEFAULT, MSG_DEL_FAIL_NET, MSG_IMG_FAIL, MSG_IMG_NEED_NET, MSG_LINK_COPIED, MSG_RESP_DEL_PRE, MSG_RESP_RELOGIN, MSG_SAVE_FAIL_NET, TTL_ENROLL, TTL_RESP_PRE, TTL_SET_POST } from '../constants.js';
 import { AUTH, S, shell } from '../state.js';
 import { canEdit, hrCfgGet, hrCfgLocalGet, hrCfgSet, hrSetPending } from '../domain.js';
 import { icon } from '../icons.js';
@@ -101,7 +101,7 @@ async function enrollDelete(el) {
   var id = el.getAttribute('data-id');
   var row = (S._enRows || []).filter(function (x) { return x.client_id === id; })[0];
   var d = (row && row.data) || {};
-  if (!(await ask(MSG_RESP_DEL_TITLE, MSG_RESP_DEL_PRE + [d.first, d.last].filter(Boolean).join(' ') + '?', MSG_DELETE, 'del', null, true))) return;
+  if (!(await ask(MSG_DELETE, MSG_RESP_DEL_PRE + [d.first, d.last].filter(Boolean).join(' ') + '?', MSG_DELETE, 'del', null, true))) return;
   var r = await _gate('delete', { id: id });
   if (!r || !r.ok) { toast(MSG_DEL_FAIL_NET, null, 'bad'); return; }
   S._enRows = (S._enRows || []).filter(function (x) { return x.client_id !== id; });

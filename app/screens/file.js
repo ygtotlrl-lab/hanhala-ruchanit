@@ -5,7 +5,7 @@ import { MSG_DELETE, dayToday } from '../../core/util.js';
 import { idEq, newClientId, schedulePush, tombKill } from '../../core/sync.js';
 import { sessUserId, usersNameOf } from '../../core/auth.js';
 import { ask, esc, openModal, toast } from '../../core/ui.js';
-import { MSG_FILE_TOO_BIG, MSG_UPLOAD_NEEDS_NET, MSG_FILE_ADDED, MSG_FILE_DEL_BODY, MSG_FILE_DEL_TITLE, MSG_FILE_NEED, TTL_FILE } from '../constants.js';
+import { MSG_FILE_TOO_BIG, MSG_UPLOAD_NEEDS_NET, MSG_FILE_ADDED, MSG_FILE_DEL_BODY, MSG_FILE_NEED, TTL_FILE } from '../constants.js';
 import { gateExt, gatePut } from '../gate.js';
 import { S } from '../state.js';
 import { canEdit, getStudents, saveStudents } from '../domain.js';
@@ -99,7 +99,7 @@ async function saveFileEvent() {
 }
 
 function deleteFileEvent(id) {
-  ask(MSG_FILE_DEL_TITLE, MSG_FILE_DEL_BODY, MSG_DELETE, icon('del'), null, true).then(function (yes) {
+  ask(MSG_DELETE, MSG_FILE_DEL_BODY, MSG_DELETE, icon('del'), null, true).then(function (yes) {
     if (!yes) return;
     var students = getStudents();
     var s = students.find(function (x) { return idEq(x.client_id, S._fileSid); });

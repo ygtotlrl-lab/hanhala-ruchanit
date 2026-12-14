@@ -3,7 +3,7 @@ import { MSG_DELETE, dayToday, uniqHas } from '../core/util.js';
 import { idEq, newClientId, tombKill } from '../core/sync.js';
 import { sessUserId, usersNameOf } from '../core/auth.js';
 import { ask, closeModal, esc, openModal, toast } from '../core/ui.js';
-import { HR_ALERT_ABS, HR_ALERT_LATE, HR_CLS_NAME, HR_CLS_SHORT, MSG_CARE_MISSING, MSG_CARE_SAVED, MSG_DELETED_MARK, MSG_DEL_CARE_BODY, MSG_DEL_CARE_TITLE, MSG_EDIT_MARK, MSG_MARK_UPDATED, MSG_MONTH_DETAIL, MSG_PULL_STALE, MSG_ROW_MISSING } from './constants.js';
+import { HR_ALERT_ABS, HR_ALERT_LATE, HR_CLS_NAME, HR_CLS_SHORT, MSG_CARE_MISSING, MSG_CARE_SAVED, MSG_DELETED_MARK, MSG_DEL_CARE_BODY, MSG_EDIT_MARK, MSG_MARK_UPDATED, MSG_MONTH_DETAIL, MSG_PULL_STALE, MSG_ROW_MISSING } from './constants.js';
 import { S } from './state.js';
 import { atvCls, getStudents, hrDayWin, hrMarks, hrSortStudents, hrSupervisionAccess } from './domain.js';
 import { _hcMN, _hcYL, hrDayHeb, hrDayHebFmt, hrHebMonthWin, hrSessHeb } from './domain.hebdate.js';
@@ -205,7 +205,7 @@ async function hrAddTreat(st, sid) {
 }
 
 function hrDeleteTreat(st, id) {
-  ask(MSG_DEL_CARE_TITLE, MSG_DEL_CARE_BODY, MSG_DELETE, icon('del'), null, true)
+  ask(MSG_DELETE, MSG_DEL_CARE_BODY, MSG_DELETE, icon('del'), null, true)
     .then(function (yes) { if (yes) _hrDeleteTreatConfirmed(st, id); });
 }
 

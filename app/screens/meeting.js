@@ -3,7 +3,7 @@
 // ההגדרה — meeting_cfg: התאריך · משעה ועד שעה · אורך פגישה · פתוח לשיבוץ · טלפון המזכירות · שעות תפוסות; הרבנים — תמיד מאנשי הקשר.
 import { ask, esc, openModal, toast } from '../../core/ui.js';
 import { errMsg } from '../../core/util.js';
-import { HR_CLS_NAME, MSG_UPLOAD_FAIL, MSG_UPLOAD_NEEDS_NET, MSG_LINK_COPIED, MSG_MEET_CANCEL_AT, MSG_MEET_CANCEL_FAIL, MSG_MEET_CANCEL_HOUR, MSG_MEET_CANCEL_OK, MSG_MEET_CANCEL_PRE, MSG_MEET_CANCEL_TITLE, MSG_MEET_NEW, TTL_MEETING, TTL_MEETING_SET, TTL_RESP_PRE } from '../constants.js';
+import { HR_CLS_NAME, MSG_UPLOAD_FAIL, MSG_UPLOAD_NEEDS_NET, MSG_LINK_COPIED, MSG_MEET_CANCEL_AT, MSG_MEET_CANCEL_FAIL, MSG_MEET_CANCEL_HOUR, MSG_MEET_CANCEL_OK, MSG_MEET_CANCEL_PRE, MSG_MEET_NEW, TTL_MEETING, TTL_MEETING_SET, TTL_RESP_PRE } from '../constants.js';
 import { AUTH, S, shell } from '../state.js';
 import { canEdit, hrCfgGet, hrCfgLocalGet, hrCfgSet, hrSetPending } from '../domain.js';
 import { icon } from '../icons.js';
@@ -182,7 +182,7 @@ async function meetingDelete(el) {
   var id = el.getAttribute('data-id');
   var row = (S._mtRows || []).filter(function (x) { return x.client_id === id; })[0];
   if (!row) return;
-  if (!(await ask(MSG_MEET_CANCEL_TITLE, MSG_MEET_CANCEL_PRE + row.student_name + MSG_MEET_CANCEL_AT + row.staff_name + MSG_MEET_CANCEL_HOUR + row.slot + '?', MSG_MEET_CANCEL_OK, 'del', null, true))) return;
+  if (!(await ask(MSG_MEET_CANCEL_OK, MSG_MEET_CANCEL_PRE + row.student_name + MSG_MEET_CANCEL_AT + row.staff_name + MSG_MEET_CANCEL_HOUR + row.slot + '?', MSG_MEET_CANCEL_OK, 'del', null, true))) return;
   var r = await _gate('delete', { id: id });
   if (!r || !r.ok) { toast(MSG_MEET_CANCEL_FAIL, null, 'bad'); return; }
   S._mtRows = (S._mtRows || []).filter(function (x) { return x.client_id !== id; });
