@@ -1,6 +1,7 @@
 // app/screens/resp.js — מסך התגובות של טופס הרישום ושל הקבלה לישיבה: רשימת כרטיסים, אחד לכל מי שמילא.
 // הכרטיס הסגור — השם, מתי נשלח, הטלפון ומצב המעקב; לחיצה פותחת את כל התשובות לפי חלקי הטופס, הקבצים, עמודות המעקב והפעולות.
 // כרטיס אחד פתוח בכל פעם (S['_' + p + 'Open']); החיפוש (S['_' + p + 'Q']) מסנן לפי שם, ומצייר את הרשימה בלבד — השדה אינו מאבד מיקוד.
+import { richShow } from '../../core/rich.js';
 import { esc } from '../../core/ui.js';
 import { S } from '../state.js';
 import { hrDayHebFmt } from '../domain.hebdate.js';
@@ -39,7 +40,7 @@ function _val(p, fl, x) {
   if (fl.type === 'hebdate' && d._sunset) v += ' (' + d._sunset + ')';
   if (fl.type === 'tel') return '<a href="tel:' + esc(v.replace(/[^\d+]/g, '')) + '">' + esc(v) + '</a>';
   if (fl.type === 'email') return '<a href="mailto:' + esc(v) + '">' + esc(v) + '</a>';
-  return esc(v);
+  return richShow(v);
 }
 function _phone(x, sections) {
   var d = x.data || {}, tel = null;

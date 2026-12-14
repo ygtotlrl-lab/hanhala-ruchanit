@@ -1,5 +1,6 @@
 // app/screens/enroll.js — טופס הרישום: הדיאלוג שמהמצבה, התגובות והגדרות הטופס
 // הטופס עצמו — dapim/enroll, דף ציבורי ששולח בלבד. התגובות והקבצים נקראים רק דרך השער (app/gate.js), אחרי כניסה מקוונת.
+import { richHTML } from '../../core/rich.js';
 import { MSG_DELETE } from '../../core/util.js';
 import { ask, closeModal, dragDef, esc, openModal, toast } from '../../core/ui.js';
 import { gateCall, gateOpen } from '../gate.js';
@@ -142,7 +143,7 @@ function textsRead(box) {
   return out;
 }
 function privacyHTML(id, cfg, def) {
-  return '<div class="fc-lbl">הודעת הפרטיות</div><textarea class="en-priv" id="' + id + '" rows="4" aria-label="הודעת הפרטיות">' + esc(cfg.privacy || def || '') + '</textarea>';
+  return '<div class="fc-lbl">הודעת הפרטיות</div>' + richHTML(id, cfg.privacy || def || '', { cls: 'en-priv', label: 'הודעת הפרטיות' });
 }
 
 // «חתימה» — רק בקבלה לישיבה (inf): ההורה חותם באצבע, והחתימה נשמרת כתמונה
