@@ -51,10 +51,12 @@ function dbAuth(who, pass) {
   _authP.then(function () { _authP = null; }, function () { _authP = null; });
   return _authP;
 }
+// הכניסה רצה באזור של המסד — המסד בסידני, ובלי זה הפונקציה רצה באזור הקרוב למשתמש, וכל אחת מכעשר הפניות שלה למסד חוצה את העולם
+function _authUrl() { return self.APP.supabase.url + '/functions/v1/hr-auth?forceFunctionRegion=ap-southeast-2'; }
 async function _dbAuth(who, pass) {
   var r, j;
   try {
-    r = await fetch(self.APP.supabase.url + '/functions/v1/hr-auth', { method: 'POST', headers: _hdrs({ 'Content-Type': 'application/json' }),
+    r = await fetch(_authUrl(), { method: 'POST', headers: _hdrs({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(Object.assign({ password: pass, device: _device(), dkey: deviceKey() }, who)) });
   } catch (e) { return { kind: 'net' }; }
   j = await r.json().catch(function () { return {}; });
@@ -72,7 +74,7 @@ async function _dbAuth(who, pass) {
 async function dbCheck(id, pass) {
   var r, j;
   try {
-    r = await fetch(self.APP.supabase.url + '/functions/v1/hr-auth', { method: 'POST', headers: _hdrs({ 'Content-Type': 'application/json' }),
+    r = await fetch(_authUrl(), { method: 'POST', headers: _hdrs({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ id: String(id), password: pass, device: _device(), check: true }) });
   } catch (e) { return 'net'; }
   j = await r.json().catch(function () { return {}; });
