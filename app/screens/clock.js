@@ -4,7 +4,7 @@
 // כמו הכניסה בלי רשת (רק למי שכבר נכנס במכשיר), ומסומן «אומת בטלפון» (local_auth).
 // הקריאה — מ-hr_clock (RLS: שלי ושדיווחתי, והמנהל — הכל), ועותק במכשיר — כך שההחתמות והדוח מוצגים גם בלי רשת.
 // הדוח החודשי והרדיוס — למנהל, בכרטיס «שעון נוכחות» שבהגדרות המערכת (clockAdminRender).
-import { getDeviceId, netTimeout } from '../../core/util.js';
+import { fnUrl, getDeviceId, netTimeout } from '../../core/util.js';
 import { authVerify, isAdminOf, usersGet } from '../../core/auth.js';
 import { esc, openModal, toast } from '../../core/ui.js';
 import { lsGet, lsKeys, lsRemove, lsSet, lsSpace } from '../../core/storage.js';
@@ -185,7 +185,7 @@ async function _call(body) {
   var jwt = s && s.data && s.data.session ? s.data.session.access_token : '';
   var k = self.APP.supabase.key, dev = '';
   try { dev = getDeviceId(); } catch (e) { dev = ''; }
-  var r = await fetch(self.APP.supabase.url + '/functions/v1/hr-clock', { method: 'POST',
+  var r = await fetch(fnUrl('hr-clock'), { method: 'POST',
     headers: { apikey: k, Authorization: 'Bearer ' + k, 'Content-Type': 'application/json' },
     body: JSON.stringify(Object.assign({ jwt: jwt, device: dev }, body)) });
   var j = await r.json().catch(function () { return {}; });

@@ -3,14 +3,14 @@
 // הקבצים — במאגר הפרטי hanhala-ruchanit-files, רק דרך השער: העלאה בגוף הבקשה, ופתיחה בקישור חתום שהשער מגיש.
 import { toast } from '../core/ui.js';
 import { lsGet, lsRemove, lsSet } from '../core/storage.js';
-import { errMsg, getDeviceId } from '../core/util.js';
+import { errMsg, fnUrl, getDeviceId } from '../core/util.js';
 import { MSG_UPLOAD_FAIL, MSG_UPLOAD_NEEDS_NET, MSG_FILE_NO_PERM, MSG_FILE_OPEN_FAIL, MSG_NO_PERM } from './constants.js';
 import { AUTH, S } from './state.js';
 
 var GATE_KEY = 'hr_gate';
 var MSG_GATE_RELOGIN = 'הקבצים דורשים כניסה מקוונת — צא והיכנס שוב, עם רשת';
 
-function _gateUrl() { return self.APP.supabase.url + '/functions/v1/hr-gate'; }
+function _gateUrl(qs) { return fnUrl('hr-gate', qs); }
 // האסימונים — לכל משתמש בנפרד, במפת uid ⟵ {token, exp}; החלפת משתמש אינה מוחקת את האסימון של האחר
 function _gateMap() {
   var g = null;
@@ -52,7 +52,7 @@ function dbAuth(who, pass) {
   return _authP;
 }
 // הכניסה רצה באזור של המסד — המסד בסידני, ובלי זה הפונקציה רצה באזור הקרוב למשתמש, וכל אחת מכעשר הפניות שלה למסד חוצה את העולם
-function _authUrl() { return self.APP.supabase.url + '/functions/v1/hr-auth?forceFunctionRegion=ap-southeast-2'; }
+function _authUrl() { return fnUrl('hr-auth'); }
 async function _dbAuth(who, pass) {
   var r, j;
   try {
@@ -158,7 +158,7 @@ async function gatePut(path, file) {
   var t = await _tokEnsure(false);
   if (!t) { toast(MSG_GATE_RELOGIN, null, 'warn'); return null; }
   try {
-    var put = function (tk) { return fetch(_gateUrl() + '?a=put&p=' + encodeURIComponent(path), {
+    var put = function (tk) { return fetch(_gateUrl('a=put&p=' + encodeURIComponent(path)), {
       method: 'POST', headers: _hdrs({ 'Content-Type': file.type || 'application/octet-stream', 'x-gate-token': tk }), body: file }); };
     var r = await put(t);
     if (r.status === 401) { t = await _tokEnsure(true); r = t ? await put(t) : r; }
