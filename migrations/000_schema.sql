@@ -76,6 +76,7 @@ create table if not exists public.sh_sync_log (
   key text,
   record_count integer,
   details jsonb,
+  client_at timestamp with time zone,
   constraint sh_sync_log_pkey PRIMARY KEY (id)
 );
 
@@ -315,7 +316,7 @@ grant execute on function public.tomb_retention_sweep(p_days integer) to service
 revoke all on table public.sh_auth_log from anon, authenticated;
 grant all on table public.sh_auth_log to service_role;
 revoke all on sequence public.sh_auth_log_id_seq from anon, authenticated;
-grant usage, select, update on sequence public.sh_auth_log_id_seq to anon, authenticated, service_role;
+grant usage, select, update on sequence public.sh_auth_log_id_seq to authenticated, service_role;
 revoke all on table public.sh_backup from anon, authenticated;
 grant all on table public.sh_backup to service_role;
 revoke all on sequence public.sh_backup_id_seq from anon, authenticated;
@@ -323,21 +324,21 @@ grant usage, select, update on sequence public.sh_backup_id_seq to service_role;
 revoke all on table public.sh_history from anon, authenticated;
 grant all on table public.sh_history to service_role;
 revoke all on sequence public.sh_history_id_seq from anon, authenticated;
-grant usage, select, update on sequence public.sh_history_id_seq to anon, authenticated, service_role;
+grant usage, select, update on sequence public.sh_history_id_seq to authenticated, service_role;
 revoke all on table public.sh_keys from anon, authenticated;
 grant all on table public.sh_keys to service_role;
 revoke all on table public.sh_logins from anon, authenticated;
-grant select, insert, update on table public.sh_logins to anon, authenticated;
+grant select, insert, update on table public.sh_logins to authenticated;
 grant all on table public.sh_logins to service_role;
 revoke all on table public.sh_push from anon, authenticated;
 grant all on table public.sh_push to service_role;
 revoke all on sequence public.sh_push_id_seq from anon, authenticated;
-grant usage, select, update on sequence public.sh_push_id_seq to anon, authenticated, service_role;
+grant usage, select, update on sequence public.sh_push_id_seq to authenticated, service_role;
 revoke all on table public.sh_sync_log from anon, authenticated;
-grant insert on table public.sh_sync_log to anon, authenticated;
+grant insert on table public.sh_sync_log to authenticated;
 grant all on table public.sh_sync_log to service_role;
 revoke all on sequence public.sh_sync_log_id_seq from anon, authenticated;
-grant usage, select, update on sequence public.sh_sync_log_id_seq to anon, authenticated, service_role;
+grant usage, select, update on sequence public.sh_sync_log_id_seq to authenticated, service_role;
 
 alter table public.sh_auth_log enable row level security;
 alter table public.sh_backup enable row level security;
@@ -706,39 +707,39 @@ $function$;
 revoke all on table public.hr_drafts from anon, authenticated;
 grant all on table public.hr_drafts to service_role;
 revoke all on table public.hr_enroll from anon, authenticated;
-grant insert on table public.hr_enroll to anon, authenticated;
+grant insert on table public.hr_enroll to authenticated;
 grant all on table public.hr_enroll to service_role;
 revoke all on table public.hr_exam_marks from anon, authenticated;
-grant select, insert, update on table public.hr_exam_marks to anon, authenticated;
+grant select, insert, update on table public.hr_exam_marks to authenticated;
 grant all on table public.hr_exam_marks to service_role;
 revoke all on table public.hr_exams from anon, authenticated;
-grant select, insert, update on table public.hr_exams to anon, authenticated;
+grant select, insert, update on table public.hr_exams to authenticated;
 grant all on table public.hr_exams to service_role;
 revoke all on table public.hr_intake from anon, authenticated;
-grant insert on table public.hr_intake to anon, authenticated;
+grant insert on table public.hr_intake to authenticated;
 grant all on table public.hr_intake to service_role;
 revoke all on table public.hr_marks from anon, authenticated;
-grant select, insert, update on table public.hr_marks to anon, authenticated;
+grant select, insert, update on table public.hr_marks to authenticated;
 grant all on table public.hr_marks to service_role;
 revoke all on table public.hr_meeting from anon, authenticated;
 grant all on table public.hr_meeting to service_role;
 revoke all on table public.hr_report_vals from anon, authenticated;
-grant select, insert, update on table public.hr_report_vals to anon, authenticated;
+grant select, insert, update on table public.hr_report_vals to authenticated;
 grant all on table public.hr_report_vals to service_role;
 revoke all on table public.hr_sessions from anon, authenticated;
-grant select, insert, update on table public.hr_sessions to anon, authenticated;
+grant select, insert, update on table public.hr_sessions to authenticated;
 grant all on table public.hr_sessions to service_role;
 revoke all on table public.hr_settings from anon, authenticated;
-grant select, insert, update on table public.hr_settings to anon, authenticated;
+grant select, insert, update on table public.hr_settings to authenticated;
 grant all on table public.hr_settings to service_role;
 revoke all on table public.hr_sleep_marks from anon, authenticated;
-grant select, insert, update on table public.hr_sleep_marks to anon, authenticated;
+grant select, insert, update on table public.hr_sleep_marks to authenticated;
 grant all on table public.hr_sleep_marks to service_role;
 revoke all on table public.hr_sleep_sessions from anon, authenticated;
-grant select, insert, update on table public.hr_sleep_sessions to anon, authenticated;
+grant select, insert, update on table public.hr_sleep_sessions to authenticated;
 grant all on table public.hr_sleep_sessions to service_role;
 revoke all on table public.hr_students_rows from anon, authenticated;
-grant select, insert, update on table public.hr_students_rows to anon, authenticated;
+grant select, insert, update on table public.hr_students_rows to authenticated;
 grant all on table public.hr_students_rows to service_role;
 revoke all on table public.hr_users from anon, authenticated;
 -- הטביעות (pass_salt · pass_fp) אינן נקראות מהלקוח — רק בשרת (hr-auth)
