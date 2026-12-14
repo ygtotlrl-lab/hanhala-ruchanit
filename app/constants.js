@@ -249,11 +249,12 @@ var PUSH_TABLES = ['hr_sessions', 'hr_marks', 'hr_sleep_sessions', 'hr_sleep_mar
 // השינה היא תצורה של אותו מסלול ולא העתקה שלו.
 // note בשינה בלבד — ל-hr_marks אין עמודה כזו, ושורה שנושאת אותו נדחית ב-upsert כולו.
 // pcols / mcols — עמודות שרק לזרם הזה, באב ובבן: המבחן נושא את חומרו וקבציו, והסימון — ציון וסריקה.
+// flags — מתוך pcols, דגל שבמסד NOT NULL: נשלח תמיד כ-true או false — null נדחה, והשורה לא עולה לעולם.
 var HR_ROWS_KINDS = {
   attend: { parent: 'hr_sessions',       child: 'hr_marks',       pk: PK_AT_SESS, note: false },
   sleep:  { parent: 'hr_sleep_sessions', child: 'hr_sleep_marks', pk: PK_SL_SESS, note: true  },
   exams:  { parent: 'hr_exams',          child: 'hr_exam_marks',  pk: PK_EX_SESS, note: true,
-            pcols: ['material', 'material_file', 'draft_file', 'cls', 'extra'], mcols: ['grade', 'scan'] }
+            pcols: ['material', 'material_file', 'draft_file', 'cls', 'extra'], flags: ['extra'], mcols: ['grade', 'scan'] }
 };
 
 // ── מקור הקריאה ──

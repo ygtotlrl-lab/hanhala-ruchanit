@@ -340,7 +340,10 @@ function hrSessionRow(rec, kind) {
     updated_at: Math.round(hrRecTs(rec))
   };
   // עמודות האב שרק לזרם הזה — נשלחות גם ריקות, כדי שמחיקת ערך תגיע לענן
-  ((HR_ROWS_KINDS[kind] || {}).pcols || []).forEach(function (c) { out[c] = (rec[c] == null || rec[c] === '') ? null : rec[c]; });
+  var kcfg = HR_ROWS_KINDS[kind] || {};
+  (kcfg.pcols || []).forEach(function (c) {
+    out[c] = (kcfg.flags || []).indexOf(c) >= 0 ? !!rec[c] : (rec[c] == null || rec[c] === '') ? null : rec[c];
+  });
   return out;
 }
 
