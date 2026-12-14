@@ -392,7 +392,7 @@ create table if not exists public.hr_drafts (
   constraint hr_drafts_pkey PRIMARY KEY (form, key)
 );
 
--- טופס הרישום הציבורי: טבלת שליחה-בלבד — anon מכניס ואינו קורא, מעדכן או מוחק; הקריאה והמעקב בשער השרת (hr-gate, במפתח השירות).
+-- טופס הרישום הציבורי: טבלת שליחה-בלבד — השליחה, הקריאה והמעקב בשער השרת (hr-gate, במפתח השירות), ול-anon אין בה הרשאה.
 -- מספרי זהות, סריקות ומידע רפואי — ולכן אינה במראה, אינה ב-PUSH_TABLES ואינה בגיבוי.
 create table if not exists public.hr_enroll (
   client_id text not null,
@@ -449,7 +449,7 @@ create table if not exists public.hr_exams (
   constraint hr_exams_session_req CHECK ((deleted OR (session <> ''::text)))
 );
 
--- קבלה לישיבה (app/intake.html): טבלת שליחה-בלבד כמו hr_enroll — anon מכניס ואינו קורא, מעדכן או מוחק; הקריאה והמעקב בשער השרת (hr-gate, mod:'intake').
+-- קבלה לישיבה (dapim/intake): טבלת שליחה-בלבד כמו hr_enroll — השליחה, הקריאה והמעקב בשער השרת (hr-gate, mod:'intake').
 -- הקבצים — דרך השער, במאגר הפרטי תחת intake/<שנה>/<מזהה>/. המסמכים לצפייה ולחתימה — בדלי הציבורי hr-public, תחת intake/.
 create table if not exists public.hr_intake (
   client_id text not null,
@@ -1020,3 +1020,12 @@ begin
 end $function$;
 drop trigger if exists hr_login_alert on public.sh_sync_log;
 create trigger hr_login_alert AFTER INSERT ON public.sh_sync_log FOR EACH ROW WHEN ((new.action = ANY (ARRAY['login_ok'::text, 'login_fail'::text]))) EXECUTE FUNCTION hr_login_alert();
+
+-- הדלי הציבורי hr-public — מה שהדפים הציבוריים מציגים: מודעת האסיפה, תמונות המצגת והמסמכים לצפייה; לא מסמך רגיש (אלה — במאגר הפרטי, דרך השער).
+-- הקריאה — בכתובת הציבורית, בלי מדיניות קריאה ולכן בלי רשימת קבצים; ההעלאה — למשתמש מחובר שברשימה בלבד, עד 15MB, תמונה או PDF.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+  values ('hr-public', 'hr-public', true, 15728640, array['image/*','application/pdf'])
+  on conflict (id) do update set public = true, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+drop policy if exists hr_public_insert on storage.objects;
+create policy hr_public_insert on storage.objects for insert to authenticated
+  with check (bucket_id = 'hr-public' and (select public.hr_is_user()));
