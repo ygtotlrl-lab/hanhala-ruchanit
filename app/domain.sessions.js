@@ -231,10 +231,11 @@ function hrAdoptSession(st, rec) {
 // sessDateIso אופציונלי — בלעדיו אישורים תמיד פעילים.
 // «פנימייה» — בבית רק בזמן השינה ובסדרים שב-HR_DORM_SESSIONS; לכן st ושם הסדר.
 function hrAutoMark(student, sessDateIso, sessStartTime, sessName, st) {
-  // תאריך עזר מזמן הסדר — ברישום רטרואקטיבי הסטטוס נבדק לפי הסדר ולא לפי השעון
+  // תאריך עזר מזמן הסדר — ברישום רטרואקטיבי הסטטוס נבדק לפי הסדר ולא לפי השעון;
+  // סדר בלי שעה — בצהריים, והשינה בלילה: סוף היום, אחרת סטטוס שהתחיל אחר הצהריים אינו חל על השינה של אותו לילה
   var sessRef = null;
   if (sessDateIso) {
-    sessRef = new Date(sessDateIso + 'T' + (sessStartTime || '12:00') + ':00');
+    sessRef = new Date(sessDateIso + 'T' + (sessStartTime || (st && st.kind === 'sleep' ? '23:59' : '12:00')) + ':00');
   }
   var aa=getActiveAbsences(student, sessRef);
   if(!aa||!aa.length) return null;
