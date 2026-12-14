@@ -617,8 +617,6 @@ async function hrPushToCloud() {
     var remoteSt = null;
     if (ids.length) { try { var rr = await hrStudentsCloudGet(ids); if (rr.ok) remoteSt = rr.rows; } catch(e1) {} }
     if (ctxStale(_ep)) return;
-    // בלי הגרסה שבענן אין מול מה למזג — הדחיפה נדחית לסבב הבא, ואינה שולחת את המקומי כפי שהוא: רשומה ישנה הייתה דורסת חדשה
-    if (ids.length && !remoteSt) return;
     _hrStudentsSaveRaw(mergeCore(localSt, remoteSt, { isPending: hrPendingFor('hr_students_rows'),
                                                       mergePair: hrStudentPair, pendKey: function (k) { return PK_STUDENT + k; } }), true);
   } catch (e) { hrWriteFail('hrPushToCloud', e); }
