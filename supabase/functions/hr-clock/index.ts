@@ -5,6 +5,7 @@
 // a=peek — בדיקת הסיסמה של רב אחר וההחתמות שלו ב-36 השעות האחרונות, בלי לכתוב · a=file — קישור חתום לשעה לקובץ מצורף (לבעליו, למי שדיווח ולמנהל), ו-GET a=raw — הקובץ עצמו.
 // החתמה שנרשמה בלי רשת (offline_at — השעה בטלפון, qid — המזהה שלה בתור): נרשמת בשעה שלה ומסומנת offline; אותו qid פעמיים — שורה אחת.
 // ודיווח על רב אחר בלי רשת (local) — הסיסמה שלו נבדקה בטלפון מול הטביעה שבו, כמו הכניסה בלי רשת; נרשם בלי סיסמה ומסומן local_auth.
+// כל החתמה שנספרת — תקינה, או מרחוק כשנשלחה בכל זאת — התראה למי שסומן «מקבל התראות» (sh-gate): השם, כניסה או יציאה והשעה.
 // קבצים מצורפים (אישור מחלה וכד׳) — בתקן המאגר הפרטי, כמו בשער hr-gate: תחת clock/<המשתמש>/, נתיב חדש לכל קובץ, עד 15MB.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { decodeBase64 } from "jsr:@std/encoding@1/base64";
@@ -102,6 +103,20 @@ async function verifyOther(req: Request, id: string, password: string, device: s
   if (got !== u.pass_fp) return out(req, { ok: false, why: "bad", logged: await logFail("clock_wrong_credentials_online", id, device, u.client_id) }, 401);
   return String(u.client_id);
 }
+// ברקע — המחתים אינו ממתין; תגית אחת לרב, כך שהחתמה חדשה מחליפה את ההתראה הקודמת שלו
+const HM = new Intl.DateTimeFormat("he-IL", { timeZone: "Asia/Jerusalem", hour: "2-digit", minute: "2-digit", hour12: false });
+async function clockNotify(r: Record<string, any>) {
+  const { data: us } = await admin.from("hr_users").select("client_id,full_name").in("client_id", [r.user_key, r.by_key]);
+  const nm = (k: string) => { const u = (us || []).find((x) => String(x.client_id) === String(k)); return u && u.full_name ? String(u.full_name) : ""; };
+  const tags = [r.remote ? "מרחוק" : "", r.offline ? "נרשמה בלי רשת" : "", r.by_key !== r.user_key && nm(r.by_key) ? "דיווח: " + nm(r.by_key) : ""].filter(Boolean);
+  const p = fetch(URL_ + "/functions/v1/sh-gate", { method: "POST",
+    headers: { Authorization: "Bearer " + SIGN_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "send", app: "hanhala-ruchanit", tag: "clock-" + r.user_key,
+      title: "שעון נוכחות — " + (r.kind === "out" ? "יציאה" : "כניסה"),
+      body: (nm(r.user_key) || "רב") + " · " + HM.format(new Date(r.at)) + (tags.length ? " · " + tags.join(" · ") : "") }) }).catch(() => {});
+  // @ts-ignore EdgeRuntime
+  try { EdgeRuntime.waitUntil(p); } catch (_) { /* */ }
+}
 // המשתמש המחובר — מהכתובת הפנימית שבסשן (hr-<client_id>@…)
 async function callerUid(jwt: string) {
   if (!jwt) return null;
@@ -144,6 +159,7 @@ Deno.serve(async (req: Request) => {
         .eq("client_id", cid).eq("by_key", by).eq("ok", false).eq("deleted", false).select("*").maybeSingle();
       if (w.error) throw w.error;
       if (!w.data) return out(req, { ok: false, why: "args" }, 400);
+      clockNotify(w.data);
       return out(req, { ok: true, row: w.data });
     }
     let target = by, localAuth = false;
@@ -220,6 +236,7 @@ Deno.serve(async (req: Request) => {
       lat, lng, acc, dist, ok: !why, why, note: note || null, device: device || null, files, offline: offAt !== null, local_auth: localAuth };
     const w = await admin.from("hr_clock").insert(row);
     if (w.error) throw w.error;
+    if (row.ok) clockNotify(row);
     return out(req, { ok: true, row, radius, maxAcc });
   } catch (e) {
     console.error("[hr-clock]", e);
