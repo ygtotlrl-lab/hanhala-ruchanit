@@ -1,7 +1,7 @@
 // hr-clock — שעון הנוכחות של הנהלה רוחנית: ההחתמה נכתבת רק כאן (hr_clock), במפתח השירות.
 // המחתים — לפי הסשן שלו (jwt); ודיווח על רב אחר — בסיסמה של אותו רב, נבדקת כמו בכניסה (hr-auth) ונספרת באותה נעילה.
 // המיקום נבדק כאן מול clock_cfg (מרכז · רדיוס · דיוק מרבי), והסטייה של המיקום לטובת המחתים; החתמה שלא עברה נרשמת גם היא (ok=false והסיבה), עם ההערה.
-// אותה החתמה תקינה בתוך דקה, בלי הערה ובלי קובץ — לחיצה כפולה: השורה שכבר נרשמה · a=approve — אישור מנהל לניסיון שנחסם (approved_by), וביטולו.
+// אותה החתמה תקינה בתוך דקה, בלי הערה ובלי קובץ — לחיצה כפולה: השורה שכבר נרשמה · a=remote — ניסיון שנחסם, ומי שהחתים בחר לשלוח אותו בכל זאת: החתמה מרחוק (remote), שנספרת ומסומנת.
 // a=peek — בדיקת הסיסמה של רב אחר וההחתמות שלו ב-36 השעות האחרונות, בלי לכתוב · a=file — קישור חתום לשעה לקובץ מצורף (לבעליו, למי שדיווח ולמנהל), ו-GET a=raw — הקובץ עצמו.
 // החתמה שנרשמה בלי רשת (offline_at — השעה בטלפון, qid — המזהה שלה בתור): נרשמת בשעה שלה ומסומנת offline; אותו qid פעמיים — שורה אחת.
 // ודיווח על רב אחר בלי רשת (local) — הסיסמה שלו נבדקה בטלפון מול הטביעה שבו, כמו הכניסה בלי רשת; נרשם בלי סיסמה ומסומן local_auth.
@@ -137,14 +137,11 @@ Deno.serve(async (req: Request) => {
       const e = Date.now() + LINK_MS;
       return out(req, { ok: true, url: URL_ + "/functions/v1/hr-clock?a=raw&p=" + encodeURIComponent(path) + "&e=" + e + "&s=" + (await sign("raw|" + path + "|" + e)) });
     }
-    // אישור מנהל לניסיון שנחסם — נספר כהחתמה; וביטול האישור
-    if (b.a === "approve") {
-      const { data: me } = await admin.from("hr_users").select("role").eq("client_id", by).maybeSingle();
-      if (!me || me.role !== "admin") return out(req, { ok: false, why: "perm" }, 403);
+    // החתמה מרחוק — הניסיון שנחסם, ומי שהחתים אותו בחר לשלוח בכל זאת
+    if (b.a === "remote") {
       const cid = typeof b.cid === "string" ? b.cid : "";
-      const on = b.on === true;
-      const w = await admin.from("hr_clock").update({ approved_by: on ? by : null, approved_at: on ? new Date().toISOString() : null, updated_at: new Date().toISOString() })
-        .eq("client_id", cid).eq("ok", false).eq("deleted", false).select("*").maybeSingle();
+      const w = await admin.from("hr_clock").update({ remote: true, updated_at: new Date().toISOString() })
+        .eq("client_id", cid).eq("by_key", by).eq("ok", false).eq("deleted", false).select("*").maybeSingle();
       if (w.error) throw w.error;
       if (!w.data) return out(req, { ok: false, why: "args" }, 400);
       return out(req, { ok: true, row: w.data });
@@ -165,7 +162,7 @@ Deno.serve(async (req: Request) => {
     }
     // בדיקת הסיסמה וההחתמות ב-36 השעות האחרונות (גם משמרת שהתחילה אתמול) — בלי לכתוב
     if (b.a === "peek") {
-      const { data: rows } = await admin.from("hr_clock").select("kind,at,ok,approved_by").eq("user_key", target).eq("deleted", false)
+      const { data: rows } = await admin.from("hr_clock").select("kind,at,ok,remote").eq("user_key", target).eq("deleted", false)
         .gte("at", new Date(Date.now() - 36 * 3600 * 1000).toISOString()).order("at");
       return out(req, { ok: true, rows: rows || [] });
     }

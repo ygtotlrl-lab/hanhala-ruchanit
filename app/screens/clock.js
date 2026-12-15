@@ -2,14 +2,15 @@
 // ההחתמה נכתבת רק בשרת (hr-clock), והמיקום נבדק שם; בלי רשת — ההחתמה שלי נשמרת במכשיר בשעה ובמיקום של הטלפון (התור, _q*),
 // ונשלחת כשהרשת חוזרת, מסומנת «נרשמה בלי רשת» (offline). דיווח על רב אחר — בסיסמה שלו: ברשת — בשרת; ובלי רשת — מול הטביעה שבמכשיר,
 // כמו הכניסה בלי רשת (רק למי שכבר נכנס במכשיר), ומסומן «אומת בטלפון» (local_auth).
+// החתמה שנחסמה (מחוץ לטווח, בלי מיקום או במיקום לא מדויק) — שאלה אם לשלוח בכל זאת לאישור המנהל: כן — החתמה מרחוק (remote), שנספרת ומסומנת «מרחוק»; לא — נשארת ניסיון שנחסם.
 // הקריאה — מ-hr_clock (RLS: שלי ושדיווחתי, והמנהל — הכל), ועותק במכשיר — כך שההחתמות והדוח מוצגים גם בלי רשת.
-// הדוח החודשי והרדיוס — למנהל, בכרטיס «שעון נוכחות» שבהגדרות המערכת (clockAdminRender).
+// האקסל החודשי והרדיוס — למנהל, בכרטיס «שעון נוכחות» שבהגדרות המערכת (clockAdminRender).
 import { fnUrl, getDeviceId, netTimeout } from '../../core/util.js';
 import { authVerify, isAdminOf, usersGet } from '../../core/auth.js';
-import { esc, openModal, toast } from '../../core/ui.js';
+import { ask, esc, openModal, toast } from '../../core/ui.js';
 import { lsGet, lsKeys, lsRemove, lsSet, lsSpace } from '../../core/storage.js';
 import { HEB_DOW, hebDate } from '../../core/hebrew.js';
-import { exportPdf, exportXlsx } from '../../core/export.js';
+import { exportXlsx } from '../../core/export.js';
 import { hrCfgGet, hrCfgSet } from '../domain.js';
 import { AUTH, S } from '../state.js';
 import { icon } from '../icons.js';
@@ -118,11 +119,11 @@ try {
   setInterval(function () { if (_qGet().length) clockFlush(); }, CK_FLUSH_MS);
 } catch (e) { /* */ }
 
-// החתמה שנספרת — שעברה, או שנחסמה ואושרה בידי מנהל
-function _counts(r) { return r.ok || !!r.approved_by; }
-// סימון ליד השעה: ממתינה לשליחה · נרשמה בלי רשת · אושרה בידי מנהל
-function _flag(r) { return r.pending ? 'pend' : !r.ok ? 'apr' : r.local_auth ? 'loc' : r.offline ? 'off' : ''; }
-var CK_FLAG = { pend: 'ממתינה לשליחה', off: 'נרשמה בלי רשת', loc: 'בלי רשת · אומת בטלפון', apr: 'אושר ע״י מנהל' };
+// החתמה שנספרת — שעברה, או החתמה מרחוק: נחסמה, ומי שהחתים בחר לשלוח בכל זאת
+function _counts(r) { return r.ok || !!r.remote; }
+// סימון ליד השעה: ממתינה לשליחה · מרחוק · נרשמה בלי רשת
+function _flag(r) { return r.pending ? 'pend' : !r.ok ? 'rem' : r.local_auth ? 'loc' : r.offline ? 'off' : ''; }
+var CK_FLAG = { pend: 'ממתינה לשליחה', off: 'נרשמה בלי רשת', loc: 'בלי רשת · אומת בטלפון', rem: 'מרחוק' };
 function _flagHTML(f) { return CK_FLAG[f] ? '<span class="ck-off">' + CK_FLAG[f] + '</span>' : ''; }
 function _flagTxt(f) { return f === 'pend' || !CK_FLAG[f] ? '' : ' (' + CK_FLAG[f] + ')'; }
 // ניסיון שנחסם — בשורה אחת: «יציאה 01:42 — נחסמה: מחוץ לטווח הישיבה (691 מ׳)»
@@ -216,11 +217,19 @@ function _result(res, who, nf) {
   if (res.status === 400 && res.body.why === 'file') return { ok: false, text: 'הקובץ אינו נתמך או גדול מדי (עד 15MB)' };
   if (res.status !== 200 || !res.body.row) return { ok: false, text: CK_NO_NET };
   var r = res.body.row, t = _hm(new Date(r.at)), what = r.kind === 'in' ? 'כניסה' : 'יציאה';
-  if (r.ok) return { ok: true, text: 'נרשמה ' + what + (who ? ' ל' + who : '') + ' ב-' + t };
+  if (_counts(r)) return { ok: true, text: 'נרשמה ' + what + (r.ok ? '' : ' מרחוק') + (who ? ' ל' + who : '') + ' ב-' + t };
   return { ok: false, row: true, text: 'ההחתמה נחסמה: ' + (CK_WHY[r.why] || '') +
     (r.why === 'far' && r.dist != null ? ' (' + r.dist + ' מ׳ מהישיבה, הטווח ' + res.body.radius + ' מ׳)' : '') +
     (r.why === 'acc' && r.acc != null ? ' (סטייה של ' + Math.round(r.acc) + ' מ׳)' : '') +
     ' — הניסיון נרשם' + (nf ? ', עם ההערה והקבצים' : '') };
+}
+
+// הדיאלוג של החתמה מרחוק — למה נחסמה, ושאלה אם לשלוח בכל זאת
+function _remoteTxt(res) {
+  var r = res.body.row;
+  var why = r.why === 'far' && r.dist != null ? 'המיקום שלך ' + r.dist + ' מ׳ מהישיבה, והטווח ' + res.body.radius + ' מ׳.'
+    : r.why === 'acc' ? 'המיקום של המכשיר לא מדויק מספיק.' : 'המכשיר לא נתן מיקום.';
+  return 'אתה מחתים מרחוק — ' + why + ' לשלוח בכל זאת את ה' + (r.kind === 'in' ? 'כניסה' : 'יציאה') + ' לאישור המנהל? היא תופיע בדוח כהחתמה מרחוק.';
 }
 
 // ── החלון ──
@@ -420,6 +429,11 @@ async function _punch(el, extra, who, after) {
     if (!navigator.onLine || (ck.other && ck.other.local && other)) throw new Error('offline');
     if (msg) msg.textContent = ck.files.length ? 'שולח את ההחתמה והקבצים…' : 'שולח…';
     var res = await _call(Object.assign({ kind: kind, note: note, files: ck.files.map(function (f) { return { ext: f.ext, b64: f.b64 }; }) }, extra, pos || {}));
+    // נחסמה — שאלה אם לשלוח בכל זאת, כהחתמה מרחוק; ובלי — נשארת ניסיון שנחסם
+    if (res.status === 200 && res.body.row && !res.body.row.ok && (await ask('החתמה מרחוק', _remoteTxt(res), 'שליחה', 'clock', 'ביטול'))) {
+      var rr = await _call({ a: 'remote', cid: res.body.row.client_id });
+      if (rr.status === 200 && rr.body.row) res.body.row = rr.body.row;
+    }
     var out = _result(res, who, ck.files.length);
     if (res.body && res.body.row) { ck.files = []; ck.noteOpen = false; after(res.body.row); var nt = document.getElementById('ck-note'); if (nt) nt.value = ''; }
     else el.disabled = false;
@@ -572,7 +586,7 @@ function clockOtherSend(el) {
 // חזרה לחלון שלי — והסיסמה של הרב האחר יורדת מהזיכרון
 function clockBack() { ck.other = null; ck.files = []; return clockOpen(); }
 
-// ── כרטיס «שעון נוכחות» בהגדרות המערכת (מנהל): הדוח החודשי והרדיוס ──
+// ── כרטיס «שעון נוכחות» בהגדרות המערכת (מנהל): החודש, האקסל והרדיוס ──
 async function clockAdminRender(off) {
   var card = document.getElementById('ss-clock'), el = document.getElementById('ck-admin');
   if (!card || !el) return;
@@ -592,23 +606,12 @@ async function clockAdminRender(off) {
 function _repDraw() {
   var el = document.getElementById('ck-admin');
   if (!el) return;
-  var w = _monthWin(ck.off), days = _days(ck.rep), per = {};
-  _staff().forEach(function (u) { per[u] = { days: 0, ms: 0, miss: 0 }; });
-  days.forEach(function (d) { var p = per[d.user] || (per[d.user] = { days: 0, ms: 0, miss: 0 }); p.days++; p.ms += d.ms; if (d.missing) p.miss++; });
-  var ids = Object.keys(per).sort(function (a, b) { return _name(a).localeCompare(_name(b), 'he'); });
-  var radius = (_cacheGet('cfg') || {}).rows;
+  var w = _monthWin(ck.off), radius = (_cacheGet('cfg') || {}).rows;
   el.innerHTML =
     '<div class="ck-nav"><button data-act="clock-rep-nav" data-d="-1" aria-label="החודש הקודם">' + icon('next') + '</button>' +
       '<b>' + esc(w.label) + '</b>' +
       '<button data-act="clock-rep-nav" data-d="1" aria-label="החודש הבא"' + (ck.off >= 0 ? ' disabled' : '') + '>' + icon('prev') + '</button></div>' +
-    (ids.length ? '<div class="ck-rep"><div class="ck-rrow ck-rhead"><span>שם</span><span>ימים</span><span>שעות</span><span>חסרים</span></div>' + ids.map(function (id) {
-        var p = per[id];
-        return '<div class="ck-rrow"><span class="ck-rn">' + esc(_name(id) || id) + '</span><span>' + p.days + '</span><span>' + _durTxt(p.ms) + '</span>' +
-          (p.miss ? '<span class="ck-rmiss">' + p.miss + '</span>' : '<span>—</span>') + '</div>';
-      }).join('') + '</div>' : '<div class="ck-empty">אין החתמות בחודש הזה</div>') +
-    _blockedHTML() +
-    '<div class="ck-two"><button class="btn out" data-act="clock-rep-pdf"' + (ck.rep.length ? '' : ' disabled') + '>' + icon('pdf') + ' PDF</button>' +
-      '<button class="btn out" data-act="clock-rep-xlsx"' + (ck.rep.length ? '' : ' disabled') + '>' + icon('table') + ' אקסל</button></div>' +
+    '<button class="btn out" data-act="clock-rep-xlsx"' + (ck.rep.length ? '' : ' disabled') + '>' + icon('table') + ' אקסל</button>' +
     '<div class="ck-cfg"><label>רדיוס ההחתמה מהישיבה (מטר) <input id="ck-radius" type="number" min="50" max="1000" step="10" value="' + esc(radius || '') + '"></label>' +
       '<button class="btn out" data-act="clock-cfg-save">שמירה</button></div>';
   if (!radius) hrCfgGet(CK_CFG).then(function (c) {
@@ -616,32 +619,6 @@ function _repDraw() {
     lsSet(CK_LS + 'cfg', JSON.stringify({ rows: r }));
     if (i && !i.value) i.value = r;
   }).catch(function () { var i = document.getElementById('ck-radius'); if (i && !i.value) i.value = 150; });
-}
-
-// ניסיונות שנחסמו בחודש — לכל אחד אישור, ואז הוא נספר כהחתמה; ומה שאושר — ביטול האישור
-function _blockedHTML() {
-  var t = ck.rep.filter(function (r) { return !r.ok; }).sort(function (a, b) { return a.at < b.at ? 1 : -1; });
-  if (!t.length) return '';
-  return '<div class="ck-blk"><div class="ck-bh">ניסיונות שנחסמו · ' + t.length + '</div>' + t.map(function (r) {
-    var d = new Date(r.at);
-    return '<div class="ck-brow' + (r.approved_by ? ' on' : '') + '"><div class="ck-bt"><b>' + esc(_name(r.user_key) || r.user_key) + ' · ' + esc(_dow(d).replace('יום ', '') + ' ' + _greg(d)) + '</b>' +
-      '<span>' + esc(_tryTxt(r)) + (r.approved_by ? ' · ' + CK_FLAG.apr : '') + '</span></div>' +
-      '<button class="btn out" data-act="clock-approve" data-cid="' + esc(r.client_id) + '" data-on="' + (r.approved_by ? '' : '1') + '">' + (r.approved_by ? 'ביטול האישור' : 'אישור') + '</button></div>';
-  }).join('') + '</div>';
-}
-async function clockApprove(el) {
-  if (ck.busy) return;
-  if (!navigator.onLine) { toast('האישור דורש חיבור לרשת', null, 'off'); return; }
-  ck.busy = true; el.disabled = true;
-  try {
-    var res = await _call({ a: 'approve', cid: el.getAttribute('data-cid'), on: el.getAttribute('data-on') === '1' });
-    if (res.status !== 200 || !res.body.row) throw new Error(String(res.status));
-    var row = res.body.row;
-    ck.rep = ck.rep.map(function (r) { return r.client_id === row.client_id ? row : r; });
-    _cacheSet('rep_' + _monthWin(ck.off).key, ck.rep);
-    toast(row.approved_by ? 'הניסיון אושר ונספר כהחתמה' : 'האישור בוטל', null, 'ok');
-  } catch (e) { toast('לא נשמר — נסו שוב', null, 'bad'); }
-  finally { ck.busy = false; _repDraw(); }
 }
 
 function clockRepNav(el) { return clockAdminRender(ck.off + Number(el.getAttribute('data-d') || 0)); }
@@ -683,21 +660,6 @@ async function clockRepXlsx() {
   ] });
 }
 
-async function clockRepPdf() {
-  var w = _monthWin(ck.off), lines = _repLines(), groups = [], cur = null, tot = 0, miss = 0;
-  lines.forEach(function (d) {
-    if (!cur || cur.uid !== d.user) { cur = { uid: d.user, label: _name(d.user), rows: [] }; groups.push(cur); }
-    tot += d.ms; if (d.missing) miss++;
-    cur.rows.push([_weekend(d.date) ? { text: _dow(d.date).replace('יום ', '') + ' · ' + _greg(d.date), tone: 'info' } : _dow(d.date).replace('יום ', '') + ' · ' + _greg(d.date), _heb(d.date),
-      d.none ? '' : d.pairs.map(function (p) { return 'כניסה ' + (p.in ? _hm(p.in) + _flagTxt(p.inF) : '—') + ' · יציאה ' + (p.out ? _hm(p.out) + _flagTxt(p.outF) : '—'); }).join(' | '),
-      d.missing ? { text: 'חסר', tone: 'bad' } : (d.ms ? _dur(d.ms) : ''),
-      d.tries.map(_tryTxt).concat(d.notes).join(' | ')]);
-  });
-  await exportPdf({ title: 'שעון נוכחות', sub: w.label, date: _heb(new Date()), name: 'שעון נוכחות ' + w.label,
-    kpis: [{ n: groups.length, label: 'אנשי צוות', tone: 'info' }, { n: _dur(tot), label: 'שעות', tone: 'ok' }, { n: miss, label: 'ימים חסרים', tone: 'bad' }],
-    sections: [{ title: 'לפי רב', cols: [{ label: 'תאריך' }, { label: 'תאריך עברי' }, { label: 'כניסה ויציאה' }, { label: 'שעות', num: true }, { label: 'הערות' }], groups: groups }] });
-}
-
 var CLOCK_ACTIONS = {
   'clock-open': function () { var m = document.getElementById('user-menu'); if (m) m.classList.add('hidden'); return clockOpen(); },
   'clock-punch': function (el) { return clockPunch(el); },
@@ -712,8 +674,6 @@ var CLOCK_ACTIONS = {
   'clock-other-send': function (el) { return clockOtherSend(el); },
   'clock-back': function () { return clockBack(); },
   'clock-rep-nav': function (el) { return clockRepNav(el); },
-  'clock-approve': function (el) { return clockApprove(el); },
-  'clock-rep-pdf': function () { return clockRepPdf(); },
   'clock-rep-xlsx': function () { return clockRepXlsx(); },
   'clock-cfg-save': function () { return clockCfgSave(); }
 };

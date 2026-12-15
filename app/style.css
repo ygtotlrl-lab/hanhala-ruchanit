@@ -241,7 +241,8 @@ header{justify-content:space-between;padding:0 var(--sp-6)}
 .user-menu-lbl{font-size:var(--fs-2);color:var(--text-3);padding:var(--sp-4) var(--sp-6) var(--sp-2)}
 .user-menu-logout{font-size:var(--fs-3);border:none;background:none;color:var(--bad);cursor:pointer;font-family:Heebo;font-weight:600;padding:var(--sp-5) var(--sp-6);text-align:right;width:100%}
 .user-menu-name{font-weight:700;border-bottom:1px solid var(--border);color:var(--brand-ink);font-size:var(--fs-4);padding:var(--sp-5) var(--sp-6)}
-.user-menu-others{border-bottom:1px solid var(--border)}
+.user-menu-others{border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.user-menu-others:empty{display:none}
 .user-menu-role{font-size:var(--fs-2);border-bottom:1px solid var(--border);color:var(--text-3);padding:var(--sp-3) var(--sp-6) var(--sp-5)}
 .user-menu{background:var(--card);direction:rtl;left:0;min-width:190px;overflow:hidden;position:absolute;border-radius:var(--r-4);box-shadow:var(--shadow-lg);top:50px;z-index:var(--z-3)}
 .user-switch-ico{opacity:var(--op-4)}
