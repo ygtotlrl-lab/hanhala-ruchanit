@@ -30,6 +30,7 @@ var CK_OTHER_NET = 'אין רשת, והסיסמה של הרב הזה אינה ש
 var CK_FLUSH_MS = 60000;
 // משמרת — יציאה עד 16 שעות אחרי הכניסה נסגרת מולה, גם אחרי חצות, והשעות נספרות ביום שבו המשמרת התחילה
 var CK_SHIFT_MS = 16 * 3600 * 1000;
+var CK_DUP_MS = 60 * 1000;
 var CK_NO_SESSION = 'ההחתמה לא נרשמה — צריך לצאת ולהיכנס שוב לאפליקציה';
 var ck = { open: false, noteOpen: false, rows: [], busy: false, files: [], other: null, off: 0, rep: [] };
 
@@ -144,6 +145,8 @@ function _days(rows) {
     if (r.note) x.notes.push(r.note);
     (r.files || []).forEach(function (f) { x.files.push(f); });
     if (!_counts(r)) { x.tries.push(r); return; }
+    // כניסה שנייה בתוך דקה מכניסה פתוחה — לחיצה כפולה מלפני שהשרת סינן אותה
+    if (r.kind === 'in' && o && d - o.in < CK_DUP_MS) return;
     if (r.kind === 'in') { var p = { in: d, out: null, inF: _flag(r) }; x.pairs.push(p); open[u] = p; }
     else if (o && d - o.in < CK_SHIFT_MS) { o.out = d; o.outF = _flag(r); open[u] = null; }
     else x.pairs.push({ in: null, out: d, outF: _flag(r) });
