@@ -1,7 +1,8 @@
 // hr-clock — שעון הנוכחות של הנהלה רוחנית: ההחתמה נכתבת רק כאן (hr_clock), במפתח השירות.
 // המחתים — לפי הסשן שלו (jwt); ודיווח על רב אחר — בסיסמה של אותו רב, נבדקת כמו בכניסה (hr-auth) ונספרת באותה נעילה.
-// המיקום נבדק כאן מול clock_cfg (מרכז · רדיוס · דיוק מרבי); החתמה שלא עברה נרשמת גם היא (ok=false והסיבה), עם ההערה.
-// a=peek — בדיקת הסיסמה של רב אחר וההחתמות שלו היום, בלי לכתוב · a=file — קישור חתום לשעה לקובץ מצורף (לבעליו, למי שדיווח ולמנהל), ו-GET a=raw — הקובץ עצמו.
+// המיקום נבדק כאן מול clock_cfg (מרכז · רדיוס · דיוק מרבי), והסטייה של המיקום לטובת המחתים; החתמה שלא עברה נרשמת גם היא (ok=false והסיבה), עם ההערה.
+// אותה החתמה תקינה בתוך דקה, בלי הערה ובלי קובץ — לחיצה כפולה: השורה שכבר נרשמה · a=approve — אישור מנהל לניסיון שנחסם (approved_by), וביטולו.
+// a=peek — בדיקת הסיסמה של רב אחר וההחתמות שלו ב-36 השעות האחרונות, בלי לכתוב · a=file — קישור חתום לשעה לקובץ מצורף (לבעליו, למי שדיווח ולמנהל), ו-GET a=raw — הקובץ עצמו.
 // החתמה שנרשמה בלי רשת (offline_at — השעה בטלפון, qid — המזהה שלה בתור): נרשמת בשעה שלה ומסומנת offline; אותו qid פעמיים — שורה אחת.
 // ודיווח על רב אחר בלי רשת (local) — הסיסמה שלו נבדקה בטלפון מול הטביעה שבו, כמו הכניסה בלי רשת; נרשם בלי סיסמה ומסומן local_auth.
 // קבצים מצורפים (אישור מחלה וכד׳) — בתקן המאגר הפרטי, כמו בשער hr-gate: תחת clock/<המשתמש>/, נתיב חדש לכל קובץ, עד 15MB.
@@ -17,7 +18,7 @@ const GH = Deno.env.get("GITHUB_FILES_TOKEN") || "";
 const MIME: Record<string, string> = { pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", heic: "image/heic" };
 // כמו בשער hr-gate: עד 15MB לקובץ, נתיב חדש בכל העלאה, והפתיחה — קישור חתום לשעה
 const FILE_MAX = 15 * 1024 * 1024, FILES_MAX = 4, LINK_MS = 60 * 60 * 1000;
-const OFF_MAX_MS = 30 * 24 * 3600 * 1000, OFF_SKEW_MS = 5 * 60 * 1000;
+const OFF_MAX_MS = 30 * 24 * 3600 * 1000, OFF_SKEW_MS = 5 * 60 * 1000, DUP_MS = 60 * 1000;
 const QID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const PATH_RE = /^clock\/[A-Za-z0-9_-]+\/[A-Za-z0-9-]+\.[a-z0-9]{1,5}$/;
 const SIGN_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
@@ -101,8 +102,6 @@ async function verifyOther(req: Request, id: string, password: string, device: s
   if (got !== u.pass_fp) return out(req, { ok: false, why: "bad", logged: await logFail("clock_wrong_credentials_online", id, device, u.client_id) }, 401);
   return String(u.client_id);
 }
-// היום בשעון ירושלים — גם בשעון קיץ
-function jDay(d: Date) { return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem", year: "numeric", month: "2-digit", day: "2-digit" }).format(d); }
 // המשתמש המחובר — מהכתובת הפנימית שבסשן (hr-<client_id>@…)
 async function callerUid(jwt: string) {
   if (!jwt) return null;
@@ -138,6 +137,18 @@ Deno.serve(async (req: Request) => {
       const e = Date.now() + LINK_MS;
       return out(req, { ok: true, url: URL_ + "/functions/v1/hr-clock?a=raw&p=" + encodeURIComponent(path) + "&e=" + e + "&s=" + (await sign("raw|" + path + "|" + e)) });
     }
+    // אישור מנהל לניסיון שנחסם — נספר כהחתמה; וביטול האישור
+    if (b.a === "approve") {
+      const { data: me } = await admin.from("hr_users").select("role").eq("client_id", by).maybeSingle();
+      if (!me || me.role !== "admin") return out(req, { ok: false, why: "perm" }, 403);
+      const cid = typeof b.cid === "string" ? b.cid : "";
+      const on = b.on === true;
+      const w = await admin.from("hr_clock").update({ approved_by: on ? by : null, approved_at: on ? new Date().toISOString() : null, updated_at: new Date().toISOString() })
+        .eq("client_id", cid).eq("ok", false).eq("deleted", false).select("*").maybeSingle();
+      if (w.error) throw w.error;
+      if (!w.data) return out(req, { ok: false, why: "args" }, 400);
+      return out(req, { ok: true, row: w.data });
+    }
     let target = by, localAuth = false;
     const id = typeof b.id === "string" ? b.id.trim() : "", password = typeof b.password === "string" ? b.password : "";
     if (id && id !== by) {
@@ -152,12 +163,11 @@ Deno.serve(async (req: Request) => {
         target = v;
       }
     }
-    // בדיקת הסיסמה וההחתמות של היום — בלי לכתוב
+    // בדיקת הסיסמה וההחתמות ב-36 השעות האחרונות (גם משמרת שהתחילה אתמול) — בלי לכתוב
     if (b.a === "peek") {
-      const { data: rows } = await admin.from("hr_clock").select("kind,at,ok").eq("user_key", target).eq("deleted", false)
+      const { data: rows } = await admin.from("hr_clock").select("kind,at,ok,approved_by").eq("user_key", target).eq("deleted", false)
         .gte("at", new Date(Date.now() - 36 * 3600 * 1000).toISOString()).order("at");
-      const t = jDay(new Date());
-      return out(req, { ok: true, today: (rows || []).filter((r) => jDay(new Date(r.at)) === t) });
+      return out(req, { ok: true, rows: rows || [] });
     }
     const kind = b.kind === "out" ? "out" : b.kind === "in" ? "in" : "";
     if (!kind) return out(req, { ok: false, why: "args" }, 400);
@@ -185,7 +195,15 @@ Deno.serve(async (req: Request) => {
     else {
       dist = isFinite(Number(g.lat)) && isFinite(Number(g.lng)) ? distM(lat, lng, Number(g.lat), Number(g.lng)) : null;
       if (acc !== null && acc > maxAcc) why = "acc";
-      else if (dist === null || dist > radius) why = "far";
+      // הסטייה של המיקום לטובת המחתים — אולי עמד בתוך הטווח
+      else if (dist === null || dist - (acc ?? 0) > radius) why = "far";
+    }
+    const at = new Date(offAt ?? Date.now());
+    // לחיצה כפולה — אותה החתמה תקינה בתוך דקה, בלי הערה ובלי קובץ: השורה שכבר נרשמה
+    if (!why && !note && !(Array.isArray(b.files) && b.files.length)) {
+      const { data: dup } = await admin.from("hr_clock").select("*").eq("user_key", target).eq("kind", kind).eq("ok", true).eq("deleted", false)
+        .gte("at", new Date(at.getTime() - DUP_MS).toISOString()).lte("at", new Date(at.getTime() + DUP_MS).toISOString()).limit(1);
+      if (dup && dup.length) return out(req, { ok: true, row: dup[0], radius, maxAcc });
     }
     // הקבצים — לפני השורה, כדי שהשורה תישא את הנתיבים
     const { data: bu } = await admin.from("hr_users").select("full_name").eq("client_id", by).maybeSingle();
@@ -201,7 +219,7 @@ Deno.serve(async (req: Request) => {
       if (!(await ghPut(path, b64, byName))) return out(req, { ok: false, why: "upload" }, 502);
       files.push(path);
     }
-    const row = { client_id: qid || crypto.randomUUID(), user_key: target, by_key: by, kind, at: new Date(offAt ?? Date.now()).toISOString(),
+    const row = { client_id: qid || crypto.randomUUID(), user_key: target, by_key: by, kind, at: at.toISOString(),
       lat, lng, acc, dist, ok: !why, why, note: note || null, device: device || null, files, offline: offAt !== null, local_auth: localAuth };
     const w = await admin.from("hr_clock").insert(row);
     if (w.error) throw w.error;

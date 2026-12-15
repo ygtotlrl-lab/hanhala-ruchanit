@@ -537,5 +537,14 @@
 .ck-rhead{color:var(--text-2);font-size:var(--fs-1,.78rem);padding-block:var(--sp-3)}
 .ck-rn{font-weight:600}
 .ck-rmiss{color:var(--bad);font-weight:600}
+.ck-blk{border:1px solid var(--border);border-radius:var(--r-6,16px);overflow:hidden}
+.ck-bh{padding:var(--sp-3) var(--sp-5);color:var(--text-2);font-size:var(--fs-1,.78rem);border-bottom:1px solid var(--border)}
+.ck-brow{display:flex;align-items:center;gap:var(--sp-4);padding:var(--sp-4) var(--sp-5);border-bottom:1px solid var(--border)}
+.ck-brow:last-child{border-bottom:none}
+.ck-bt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ck-bt b{font-weight:600}
+.ck-bt span{color:var(--bad);font-size:var(--fs-2,.85rem)}
+.ck-brow.on .ck-bt span{color:var(--ok)}
+.ck-brow .btn{flex:none}
 .ck-cfg{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-4);color:var(--text-2);font-size:var(--fs-2,.85rem)}
 .ck-cfg input{width:80px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;font-family:Heebo}

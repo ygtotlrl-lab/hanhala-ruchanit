@@ -28,6 +28,8 @@ var CK_NO_NET = 'ההחתמה לא נרשמה — אין חיבור לשרת. נ
 var CK_QUEUED = 'אין רשת — ההחתמה נשמרה במכשיר ותישלח כשהרשת תחזור';
 var CK_OTHER_NET = 'אין רשת, והסיסמה של הרב הזה אינה שמורה במכשיר — בלי רשת אפשר לדווח רק על מי שכבר נכנס במכשיר הזה';
 var CK_FLUSH_MS = 60000;
+// משמרת — יציאה עד 16 שעות אחרי הכניסה נסגרת מולה, גם אחרי חצות, והשעות נספרות ביום שבו המשמרת התחילה
+var CK_SHIFT_MS = 16 * 3600 * 1000;
 var CK_NO_SESSION = 'ההחתמה לא נרשמה — צריך לצאת ולהיכנס שוב לאפליקציה';
 var ck = { open: false, noteOpen: false, rows: [], busy: false, files: [], other: null, off: 0, rep: [] };
 
@@ -115,33 +117,45 @@ try {
   setInterval(function () { if (_qGet().length) clockFlush(); }, CK_FLUSH_MS);
 } catch (e) { /* */ }
 
-// סימון ליד השעה: ממתינה לשליחה · נרשמה בלי רשת
-function _flag(r) { return r.pending ? 'pend' : r.local_auth ? 'loc' : r.offline ? 'off' : ''; }
-var CK_FLAG = { pend: 'ממתינה לשליחה', off: 'נרשמה בלי רשת', loc: 'בלי רשת · אומת בטלפון' };
+// החתמה שנספרת — שעברה, או שנחסמה ואושרה בידי מנהל
+function _counts(r) { return r.ok || !!r.approved_by; }
+// סימון ליד השעה: ממתינה לשליחה · נרשמה בלי רשת · אושרה בידי מנהל
+function _flag(r) { return r.pending ? 'pend' : !r.ok ? 'apr' : r.local_auth ? 'loc' : r.offline ? 'off' : ''; }
+var CK_FLAG = { pend: 'ממתינה לשליחה', off: 'נרשמה בלי רשת', loc: 'בלי רשת · אומת בטלפון', apr: 'אושר ע״י מנהל' };
 function _flagHTML(f) { return CK_FLAG[f] ? '<span class="ck-off">' + CK_FLAG[f] + '</span>' : ''; }
-function _flagTxt(f) { return f === 'off' ? ' (בלי רשת)' : f === 'loc' ? ' (בלי רשת · אומת בטלפון)' : ''; }
+function _flagTxt(f) { return f === 'pend' || !CK_FLAG[f] ? '' : ' (' + CK_FLAG[f] + ')'; }
+// ניסיון שנחסם — בשורה אחת: «יציאה 01:42 — נחסמה: מחוץ לטווח הישיבה (691 מ׳)»
+function _tryTxt(t) {
+  return (t.kind === 'in' ? 'כניסה' : 'יציאה') + ' ' + _hm(new Date(t.at)) + ' — נחסמה: ' + (CK_WHY[t.why] || '') + (t.dist != null ? ' (' + t.dist + ' מ׳)' : '');
+}
+// כניסה בלי יציאה שעוד בתוך המשמרת — אינה חסר
+function _open(p) { return p.in && !p.out && Date.now() - p.in < CK_SHIFT_MS; }
 
-// היום של כל משתמש: זוגות כניסה ⟵ יציאה מההחתמות שעברו, השעות, וכניסה בלי יציאה — חסר
+// היום של כל משתמש: זוגות כניסה ⟵ יציאה מההחתמות שנספרות, השעות, וכניסה בלי יציאה — חסר;
+// יציאה נסגרת מול הכניסה הפתוחה האחרונה בתוך המשמרת (CK_SHIFT_MS), גם כשהיא ביום שאחריו — והזוג ביום הכניסה
 function _days(rows) {
-  var by = {};
+  var by = {}, open = {};
+  function day(u, d) {
+    var k = u + '|' + _dayKey(d);
+    return by[k] || (by[k] = { user: u, day: _dayKey(d), date: d, pairs: [], tries: [], notes: [], files: [] });
+  }
   rows.slice().sort(function (a, b) { return a.at < b.at ? -1 : 1; }).forEach(function (r) {
-    var d = new Date(r.at), k = r.user_key + '|' + _dayKey(d);
-    var x = by[k] || (by[k] = { user: r.user_key, day: _dayKey(d), date: d, pairs: [], tries: [], notes: [], files: [] });
+    var d = new Date(r.at), u = r.user_key, x = day(u, d), o = open[u];
     if (r.note) x.notes.push(r.note);
     (r.files || []).forEach(function (f) { x.files.push(f); });
-    if (!r.ok) { x.tries.push(r); return; }
-    var last = x.pairs[x.pairs.length - 1];
-    if (r.kind === 'in') x.pairs.push({ in: d, out: null, inF: _flag(r) });
-    else if (last && !last.out) { last.out = d; last.outF = _flag(r); }
+    if (!_counts(r)) { x.tries.push(r); return; }
+    if (r.kind === 'in') { var p = { in: d, out: null, inF: _flag(r) }; x.pairs.push(p); open[u] = p; }
+    else if (o && d - o.in < CK_SHIFT_MS) { o.out = d; o.outF = _flag(r); open[u] = null; }
     else x.pairs.push({ in: null, out: d, outF: _flag(r) });
   });
   return Object.keys(by).map(function (k) {
     var x = by[k];
     x.ms = x.pairs.reduce(function (a, p) { return a + (p.in && p.out ? p.out - p.in : 0); }, 0);
-    // היום עוד לא נגמר — כניסה בלי יציאה אינה חסר
-    x.missing = !x.pairs.length || x.pairs.some(function (p) { return !p.in || (!p.out && x.day !== _dayKey(new Date())); });
+    // יום שיש בו רק ניסיונות שנחסמו — חסר; ויום של יציאה בלבד, שנסגרה מול כניסה מאתמול, עם הערה — אינו חסר
+    x.missing = (x.tries.length > 0 && !x.pairs.length) || x.pairs.some(function (p) { return !p.in || (!p.out && !_open(p)); });
     return x;
-  }).sort(function (a, b) { return a.day < b.day ? 1 : -1; });
+  }).filter(function (x) { return x.pairs.length || x.tries.length || x.notes.length || x.files.length; })
+    .sort(function (a, b) { return a.day < b.day ? 1 : -1; });
 }
 
 // כל ימי החודש הם ימי עבודה — יום בלי רישום מוצג ריק (none), ומי צריך לעבוד בו — הכרעת המנהל; שישי ושבת מודגשים קלות
@@ -222,11 +236,19 @@ async function clockOpen() {
   clockFlush();
 }
 
+// הפעולה הבאה — יציאה כשההחתמה האחרונה היא כניסה בתוך המשמרת, גם מאתמול
 function _todayState(rows, uid) {
-  var t = _dayKey(new Date());
-  var mine = rows.filter(function (r) { return r.ok && r.user_key === uid && _dayKey(new Date(r.at)) === t; });
+  var mine = rows.filter(function (r) { return _counts(r) && r.user_key === uid; }).sort(function (a, b) { return a.at < b.at ? -1 : 1; });
   var last = mine[mine.length - 1];
-  return { kind: last && last.kind === 'in' ? 'out' : 'in', last: last };
+  return { kind: last && last.kind === 'in' && Date.now() - new Date(last.at) < CK_SHIFT_MS ? 'out' : 'in', last: last };
+}
+// הזוגות של היום — שנכנס או יצא בהם היום, והמשמרת הפתוחה
+function _todayPairs(rows, uid) {
+  var t = _dayKey(new Date()), out = [];
+  _days(rows.filter(function (r) { return r.user_key === uid; })).forEach(function (d) {
+    d.pairs.forEach(function (p) { if ((p.in && _dayKey(p.in) === t) || (p.out && _dayKey(p.out) === t) || _open(p)) out.push(p); });
+  });
+  return out.sort(function (a, b) { return (a.in || a.out) - (b.in || b.out); });
 }
 
 // ראש החלון והכפתור — אחד לדיווח הרגיל ולדיווח על רב אחר
@@ -234,8 +256,7 @@ function _todayState(rows, uid) {
 // שורת היום, ואריחי ההערה והקבצים. אחד לדיווח הרגיל ולדיווח על רב אחר.
 function _punchHTML(name, rows, uid, act) {
   var now = new Date(), st = _todayState(rows, uid), other = st.kind === 'in' ? 'out' : 'in';
-  var today = _days(rows.filter(function (r) { return r.user_key === uid && _dayKey(new Date(r.at)) === _dayKey(now); }))[0];
-  var pairs = today ? today.pairs : [];
+  var pairs = _todayPairs(rows, uid);
   var tl = pairs.length ? pairs.map(function (p) {
     var done = p.in && p.out;
     return '<div class="ck-tl"><span>כניסה <b>' + (p.in ? _hm(p.in) : '—') + '</b>' + _flagHTML(p.inF) + '</span><i class="ck-dot on"></i>' +
@@ -314,12 +335,9 @@ function _daysHTML(days, withName) {
       '<div class="ck-pairs">' + d.pairs.map(function (p) {
         return '<span class="ck-pair">' +
           '<span>כניסה <b>' + (p.in ? _hm(p.in) : 'חסרה') + '</b>' + _flagHTML(p.inF) + '</span>' +
-          '<span>יציאה <b>' + (p.out ? _hm(p.out) : (d.day === _dayKey(new Date()) && p.in ? 'עוד לא' : 'חסרה')) + '</b>' + _flagHTML(p.outF) + '</span></span>';
+          '<span>יציאה <b>' + (p.out ? _hm(p.out) : (_open(p) ? 'עוד לא' : 'חסרה')) + '</b>' + _flagHTML(p.outF) + '</span></span>';
       }).join('') + (d.none ? '<span class="ck-nopunch">אין החתמה</span>' : '') + (d.ms ? '<span class="ck-hrs">סה״כ ' + _durTxt(d.ms) + '</span>' : '') + '</div>' +
-      d.tries.map(function (t) {
-        return '<div class="ck-try">נחסם ניסיון ' + (t.kind === 'in' ? 'כניסה' : 'יציאה') + ' ב-' + _hm(new Date(t.at)) + ': ' + esc(CK_WHY[t.why] || '') +
-          (t.dist != null ? ' (' + t.dist + ' מ׳ מהישיבה)' : '') + '</div>';
-      }).join('') +
+      d.tries.map(function (t) { return '<div class="ck-try">' + esc(_tryTxt(t)) + '</div>'; }).join('') +
       d.notes.map(function (n) { return '<div class="ck-dn">' + esc(n) + '</div>'; }).join('') +
       (d.files.length ? '<div class="ck-dfiles">' + d.files.map(function (f, i) {
         return '<button type="button" class="ck-fchip" data-act="clock-file-open" data-path="' + esc(f) + '">' +
@@ -481,7 +499,7 @@ async function clockOtherGo(el) {
       el.disabled = false;
       return;
     }
-    ck.other = { uid: uid, name: name, pass: pass, rows: (res.body.today || []).map(function (r) { return Object.assign({ user_key: uid }, r); }) };
+    ck.other = { uid: uid, name: name, pass: pass, rows: (res.body.rows || []).map(function (r) { return Object.assign({ user_key: uid }, r); }) };
     _renderOther();
   } catch (e) {
     if (msg) { msg.className = 'ck-msg ck-bad'; msg.textContent = 'אין חיבור לשרת — נסו שוב כשתהיה רשת'; }
@@ -563,6 +581,7 @@ function _repDraw() {
         return '<div class="ck-rrow"><span class="ck-rn">' + esc(_name(id) || id) + '</span><span>' + p.days + '</span><span>' + _durTxt(p.ms) + '</span>' +
           (p.miss ? '<span class="ck-rmiss">' + p.miss + '</span>' : '<span>—</span>') + '</div>';
       }).join('') + '</div>' : '<div class="ck-empty">אין החתמות בחודש הזה</div>') +
+    _blockedHTML() +
     '<div class="ck-two"><button class="btn out" data-act="clock-rep-pdf"' + (ck.rep.length ? '' : ' disabled') + '>' + icon('pdf') + ' PDF</button>' +
       '<button class="btn out" data-act="clock-rep-xlsx"' + (ck.rep.length ? '' : ' disabled') + '>' + icon('table') + ' אקסל</button></div>' +
     '<div class="ck-cfg"><label>רדיוס ההחתמה מהישיבה (מטר) <input id="ck-radius" type="number" min="50" max="1000" step="10" value="' + esc(radius || '') + '"></label>' +
@@ -572,6 +591,32 @@ function _repDraw() {
     lsSet(CK_LS + 'cfg', JSON.stringify({ rows: r }));
     if (i && !i.value) i.value = r;
   }).catch(function () { var i = document.getElementById('ck-radius'); if (i && !i.value) i.value = 150; });
+}
+
+// ניסיונות שנחסמו בחודש — לכל אחד אישור, ואז הוא נספר כהחתמה; ומה שאושר — ביטול האישור
+function _blockedHTML() {
+  var t = ck.rep.filter(function (r) { return !r.ok; }).sort(function (a, b) { return a.at < b.at ? 1 : -1; });
+  if (!t.length) return '';
+  return '<div class="ck-blk"><div class="ck-bh">ניסיונות שנחסמו · ' + t.length + '</div>' + t.map(function (r) {
+    var d = new Date(r.at);
+    return '<div class="ck-brow' + (r.approved_by ? ' on' : '') + '"><div class="ck-bt"><b>' + esc(_name(r.user_key) || r.user_key) + ' · ' + esc(_dow(d).replace('יום ', '') + ' ' + _greg(d)) + '</b>' +
+      '<span>' + esc(_tryTxt(r)) + (r.approved_by ? ' · ' + CK_FLAG.apr : '') + '</span></div>' +
+      '<button class="btn out" data-act="clock-approve" data-cid="' + esc(r.client_id) + '" data-on="' + (r.approved_by ? '' : '1') + '">' + (r.approved_by ? 'ביטול האישור' : 'אישור') + '</button></div>';
+  }).join('') + '</div>';
+}
+async function clockApprove(el) {
+  if (ck.busy) return;
+  if (!navigator.onLine) { toast('האישור דורש חיבור לרשת', null, 'off'); return; }
+  ck.busy = true; el.disabled = true;
+  try {
+    var res = await _call({ a: 'approve', cid: el.getAttribute('data-cid'), on: el.getAttribute('data-on') === '1' });
+    if (res.status !== 200 || !res.body.row) throw new Error(String(res.status));
+    var row = res.body.row;
+    ck.rep = ck.rep.map(function (r) { return r.client_id === row.client_id ? row : r; });
+    _cacheSet('rep_' + _monthWin(ck.off).key, ck.rep);
+    toast(row.approved_by ? 'הניסיון אושר ונספר כהחתמה' : 'האישור בוטל', null, 'ok');
+  } catch (e) { toast('לא נשמר — נסו שוב', null, 'bad'); }
+  finally { ck.busy = false; _repDraw(); }
 }
 
 function clockRepNav(el) { return clockAdminRender(ck.off + Number(el.getAttribute('data-d') || 0)); }
@@ -599,7 +644,7 @@ async function clockRepXlsx() {
     return [_name(d.user), _dayKey(d.date), _heb(d.date), _weekend(d.date) ? { v: _dow(d.date), tone: 'info' } : _dow(d.date),
       p.map(function (x) { return x.in ? _hm(x.in) + _flagTxt(x.inF) : ''; }).filter(Boolean).join(' · ') || (d.missing ? { v: 'חסר', tone: 'bad' } : ''),
       p.map(function (x) { return x.out ? _hm(x.out) + _flagTxt(x.outF) : ''; }).filter(Boolean).join(' · ') || (d.missing ? { v: 'חסר', tone: 'bad' } : ''),
-      d.ms ? _dur(d.ms) : '', d.notes.concat(d.tries.map(function (t) { return 'נחסם: ' + (CK_WHY[t.why] || ''); })).join(' | '),
+      d.ms ? _dur(d.ms) : '', d.tries.map(_tryTxt).concat(d.notes).join(' | '),
       d.files.length || ''];
   });
   var per = {};
@@ -621,7 +666,7 @@ async function clockRepPdf() {
     cur.rows.push([_weekend(d.date) ? { text: _dow(d.date).replace('יום ', '') + ' · ' + _greg(d.date), tone: 'info' } : _dow(d.date).replace('יום ', '') + ' · ' + _greg(d.date), _heb(d.date),
       d.none ? '' : d.pairs.map(function (p) { return 'כניסה ' + (p.in ? _hm(p.in) + _flagTxt(p.inF) : '—') + ' · יציאה ' + (p.out ? _hm(p.out) + _flagTxt(p.outF) : '—'); }).join(' | '),
       d.missing ? { text: 'חסר', tone: 'bad' } : (d.ms ? _dur(d.ms) : ''),
-      d.notes.join(' | ')]);
+      d.tries.map(_tryTxt).concat(d.notes).join(' | ')]);
   });
   await exportPdf({ title: 'שעון נוכחות', sub: w.label, date: _heb(new Date()), name: 'שעון נוכחות ' + w.label,
     kpis: [{ n: groups.length, label: 'אנשי צוות', tone: 'info' }, { n: _dur(tot), label: 'שעות', tone: 'ok' }, { n: miss, label: 'ימים חסרים', tone: 'bad' }],
@@ -642,6 +687,7 @@ var CLOCK_ACTIONS = {
   'clock-other-send': function (el) { return clockOtherSend(el); },
   'clock-back': function () { return clockBack(); },
   'clock-rep-nav': function (el) { return clockRepNav(el); },
+  'clock-approve': function (el) { return clockApprove(el); },
   'clock-rep-pdf': function () { return clockRepPdf(); },
   'clock-rep-xlsx': function () { return clockRepXlsx(); },
   'clock-cfg-save': function () { return clockCfgSave(); }
