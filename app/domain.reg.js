@@ -3,7 +3,7 @@ import { richShow } from '../core/rich.js';
 import { dayIso, dayNoon, readNum, sortCompare } from '../core/util.js';
 import { idEq, newClientId, pendMark, plFreshWithin, schedulePush, tombKill } from '../core/sync.js';
 import { sessUserId } from '../core/auth.js';
-import { esc, openModal, toast } from '../core/ui.js';
+import { closeModal, esc, openModal, toast } from '../core/ui.js';
 import { HEB_DOW, hebToGreg } from '../core/hebrew.js';
 import { ABS_TYPE_ICON, ABS_TYPE_LBL, HR_EXAM_CLS, HR_ALERT_ABS, HR_FRESH_MS, HR_ALERT_LATE, HR_CLS_NAME, HR_CLS_SHORT, MSG_ABSENCE_ALERT, MSG_BUSY_CHECK, MSG_EXAM_PICK_DATE, MSG_LATE_OVER_30, MSG_NEED_MINUTES, MSG_STATUS_REVERTED } from './constants.js';
 import { AUTH, S, shell } from './state.js';
@@ -454,6 +454,9 @@ function hrCancelStudentStatusFromReg(st, sid) {
 // ההערה שבשורה נשארת — סימון חדש אינו מוחק את מה שנכתב לצידו.
 function hrApplyMark(st, sid, code) {
   var s=String(sid);
+  // תלמיד שכבר סומן ומשנים אותו לאיחור — חלון הדקות, כמו בעריכה מההשגחה, והשורה אינה קופצת לראש הרשימה
+  var was=S[st.v+'Marks'][s];
+  if(code==='l'&&was&&was.status&&was.status!=='l'&&!S[st.v+'Pending'][s]){ hrRegLateDlg(st, s); return; }
   // איחור: min=null — השדה ריק עד שהמשתמש מזין ערך
   var m=hrMarkOf(st,code,0,(S[st.v+'Marks'][s]||{}).note);
   m.minutes=code==='l'?null:0;
@@ -468,6 +471,28 @@ function hrApplyMark(st, sid, code) {
     },600);
   }
   // איחור נשאר בראש הרשימה עד אישור הדקות ב-hrConfirmLate
+  hrMarkDirty(st);
+}
+
+function hrRegLateDlg(st, sid) {
+  var student=getStudents().find(function(x){return String(x.client_id)===String(sid);});
+  openModal('דקות האיחור'+(student?' — '+student.name:''),
+    '<div class="late-field"><input id="'+st.p+'-reg-min" aria-label="דק׳" type="text" inputmode="numeric" maxlength="2" value="" placeholder="דק׳" class="late-input">'+
+      '<span class="unit-hint">דק׳</span>'+
+      '<button data-act="'+st.p+'-reg-late-ok" data-id="'+esc(sid)+'" class="late-ok-btn">'+icon('check')+'אישור</button></div>',
+    '<button data-act="modal-close" class="md-btn-ghost">ביטול</button>', icon('clock'));
+  var i=document.getElementById(st.p+'-reg-min');
+  if(i) i.focus();
+}
+function hrRegLateOk(st, sid) {
+  var s=String(sid);
+  var val=readNum(document.getElementById(st.p+'-reg-min'), 0);
+  if(!val||val<=0){toast(MSG_NEED_MINUTES, null, 'warn');return;}
+  if(val>30){toast(MSG_LATE_OVER_30, null, 'warn');return;}
+  S[st.v+'Marks'][s]=hrMarkOf(st,'l',val,(S[st.v+'Marks'][s]||{}).note);
+  S[st.v+'Cleared'][s]=true;
+  closeModal();
+  hrRenderStudents(st);
   hrMarkDirty(st);
 }
 
@@ -687,5 +712,5 @@ function hrCheckAlert(st) {
 }
 
 export { _hrOpenRec, hrMarkDirty, hrCancelStudentStatusFromReg, hrClearMark, hrCloseSession, hrConfirmLate, hrEditSession,
-         hrFillSessionBtns, hrOpenSession, hrRegHTML, hrRegLoad, hrRenderStudents, hrSetLateMin,
+         hrFillSessionBtns, hrOpenSession, hrRegHTML, hrRegLateOk, hrRegLoad, hrRenderStudents, hrSetLateMin,
          hrSetMark, hrSetNote, hrShowTab };

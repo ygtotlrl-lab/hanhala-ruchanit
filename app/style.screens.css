@@ -224,6 +224,8 @@
 .at-code{--at:var(--text-3)}
 .mark-off{background:var(--card);color:var(--text-2);border:2px solid var(--border)}
 .mark-on{background:var(--card);color:var(--at);border:2px solid var(--at);box-shadow:0 0 0 2px var(--at);transform:scale(1.06)}
+/* בחלון (עריכת סימון) — מקום לטבעת ולהגדלה של הנבחר, שגוף החלון הגולל אינו חותך */
+.modal-body .chip-row{padding:6px}
 .sup-card{transition:box-shadow var(--dur-2),border-color var(--dur-2)}
 .abs-tone{--ty:var(--text);--ty-line:var(--border);--ty-bg:var(--card-2)}
 .abs-tone-off{--ty:var(--text-3);--ty-line:var(--border);--ty-bg:var(--card-2)}

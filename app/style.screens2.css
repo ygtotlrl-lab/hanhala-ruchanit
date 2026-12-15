@@ -525,9 +525,7 @@
 .ck-people{display:flex;flex-direction:column;border:1px solid var(--border);border-radius:var(--r-6,16px);overflow:hidden}
 /* כרטיס «שעון נוכחות» בהגדרות המערכת */
 #ck-admin{display:flex;flex-direction:column;gap:var(--sp-4)}
-.ck-nav{display:flex;align-items:center;justify-content:space-between}
-.ck-nav button{border:none;background:var(--brand-soft);color:var(--brand-ink);width:36px;height:36px;border-radius:50%;cursor:pointer}
-.ck-nav button:disabled{opacity:.35;cursor:default}
-.ck-nav svg{width:18px;height:18px}
+#ck-admin .sup-nav-bar{margin-bottom:0}
+#ck-admin .export-xls-btn:disabled{opacity:var(--op-1);cursor:default}
 .ck-cfg{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-4);color:var(--text-2);font-size:var(--fs-2,.85rem)}
 .ck-cfg input{width:80px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;font-family:Heebo}

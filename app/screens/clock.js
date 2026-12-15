@@ -430,7 +430,7 @@ async function _punch(el, extra, who, after) {
     if (msg) msg.textContent = ck.files.length ? 'שולח את ההחתמה והקבצים…' : 'שולח…';
     var res = await _call(Object.assign({ kind: kind, note: note, files: ck.files.map(function (f) { return { ext: f.ext, b64: f.b64 }; }) }, extra, pos || {}));
     // נחסמה — שאלה אם לשלוח בכל זאת, כהחתמה מרחוק; ובלי — נשארת ניסיון שנחסם
-    if (res.status === 200 && res.body.row && !res.body.row.ok && (await ask('החתמה מרחוק', _remoteTxt(res), 'שליחה', 'clock', 'ביטול'))) {
+    if (res.status === 200 && res.body.row && !res.body.row.ok && (await ask('החתמה מרחוק', _remoteTxt(res), 'שליחה בכל זאת', 'clock', 'ביטול', true))) {
       var rr = await _call({ a: 'remote', cid: res.body.row.client_id });
       if (rr.status === 200 && rr.body.row) res.body.row = rr.body.row;
     }
@@ -608,12 +608,12 @@ function _repDraw() {
   if (!el) return;
   var w = _monthWin(ck.off), radius = (_cacheGet('cfg') || {}).rows;
   el.innerHTML =
-    '<div class="ck-nav"><button data-act="clock-rep-nav" data-d="-1" aria-label="החודש הקודם">' + icon('next') + '</button>' +
-      '<b>' + esc(w.label) + '</b>' +
-      '<button data-act="clock-rep-nav" data-d="1" aria-label="החודש הבא"' + (ck.off >= 0 ? ' disabled' : '') + '>' + icon('prev') + '</button></div>' +
-    '<button class="btn out" data-act="clock-rep-xlsx"' + (ck.rep.length ? '' : ' disabled') + '>' + icon('table') + ' אקסל</button>' +
-    '<div class="ck-cfg"><label>רדיוס ההחתמה מהישיבה (מטר) <input id="ck-radius" type="number" min="50" max="1000" step="10" value="' + esc(radius || '') + '"></label>' +
-      '<button class="btn out" data-act="clock-cfg-save">שמירה</button></div>';
+    // סרגל החודש — כמו בהשגחה (sup-nav-bar), וכפתור הייצוא — כמו בארכיון; הרדיוס נשמר מיד (data-autosave)
+    '<div class="sup-nav-bar"><button data-act="clock-rep-nav" data-d="-1" class="sup-nav" aria-label="החודש הקודם">' + icon('prev') + '</button>' +
+      '<span class="sup-nav-label">' + esc(w.label) + '</span>' +
+      '<button data-act="clock-rep-nav" data-d="1" class="sup-nav' + (ck.off >= 0 ? ' sup-nav-off" disabled' : '"') + ' aria-label="החודש הבא">' + icon('next') + '</button></div>' +
+    '<div class="ck-cfg" data-autosave="clock-cfg-save"><label>רדיוס ההחתמה <input id="ck-radius" type="number" min="50" max="1000" step="10" value="' + esc(radius || '') + '"> מ׳</label>' +
+      '<button class="export-xls-btn" data-act="clock-rep-xlsx"' + (ck.rep.length ? '' : ' disabled') + '>' + icon('table') + 'Excel</button></div>';
   if (!radius) hrCfgGet(CK_CFG).then(function (c) {
     var r = c && c.radius ? c.radius : 150, i = document.getElementById('ck-radius');
     lsSet(CK_LS + 'cfg', JSON.stringify({ rows: r }));
@@ -661,7 +661,7 @@ async function clockRepXlsx() {
 }
 
 var CLOCK_ACTIONS = {
-  'clock-open': function () { var m = document.getElementById('user-menu'); if (m) m.classList.add('hidden'); return clockOpen(); },
+  'clock-open': function () { var m = document.getElementById('user-menu'); if (m) m.classList.add('hidden'); clockOpen(); },
   'clock-punch': function (el) { return clockPunch(el); },
   'clock-list': function () { clockList(); },
   'clock-note': function () { clockNote(); },

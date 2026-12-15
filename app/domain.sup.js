@@ -3,12 +3,12 @@ import { MSG_DELETE, dayToday, readNum, uniqHas } from '../core/util.js';
 import { idEq, newClientId, tombKill } from '../core/sync.js';
 import { sessUserId, usersNameOf } from '../core/auth.js';
 import { ask, closeModal, esc, openModal, toast } from '../core/ui.js';
-import { HR_ALERT_ABS, HR_ALERT_LATE, HR_CLS_NAME, HR_CLS_SHORT, MSG_CARE_MISSING, MSG_CARE_SAVED, MSG_DELETED_MARK, MSG_DEL_CARE_BODY, MSG_EDIT_MARK, MSG_LATE_OVER_30, MSG_MARK_UPDATED, MSG_MONTH_DETAIL, MSG_NEED_MINUTES, MSG_PULL_STALE, MSG_ROW_MISSING } from './constants.js';
+import { HR_ALERT_ABS, HR_ALERT_LATE, HR_CLS_NAME, HR_CLS_SHORT, MSG_CARE_MISSING, MSG_CARE_SAVED, MSG_DELETED_MARK, MSG_DEL_CARE_BODY, MSG_EDIT_MARK, MSG_LATE_OVER_30, MSG_MARK_UPDATED, MSG_MONTH_DETAIL, MSG_NEED_MINUTES, MSG_ROW_MISSING } from './constants.js';
 import { S } from './state.js';
 import { atvCls, getStudents, hrDayWin, hrMarks, hrSortStudents, hrSupervisionAccess } from './domain.js';
 import { _hcMN, _hcYL, hrDayHeb, hrDayHebFmt, hrHebMonthWin, hrSessHeb } from './domain.hebdate.js';
 import { hebDayLabel } from '../core/hebrew.js';
-import { hrCachedArr, hrCachedCfg, hrCfgOf, hrDow, hrIsPrayer, hrLiveTreats, hrLoadData, hrLoadTreats,
+import { _hrPullStaleMark, hrCachedArr, hrCachedCfg, hrCfgOf, hrDow, hrIsPrayer, hrLiveTreats, hrLoadData, hrLoadTreats,
          hrMarkLabels, hrPullCfg, hrPullSessions, hrPullTreats, hrRenderTodaySessions, hrSaveCfg,
          hrSaveData, hrSaveTreats, hrSortAbsenceRows, hrSortSupRecords, hrSortTreats,
          hrSupMonth } from './domain.sessions.js';
@@ -36,16 +36,15 @@ async function hrRenderSupervision(st) {
   // מציג מיד — ניווט בין חודשים אינו ממתין לרשת; הרענון נשאר ובא אחרי הציור, כי המשגיח צריך נתון טרי
   var cD=hrCachedArr(st.v+'Data',st.table);
   var cT=hrCachedArr(st.v+'Treats',st.treatsLs);
-  if(cD&&cT) _hrSupPaint(st,el,cD,cT,'');
+  if(cD&&cT) _hrSupPaint(st,el,cD,cT);
   else el.innerHTML='<div class="loading-note" role="status" aria-label="טוען"><span class="view-spin"></span></div>';
   var ok=await Promise.all([hrPullSessions(st, hrHebMonthWin(hrSupMonth(st), S[st.v+'SupMI'])), hrPullTreats(st)]);
-  // כשל משיכה מסומן גלוי — המשגיח מחליט על סמך מה שהוא רואה
-  _hrSupPaint(st, el, hrCachedArr(st.v+'Data',st.table)||[],
-                      hrCachedArr(st.v+'Treats',st.treatsLs)||[],
-                      (ok[0]&&ok[1])?'':MSG_PULL_STALE);
+  _hrSupPaint(st, el, hrCachedArr(st.v+'Data',st.table)||[], hrCachedArr(st.v+'Treats',st.treatsLs)||[]);
+  // כשל משיכה מסומן גלוי — המשגיח מחליט על סמך מה שהוא רואה; בסימון האחד של המסך, שמתחת ללשוניות
+  _hrPullStaleMark(document.getElementById(st.p+'-pullStale'), !(ok[0]&&ok[1]));
 }
 
-function _hrSupPaint(st, el, rawData, rawTreats, warn) {
+function _hrSupPaint(st, el, rawData, rawTreats) {
   var data=(rawData||[]).filter(function(r){ return !(r && r.deleted); });
   hrSupMonth(st);
   var hy=S[st.v+'SupHY'],mi=S[st.v+'SupMI'];
@@ -72,7 +71,6 @@ function _hrSupPaint(st, el, rawData, rawTreats, warn) {
       var on=x[0]===sortBy;
       return '<button type="button" class="fchip'+(on?' on':'')+'" aria-pressed="'+on+'" data-act="'+p+'-sup-sort" data-id="'+x[0]+'"><span class="fchip-l">'+x[1]+'</span></button>';
     }).join('')+'</div></div>';
-  if(warn) navHTML='<div class="warn-note">'+stIcon('warn')+esc(warn)+'</div>'+navHTML;
 
   if(!data||!data.length){
     el.innerHTML=navHTML+'<div class="empty-note">אין נתונים עדיין</div>';return;
@@ -325,10 +323,11 @@ async function hrEditMark(st, recId, sid, newCode) {
   // ההבטחה מוחזרת כדי שנקודת הניתוב תשחרר את הכפתור לפיה.
   var _p=hrSaveData(st, data, hrDayWin(rec.session_date));
   hrRenderTodaySessions(st);
-  hrRenderArchive(st);
-  // הציור מהמכשיר סינכרוני בראש hrRenderSupervision — הסיכומים כבר מעודכנים כשהפירוט נפתח שוב,
-  // והמשגיח נשאר בפירוט של אותו תלמיד
-  hrRenderSupervision(st);
+  // הציור מהמכשיר בלבד — בלי משיכה מהענן בכל סימון: הארכיון מהרשומות שבזיכרון, וההשגחה מהעותק;
+  // הסיכומים כבר מעודכנים כשהפירוט נפתח שוב, והמשגיח נשאר בפירוט של אותו תלמיד
+  hrRenderArchive(st, data.filter(function(r){ return !(r && r.deleted); }));
+  var el=document.getElementById(st.p+'-sup-content');
+  if(el) _hrSupPaint(st, el, hrCachedArr(st.v+'Data',st.table)||[], hrCachedArr(st.v+'Treats',st.treatsLs)||[]);
   hrSupDetail(st, sid);
   toast(MSG_MARK_UPDATED, null, 'good');
   await _p;

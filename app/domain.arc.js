@@ -5,41 +5,41 @@ import { idEq, tombKill } from '../core/sync.js';
 import { ask, closeModal, esc, openModal, toast } from '../core/ui.js';
 import { exportPdf, exportXlsx } from '../core/export.js';
 import { hebDayLabel } from '../core/hebrew.js';
-import { HR_CLS_NAME, HR_EXAM_SUBJECTS, HR_ORG, MSG_EXPORT_FAIL, MSG_EXPORT_PDF, MSG_PDF_BUILDING, MSG_PDF_FAIL, MSG_EXPORT_XLS, MSG_NO_DATA_IN_RANGE, MSG_NO_EXPORT_DATA, MSG_PULL_STALE, MSG_ROW_DELETED } from './constants.js';
+import { HR_CLS_NAME, HR_EXAM_SUBJECTS, HR_ORG, MSG_EXPORT_FAIL, MSG_EXPORT_PDF, MSG_PDF_BUILDING, MSG_PDF_FAIL, MSG_EXPORT_XLS, MSG_NO_DATA_IN_RANGE, MSG_NO_EXPORT_DATA, MSG_ROW_DELETED } from './constants.js';
 import { atvCls, getStudents, hrDayWin, hrMarks, hrSortRecs, hrSortStudents } from './domain.js';
 import { _hcBuild, _hcH, _hcMN, _hcYL, hrDayHebFmt, hrHebYearWin, hrSessHeb,
          hrSessHebFmt, hrTodayHebFmt } from './domain.hebdate.js';
-import { hrCachedArr, hrIsLate, hrLoadData, hrMarkLabels, hrPullSessions, hrRenderTodaySessions, hrSaveData,
+import { _hrPullStaleMark, hrCachedArr, hrIsLate, hrLoadData, hrMarkLabels, hrPullSessions, hrRenderTodaySessions, hrSaveData,
          hrSessionDefs, hrSortDayRecs, hrSortDays, hrSortHebMonths, hrSortHebYears,
          hrExamGrp, hrExamSummaryHTML, hrRecLabel, hrSummaryHTML } from './domain.sessions.js';
 import { hrEditSession, hrShowTab } from './domain.reg.js';
 import { hrStudentOn } from './domain.periods.js';
 import { S } from './state.js';
 import { icon } from './icons.js';
-import { stIcon } from '../core/icons.js';
 
 // ── ארכיון הסדרים ──
 // קורא שמסר רשומות מקבל אותן כפי שהן — הוא כבר סינן, ורענון היה דורס.
 async function hrRenderArchive(st, records) {
   var el=document.getElementById(st.p+'-arc-list');
   if(!el) return;
-  if(records){ _hrPaintArchive(st, el, records, ''); return; }
-  _hrPaintArchive(st, el, hrCachedArr(st.v+'Data',st.table)||[], '');
+  if(records){ _hrPaintArchive(st, el, records); return; }
+  _hrPaintArchive(st, el, hrCachedArr(st.v+'Data',st.table)||[]);
   var ok=await hrPullSessions(st, hrHebYearWin(_hcH(new Date()).hy));
-  _hrPaintArchive(st, el, hrCachedArr(st.v+'Data',st.table)||[], ok?'':MSG_PULL_STALE);
+  _hrPaintArchive(st, el, hrCachedArr(st.v+'Data',st.table)||[]);
+  // כשל המשיכה — בסימון האחד של המסך, שמתחת ללשוניות
+  _hrPullStaleMark(document.getElementById(st.p+'-pullStale'), !ok);
 }
 
-function _hrPaintArchive(st, el, records, warn) {
+function _hrPaintArchive(st, el, records) {
   // הרענון שאחרי המשיכה אינו סוגר מה שהמשתמש פתח — המזהים יציבים, ומצב כל לוח נלכד לפני הציור ומוחל אחריו
   var shown={};
   el.querySelectorAll('[data-panel]').forEach(function(h){
     var b=document.getElementById(h.getAttribute('data-panel'));
     if(b) shown[b.id]=!b.classList.contains('hidden');
   });
-  var warnHTML=warn?'<div class="warn-note">'+stIcon('warn')+esc(warn)+'</div>':'';
   if(records) records=records.filter(function(r){return !(r&&r.deleted);});
   if(!records||!records.length){
-    el.innerHTML=warnHTML+'<div class="empty-note">אין רשומות</div>';return;
+    el.innerHTML='<div class="empty-note">אין רשומות</div>';return;
   }
   var students=getStudents();
   function nameById(id){var s=students.find(function(x){return String(x.client_id)===String(id);});return s?s.name:'?';}
@@ -139,7 +139,7 @@ function _hrPaintArchive(st, el, records, warn) {
     html+='</div></div>';
   });
   html+='</div>';
-  el.innerHTML=warnHTML+html;
+  el.innerHTML=html;
   Object.keys(shown).forEach(function(id){
     var b=document.getElementById(id);
     if(b) b.classList.toggle('hidden',!shown[id]);

@@ -47,7 +47,7 @@ import { MANAGE_PICK, cancelSingleAbsence, doYearTransition, editStudent, filter
 import { HR_STREAMS, hrRenderTodaySessions } from './domain.sessions.js';
 import { hrCancelStudentStatusFromReg, hrClearMark, hrCloseSession, hrConfirmLate, hrEditSession,
          hrFillSessionBtns, hrOpenSession, hrRenderStudents, hrSetLateMin, hrSetMark, hrSetNote,
-         hrRegHTML, hrRegLoad, hrShowTab } from './domain.reg.js';
+         hrRegHTML, hrRegLateOk, hrRegLoad, hrShowTab } from './domain.reg.js';
 import { hrArcEdit, hrDeleteSession, hrExportConfirm, hrShowExportDialog } from './domain.arc.js';
 import { hrAddSessionRow, hrAddTreat, hrAddTreatRow, hrDeleteTreat, hrEditMark, hrRenderSettings,
          hrRenderSupervision, hrSaveSettingsCfg, hrSupDetail, hrSupEditMarkDlg, hrSupLateDlg,
@@ -588,7 +588,8 @@ var DOM_ACTIONS = {
   'menu-logout':      function () { closeUserMenu(); doLogout(); },
   'my-pass':          function () { closeUserMenu(); myPasswordModal(); },
   'my-push':          function () { closeUserMenu(); pushModal(); },
-  'user-menu-toggle': function () { return toggleUserMenu(); },
+  // בלי return — פתיחת התפריט אינה כתיבה, והכפתור אינו ממתין לרענון רשימת המשתמשים מהענן
+  'user-menu-toggle': function () { toggleUserMenu(); },
   'user-add-open':    function () { openAddUser(); },
   'user-save':        function () { return saveUser(); },
   'user-switch':      function (el) { switchUserEl(el); },
@@ -609,6 +610,7 @@ function hrStreamActions(st) {
   a[p + 'set-mark']      = function (el) { hrSetMark(st, id(el), el.getAttribute('data-code')); };
   a[p + 'clear-mark']    = function (el) { hrClearMark(st, id(el)); };
   a[p + 'confirm-late']  = function (el) { hrConfirmLate(st, id(el)); };
+  a[p + 'reg-late-ok']   = function (el) { hrRegLateOk(st, id(el)); };
   a[p + 'session-close'] = function () { return hrCloseSession(st); };
   a[p + 'tab']           = function (el) { hrShowTab(st, el.getAttribute('data-tab')); };
   a[p + 'export']        = function (el) { hrShowExportDialog(st, el.getAttribute('data-fmt')); };
@@ -637,7 +639,7 @@ Object.keys(HR_STREAMS).forEach(function (k) { Object.assign(DOM_ACTIONS, hrStre
 // ── אכיפת «צפייה» ──
 // רמת «צפייה» במודול חוסמת כל פעולה שכותבת בו — בנקודה אחת, לפני החיווט; קריאה, ניווט, ייצוא ופתיחת קבצים — פתוחים.
 var HR_STREAM_WRITES = ['add-treat', 'arc-edit', 'clear-mark', 'confirm-late', 'del-session', 'del-treat', 'edit-session', 'mark-edit', 'mark-late', 'mark-set',
-  'open-session', 'resume-go', 'scan-cam', 'session-add', 'session-close', 'set-mark', 'settings-save', 'status-cancel', 'treat-row-add'];
+  'open-session', 'reg-late-ok', 'resume-go', 'scan-cam', 'session-add', 'session-close', 'set-mark', 'settings-save', 'status-cancel', 'treat-row-add'];
 var HR_WRITE_MODULE = {
   'st-activate': 'students', 'st-edit': 'students', 'st-attend': 'students', 'student-save': 'students', 'status-form': 'students',
   'student-status-save': 'students', 'status-abs-cancel': 'students', 'status-picker-open': 'students', 'per-add': 'students',
