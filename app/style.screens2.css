@@ -523,9 +523,11 @@
 .ck-dn{margin-top:var(--sp-2);color:var(--text-2);font-size:var(--fs-2,.85rem);font-style:italic}
 .ck-empty{padding:var(--sp-5);text-align:center;color:var(--text-2)}
 .ck-people{display:flex;flex-direction:column;border:1px solid var(--border);border-radius:var(--r-6,16px);overflow:hidden}
-/* כרטיס «שעון נוכחות» בהגדרות המערכת */
-#ck-admin{display:flex;flex-direction:column;gap:var(--sp-4)}
-#ck-admin .sup-nav-bar{margin-bottom:0}
-#ck-admin .export-xls-btn:disabled{opacity:var(--op-1);cursor:default}
-.ck-cfg{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-4);color:var(--text-2);font-size:var(--fs-2,.85rem)}
-.ck-cfg input{width:80px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;font-family:Heebo}
+/* כרטיס «שעון נוכחות» בהגדרות המערכת — שורה אחת: החודש · הרדיוס · Excel; בטלפון נשבר לשתיים */
+.ck-bar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-4) var(--sp-6);padding:var(--sp-3) var(--sp-5);border:1.5px solid var(--border);border-radius:var(--radius);background:var(--card)}
+.ck-mon{display:flex;align-items:center;gap:var(--sp-2);flex:1 0 auto}
+.ck-ml{font-weight:700;color:var(--brand-ink);font-size:var(--fs-3);white-space:nowrap}
+.ck-rad{display:flex;align-items:center;gap:var(--sp-3);color:var(--text-2);font-size:var(--fs-2);white-space:nowrap}
+.ck-rad input{width:72px;padding:6px 8px;border:1px solid var(--border);border-radius:var(--r-2);font-family:Heebo;font-size:var(--fs-3);text-align:center}
+.ck-bar .export-xls-btn{padding:var(--sp-3) var(--sp-5)}
+.ck-bar .export-xls-btn:disabled{opacity:var(--op-1);cursor:default}

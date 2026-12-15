@@ -608,11 +608,12 @@ function _repDraw() {
   if (!el) return;
   var w = _monthWin(ck.off), radius = (_cacheGet('cfg') || {}).rows;
   el.innerHTML =
-    // סרגל החודש — כמו בהשגחה (sup-nav-bar), וכפתור הייצוא — כמו בארכיון; הרדיוס נשמר מיד (data-autosave)
-    '<div class="sup-nav-bar"><button data-act="clock-rep-nav" data-d="-1" class="sup-nav" aria-label="החודש הקודם">' + icon('prev') + '</button>' +
-      '<span class="sup-nav-label">' + esc(w.label) + '</span>' +
-      '<button data-act="clock-rep-nav" data-d="1" class="sup-nav' + (ck.off >= 0 ? ' sup-nav-off" disabled' : '"') + ' aria-label="החודש הבא">' + icon('next') + '</button></div>' +
-    '<div class="ck-cfg" data-autosave="clock-cfg-save"><label>רדיוס ההחתמה <input id="ck-radius" type="number" min="50" max="1000" step="10" value="' + esc(radius || '') + '"> מ׳</label>' +
+    // רכיב אחד בשורה — החודש בחצים של ההשגחה (sup-nav), הרדיוס שנשמר מיד (data-autosave), וכפתור Excel של הארכיון
+    '<div class="ck-bar" data-autosave="clock-cfg-save">' +
+      '<div class="ck-mon"><button data-act="clock-rep-nav" data-d="-1" class="sup-nav" aria-label="החודש הקודם">' + icon('prev') + '</button>' +
+        '<span class="ck-ml">' + esc(w.label) + '</span>' +
+        '<button data-act="clock-rep-nav" data-d="1" class="sup-nav' + (ck.off >= 0 ? ' sup-nav-off" disabled' : '"') + ' aria-label="החודש הבא">' + icon('next') + '</button></div>' +
+      '<label class="ck-rad">רדיוס <input id="ck-radius" type="number" min="50" max="1000" step="10" value="' + esc(radius || '') + '"> מ׳</label>' +
       '<button class="export-xls-btn" data-act="clock-rep-xlsx"' + (ck.rep.length ? '' : ' disabled') + '>' + icon('table') + 'Excel</button></div>';
   if (!radius) hrCfgGet(CK_CFG).then(function (c) {
     var r = c && c.radius ? c.radius : 150, i = document.getElementById('ck-radius');
