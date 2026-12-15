@@ -1,7 +1,7 @@
 // app/screens/settings.js — ההגדרות, המשתמשים וההרשאות
 import { MSG_LOCKED, MSG_MY_PASS_TITLE, MSG_OFF_USER_WRITE,
          MSG_PASS_CUR_BAD, MSG_PASS_LEN, MSG_PASS_UPDATE_FAIL, MSG_PASS_VERIFY_FAIL,
-         MSG_SERVER_ERR, errMsg, uniqHas, netTimeout } from '../../core/util.js';
+         MSG_PULL_STALE, MSG_SERVER_ERR, errMsg, uniqHas, netTimeout } from '../../core/util.js';
 import { AUTH_ROLE_ADMIN, AUTH_USER_COLS, authPassFields, isAdmin, isAdminOf, usersRefresh,
          usersGet, usersSaveAll, usersSaveOne, writeUser } from '../../core/auth.js';
 import { appVersionHTML, closeModal, dragDef, dragOrder, esc, openModal, toast, uiNoDialog } from '../../core/ui.js';
@@ -12,7 +12,7 @@ import { MSG_ACTION_FAILED, MSG_FILL_ALL_X, MSG_NO_LINK,
          MSG_NO_USER_SESSION, MSG_PASS_MISMATCH_X, MSG_PASS_NEEDS_NET,
          MSG_PASS_UPDATED_NO_FP, MSG_PASS_UPDATED_X,
          MSG_USER_OFF, MSG_USER_ON, MSG_USER_SAVED, MSG_USER_SAVED_NO_FP,
-         MSG_PULL_STALE, MSG_USER_SWITCHED_MID } from '../constants.js';
+         MSG_USER_SWITCHED_MID } from '../constants.js';
 import { AUTH, S, shell } from '../state.js';
 import { getAbsenceReasons, hrApplyPerms, hrCfgSet, hrTouchLastChanged } from '../domain.js';
 import { HR_STREAMS } from '../domain.sessions.js';

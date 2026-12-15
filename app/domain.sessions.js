@@ -6,7 +6,7 @@ import { lsGet, lsSet } from '../core/storage.js';
 import { MIRROR } from '../core/mirror.js';
 import { esc } from '../core/ui.js';
 import { HEB_DOW } from '../core/hebrew.js';
-import { HR_CLS_NAME, HR_DORM_SESSIONS, HR_EXAM_SUBJECTS, HR_PRAYER_NAMES, MSG_CLOSE_REPORT_FIRST, MSG_CLOSE_SESSION_FIRST, MSG_DEL_ROW_BODY, MSG_DEL_SESSION_BODY, MSG_PULL_STALE, MSG_REPORT_DONE, MSG_REPORT_OPEN_ELSEWHERE, MSG_SESSION_DONE, MSG_SESSION_OPEN_ELSEWHERE, MSG_SESSION_OPEN_TODAY, MSG_SLEEP_OPEN, PK_AT_MARK, PK_AT_SESS, PK_EX_MARK, PK_EX_SESS, PK_SL_MARK, PK_SL_SESS } from './constants.js';
+import { HR_CLS_NAME, HR_DORM_SESSIONS, HR_EXAM_SUBJECTS, HR_PRAYER_NAMES, MSG_CLOSE_REPORT_FIRST, MSG_CLOSE_SESSION_FIRST, MSG_DEL_ROW_BODY, MSG_DEL_SESSION_BODY, MSG_REPORT_DONE, MSG_REPORT_OPEN_ELSEWHERE, MSG_SESSION_DONE, MSG_SESSION_OPEN_ELSEWHERE, MSG_SESSION_OPEN_TODAY, MSG_SLEEP_OPEN, PK_AT_MARK, PK_AT_SESS, PK_EX_MARK, PK_EX_SESS, PK_SL_MARK, PK_SL_SESS } from './constants.js';
 import { S, shell } from './state.js';
 import { HR_MIRROR_STREAMS, _hrCleanCfg, atDefaultCfg, atvCls, getActiveAbsences, getStudents,
          hrCfgGet, hrCfgLocalGet, hrDayWin, hrCfgLocalSet, hrCfgSet, hrCount, hrDefaultCfg, hrLocalOfAt,
@@ -14,7 +14,6 @@ import { HR_MIRROR_STREAMS, _hrCleanCfg, atDefaultCfg, atvCls, getActiveAbsences
          hrTouchLastChanged, hrTreatsMerge, hrWriteFail } from './domain.js';
 import { _hcH, _hcMN, hrSessHebFmt } from './domain.hebdate.js';
 import { icon } from './icons.js';
-import { stIcon } from '../core/icons.js';
 
 // ── המיון ──
 // הגדרות הסדרים — לפי שעת ההתחלה.
@@ -82,13 +81,6 @@ function _hrDiskArr(lsKey) {
     if (lc) { var p = JSON.parse(lc); if (Array.isArray(p)) return p; }
   } catch (e) {}
   return null;
-}
-
-// כשל רענון מסומן גלוי — מסך שמציג נתון ישן בלי לומר זאת הוא הכשל השקט עצמו
-function _hrPullStaleMark(el, bad) {
-  if (!el) return;
-  el.innerHTML = bad ? stIcon('warn') + esc(MSG_PULL_STALE) : '';
-  el.classList.toggle('on', !!bad);
 }
 
 // ── שני הזרמים — הסדרים והשינה ──
@@ -499,7 +491,7 @@ function hrRenderTodaySessions(st) {
   el.innerHTML=html;
 }
 
-export { HR_STREAMS, _hrDiskArr, _hrPullStaleMark, hrAdoptSession, hrAutoMark, hrCachedArr, hrCachedCfg,
+export { HR_STREAMS, _hrDiskArr, hrAdoptSession, hrAutoMark, hrCachedArr, hrCachedCfg,
          hrCfgOf, hrDow, hrExamGrp, hrExamSummaryHTML, hrRecLabel, hrFindLiveSession, hrIsLate, hrIsPrayer, hrGetLogicalDate, hrLiveTreats, hrLoadData, hrLoadTreats,
          hrMarkLabels, hrMarkOf, hrPullCfg, hrPullSessions, hrPullTreats, hrRefreshApprovalMarks,
          hrRenderTodaySessions, hrSaveCfg, hrSaveData, hrSaveTreats, hrSessionDefs, hrSortAbsenceRows,

@@ -1,7 +1,7 @@
 // app/domain.reg.js — סדרים ושינה: מסך הרישום והסימונים, לשני הזרמים
 import { richShow } from '../core/rich.js';
 import { dayIso, dayNoon, readNum, sortCompare } from '../core/util.js';
-import { idEq, newClientId, pendMark, plFreshWithin, schedulePush, tombKill } from '../core/sync.js';
+import { idEq, newClientId, pendMark, plFreshWithin, pullStale, schedulePush, tombKill } from '../core/sync.js';
 import { sessUserId } from '../core/auth.js';
 import { closeModal, esc, openModal, toast } from '../core/ui.js';
 import { HEB_DOW, hebToGreg } from '../core/hebrew.js';
@@ -10,7 +10,7 @@ import { AUTH, S, shell } from './state.js';
 import { atvCls, getActiveAbsences, getStudents, hrDayWin, hrMarks, hrMirrorPutRecs,
          hrSortStudents, modalOpen, saveStudents, tyCls } from './domain.js';
 import { _hcBuild, _hcFmt, _hcH, _hcMN, hrFmtAt, hrSessHebFmt } from './domain.hebdate.js';
-import { _hrPullStaleMark, hrAdoptSession, hrAutoMark, hrCachedArr, hrCachedCfg, hrCfgOf,
+import { hrAdoptSession, hrAutoMark, hrCachedArr, hrCachedCfg, hrCfgOf,
          hrExamGrp, hrExamSummaryHTML, hrFindLiveSession, hrMarkOf, hrRecLabel, hrPullCfg, hrPullSessions, hrRenderTodaySessions,
          hrIsPrayer, hrSaveData, hrSessionDefs } from './domain.sessions.js';
 import { hrRenderArchive } from './domain.arc.js';
@@ -30,8 +30,6 @@ function hrRegHTML(st) {
       <button id="${p}-tab-arc" data-act="${p}-tab" data-tab="arc" class="at-tab-btn">ארכיון</button>
       ${st.sup===false?'':`<button id="${p}-tab-sup" data-act="${p}-tab" data-tab="sup" class="at-tab-btn">השגחה</button>`}
     </div>
-    <!-- סימון «המוצג ישן» — ריק כשהרענון הצליח -->
-    <div id="${p}-pullStale" class="at-pull-warn"></div>
     <!-- תצוגת רישום -->
     <div id="${p}-view-reg" class="hidden">
       <!-- שלב א׳: בחירת תאריך + ממלא + ${st.one} -->
@@ -110,12 +108,10 @@ function _hrPaintReg(st) {
 }
 
 async function hrRegLoad(st) {
-  var el = document.getElementById(st.p+'-pullStale');
   S[st.v+'Marks']={};
   S[st.v+'CurrentSessionId']=null;
   S[st.v+'PendingRec']=null;
   // מציג מיד ומרענן ברקע — משיכה לפני הציור משאירה את חיווי הטעינה, ולשונית שנפתחת מוסיפה חיווי שני
-  _hrPullStaleMark(el, false);
   hrCachedCfg(st);
   hrCachedArr(st.v+'Data',st.table);
   _hrPaintReg(st);
@@ -127,7 +123,8 @@ async function hrRegLoad(st) {
   hrFillSessionBtns(st);
   hrRenderTodaySessions(st);
   if((S[st.v+'View']||'reg')==='reg' && S[st.v+'CurrentSessionId']) hrRenderStudents(st);
-  _hrPullStaleMark(el, !(ok[0]&&ok[1]));
+  // כשל המשיכה — בפס המצב של הליבה
+  pullStale(!(ok[0]&&ok[1]));
 
   var dayIsoR=st.day();
   var openRec=(S[st.v+'Data']||[]).find(function(r){return r&&!r.deleted&&r.open&&r.session_date===dayIsoR;});

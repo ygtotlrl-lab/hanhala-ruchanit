@@ -1,6 +1,6 @@
 // app/domain.sup.js — סדרים ושינה: השגחה, טיפולים והגדרות המודול, לשני הזרמים
 import { MSG_DELETE, dayToday, readNum, uniqHas } from '../core/util.js';
-import { idEq, newClientId, tombKill } from '../core/sync.js';
+import { idEq, newClientId, pullStale, tombKill } from '../core/sync.js';
 import { sessUserId, usersNameOf } from '../core/auth.js';
 import { ask, closeModal, esc, openModal, toast } from '../core/ui.js';
 import { HR_ALERT_ABS, HR_ALERT_LATE, HR_CLS_NAME, HR_CLS_SHORT, MSG_CARE_MISSING, MSG_CARE_SAVED, MSG_DELETED_MARK, MSG_DEL_CARE_BODY, MSG_EDIT_MARK, MSG_LATE_OVER_30, MSG_MARK_UPDATED, MSG_MONTH_DETAIL, MSG_NEED_MINUTES, MSG_ROW_MISSING } from './constants.js';
@@ -8,7 +8,7 @@ import { S } from './state.js';
 import { atvCls, getStudents, hrDayWin, hrMarks, hrSortStudents, hrSupervisionAccess } from './domain.js';
 import { _hcMN, _hcYL, hrDayHeb, hrDayHebFmt, hrHebMonthWin, hrSessHeb } from './domain.hebdate.js';
 import { hebDayLabel } from '../core/hebrew.js';
-import { _hrPullStaleMark, hrCachedArr, hrCachedCfg, hrCfgOf, hrDow, hrIsPrayer, hrLiveTreats, hrLoadData, hrLoadTreats,
+import { hrCachedArr, hrCachedCfg, hrCfgOf, hrDow, hrIsPrayer, hrLiveTreats, hrLoadData, hrLoadTreats,
          hrMarkLabels, hrPullCfg, hrPullSessions, hrPullTreats, hrRenderTodaySessions, hrSaveCfg,
          hrSaveData, hrSaveTreats, hrSortAbsenceRows, hrSortSupRecords, hrSortTreats,
          hrSupMonth } from './domain.sessions.js';
@@ -40,8 +40,8 @@ async function hrRenderSupervision(st) {
   else el.innerHTML='<div class="loading-note" role="status" aria-label="טוען"><span class="view-spin"></span></div>';
   var ok=await Promise.all([hrPullSessions(st, hrHebMonthWin(hrSupMonth(st), S[st.v+'SupMI'])), hrPullTreats(st)]);
   _hrSupPaint(st, el, hrCachedArr(st.v+'Data',st.table)||[], hrCachedArr(st.v+'Treats',st.treatsLs)||[]);
-  // כשל משיכה מסומן גלוי — המשגיח מחליט על סמך מה שהוא רואה; בסימון האחד של המסך, שמתחת ללשוניות
-  _hrPullStaleMark(document.getElementById(st.p+'-pullStale'), !(ok[0]&&ok[1]));
+  // כשל משיכה מסומן גלוי — המשגיח מחליט על סמך מה שהוא רואה; בפס המצב של הליבה
+  pullStale(!(ok[0]&&ok[1]));
 }
 
 function _hrSupPaint(st, el, rawData, rawTreats) {
@@ -196,10 +196,12 @@ async function hrAddTreat(st, sid) {
   };
   var treats=await hrLoadTreats(st);
   treats.push(rec);
-  await hrSaveTreats(st, treats);
+  // הכתיבה למכשיר סינכרונית בראש hrSaveTreats — הציור מהעותק מיד, והענן ברקע
+  var _p=hrSaveTreats(st, treats);
   if(noteEl) noteEl.value='';
-  hrRenderSupervision(st);
+  _hrSupRepaint(st);
   toast(MSG_CARE_SAVED, null, 'good');
+  await _p;
 }
 
 function hrDeleteTreat(st, id) {
@@ -217,9 +219,16 @@ async function _hrDeleteTreatConfirmed(st, id) {
     tombKill(t, ts); found=true;
   });
   if(!found){ toast(MSG_CARE_MISSING, null, 'warn'); hrRenderSupervision(st); return; }
-  await hrSaveTreats(st, treats);
-  hrRenderSupervision(st);
+  var _p=hrSaveTreats(st, treats);
+  _hrSupRepaint(st);
   toast(MSG_DELETED_MARK, null, 'good');
+  await _p;
+}
+
+// הציור שאחרי פעולה — מהעותק שבמכשיר בלבד, בלי משיכה מהענן (hrRenderSupervision מושך)
+function _hrSupRepaint(st) {
+  var el=document.getElementById(st.p+'-sup-content');
+  if(el) _hrSupPaint(st, el, hrCachedArr(st.v+'Data',st.table)||[], hrCachedArr(st.v+'Treats',st.treatsLs)||[]);
 }
 
 // ── פירוט חודשי לתלמיד ──
@@ -326,8 +335,7 @@ async function hrEditMark(st, recId, sid, newCode) {
   // הציור מהמכשיר בלבד — בלי משיכה מהענן בכל סימון: הארכיון מהרשומות שבזיכרון, וההשגחה מהעותק;
   // הסיכומים כבר מעודכנים כשהפירוט נפתח שוב, והמשגיח נשאר בפירוט של אותו תלמיד
   hrRenderArchive(st, data.filter(function(r){ return !(r && r.deleted); }));
-  var el=document.getElementById(st.p+'-sup-content');
-  if(el) _hrSupPaint(st, el, hrCachedArr(st.v+'Data',st.table)||[], hrCachedArr(st.v+'Treats',st.treatsLs)||[]);
+  _hrSupRepaint(st);
   hrSupDetail(st, sid);
   toast(MSG_MARK_UPDATED, null, 'good');
   await _p;

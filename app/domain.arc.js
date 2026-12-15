@@ -1,7 +1,7 @@
 // app/domain.arc.js — סדרים ושינה: הארכיון והייצוא, לשני הזרמים
 import { richPlain, richShow } from '../core/rich.js';
 import { MSG_DELETE, dayToday, errMsg } from '../core/util.js';
-import { idEq, tombKill } from '../core/sync.js';
+import { idEq, pullStale, tombKill } from '../core/sync.js';
 import { ask, closeModal, esc, openModal, toast } from '../core/ui.js';
 import { exportPdf, exportXlsx } from '../core/export.js';
 import { hebDayLabel } from '../core/hebrew.js';
@@ -9,7 +9,7 @@ import { HR_CLS_NAME, HR_EXAM_SUBJECTS, HR_ORG, MSG_EXPORT_FAIL, MSG_EXPORT_PDF,
 import { atvCls, getStudents, hrDayWin, hrMarks, hrSortRecs, hrSortStudents } from './domain.js';
 import { _hcBuild, _hcH, _hcMN, _hcYL, hrDayHebFmt, hrHebYearWin, hrSessHeb,
          hrSessHebFmt, hrTodayHebFmt } from './domain.hebdate.js';
-import { _hrPullStaleMark, hrCachedArr, hrIsLate, hrLoadData, hrMarkLabels, hrPullSessions, hrRenderTodaySessions, hrSaveData,
+import { hrCachedArr, hrIsLate, hrLoadData, hrMarkLabels, hrPullSessions, hrRenderTodaySessions, hrSaveData,
          hrSessionDefs, hrSortDayRecs, hrSortDays, hrSortHebMonths, hrSortHebYears,
          hrExamGrp, hrExamSummaryHTML, hrRecLabel, hrSummaryHTML } from './domain.sessions.js';
 import { hrEditSession, hrShowTab } from './domain.reg.js';
@@ -26,8 +26,8 @@ async function hrRenderArchive(st, records) {
   _hrPaintArchive(st, el, hrCachedArr(st.v+'Data',st.table)||[]);
   var ok=await hrPullSessions(st, hrHebYearWin(_hcH(new Date()).hy));
   _hrPaintArchive(st, el, hrCachedArr(st.v+'Data',st.table)||[]);
-  // כשל המשיכה — בסימון האחד של המסך, שמתחת ללשוניות
-  _hrPullStaleMark(document.getElementById(st.p+'-pullStale'), !ok);
+  // כשל המשיכה — בפס המצב של הליבה
+  pullStale(!ok);
 }
 
 function _hrPaintArchive(st, el, records) {
@@ -203,10 +203,12 @@ async function _hrDeleteSessionConfirmed(st, id) {
   var data=await hrLoadData(st);
   var rec=data.find(function(r){return idEq(r.client_id,id);});
   if(rec) tombKill(rec);
-  await hrSaveData(st, data, rec?hrDayWin(rec.session_date):undefined);
-  hrRenderArchive(st);
+  // הכתיבה למכשיר סינכרונית בראש hrSaveData — הציור מהזיכרון מיד, והמיזוג והדחיפה ברקע
+  var _p=hrSaveData(st, data, rec?hrDayWin(rec.session_date):undefined);
+  hrRenderArchive(st, data.filter(function(r){ return !(r && r.deleted); }));
   hrRenderTodaySessions(st);
   toast(MSG_ROW_DELETED, null, 'good');
+  await _p;
 }
 
 // ── ייצוא ל-Excel ול-PDF ──
