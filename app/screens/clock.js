@@ -493,6 +493,14 @@ async function clockOtherGo(el) {
   if (msg) { msg.className = 'ck-msg'; msg.textContent = 'בודק…'; }
   try {
     if (!navigator.onLine) { await _otherLocal(uid, name, pass, el); return; }
+    // הסיסמה מתאימה לטביעה שבמכשיר — החלון נפתח מיד מהעותק, וההחתמות מתרעננות מהשרת ברקע
+    var u = usersGet().filter(function (x) { return x && String(x.client_id) === String(uid); })[0];
+    if (u && (await authVerify(u, pass)) === 'ok') {
+      ck.other = { uid: uid, name: name, pass: pass, rows: _cacheGet('other_' + uid) ? _cacheGet('other_' + uid).rows : [] };
+      _renderOther();
+      _otherPeek(ck.other);
+      return;
+    }
     var res;
     try { res = await _call({ a: 'peek', id: uid, password: pass }); }
     catch (e0) { await _otherLocal(uid, name, pass, el); return; }
@@ -502,12 +510,26 @@ async function clockOtherGo(el) {
       el.disabled = false;
       return;
     }
-    ck.other = { uid: uid, name: name, pass: pass, rows: (res.body.rows || []).map(function (r) { return Object.assign({ user_key: uid }, r); }) };
+    ck.other = { uid: uid, name: name, pass: pass, rows: _peekRows(uid, res) };
     _renderOther();
   } catch (e) {
     if (msg) { msg.className = 'ck-msg ck-bad'; msg.textContent = 'אין חיבור לשרת — נסו שוב כשתהיה רשת'; }
     el.disabled = false;
   } finally { ck.busy = false; }
+}
+
+function _peekRows(uid, res) {
+  var rows = (res.body.rows || []).map(function (r) { return Object.assign({ user_key: uid }, r); });
+  _cacheSet('other_' + uid, rows);
+  return rows;
+}
+// הרענון שברקע — ההחתמות מהשרת; וסיסמה שהשרת דחה (הוחלפה בינתיים) — חזרה לבחירת הרב
+async function _otherPeek(o) {
+  var res;
+  try { res = await _call({ a: 'peek', id: o.uid, password: o.pass }); } catch (e) { return; }
+  if (ck.other !== o) return;
+  if (res.status === 200 && res.body.ok) { o.rows = _peekRows(o.uid, res); _otherRedraw(); return; }
+  if (res.status === 401 || res.status === 429) { toast(_result(res, o.name).text, null, 'bad'); clockOther(); }
 }
 
 // בלי רשת — הסיסמה מול הטביעה שבמכשיר, כמו הכניסה בלי רשת; רק מי שכבר נכנס במכשיר הזה

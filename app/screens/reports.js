@@ -254,7 +254,7 @@ function rpOpenFill(f) {
   var rows = sts.map(function (s) {
     var v = rpGet(mk, s.client_id, f);
     var inp = isNote
-      ? richHTML('', v, { cls: 'rp-note', ph: 'הערה', label: 'הערה', attrs: 'data-rp-sid="' + esc(s.client_id) + '" data-inp="rp-fill-one" data-chg="rp-fill-one"' })
+      ? richHTML('', v, { cls: 'rp-note', label: 'הערה אישית — ' + s.name, attrs: 'data-rp-sid="' + esc(s.client_id) + '" data-inp="rp-fill-one" data-chg="rp-fill-one"' })
       : '<select data-rp-sid="' + esc(s.client_id) + '" data-chg="rp-fill-one">' + opts.replace('<option>' + esc(v) + '</option>', '<option selected>' + esc(v) + '</option>') + '</select>';
     return '<div class="rp-fill-row' + (isNote ? ' rp-fill-note' : '') + '"><span class="rp-fill-cls">' + (RP_CLS[s.cls] || '') + '</span>' +
       '<span class="rp-fill-name">' + esc(s.name) + '</span>' + inp + '</div>';

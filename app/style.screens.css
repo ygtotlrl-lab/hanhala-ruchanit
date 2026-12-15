@@ -248,7 +248,9 @@
 .at-clear-btn{font-size:var(--fs-2);border:1.5px dashed var(--border);background:none;color:var(--text-3);cursor:pointer;font-family:Heebo;margin-right:var(--sp-1);padding:var(--sp-2) var(--sp-4);border-radius:var(--r-2)}
 .mark-hint{font-size:var(--fs-2);color:var(--text-3);margin-right:var(--sp-2)}
 .late-field{align-items:center;display:inline-flex;gap:var(--sp-2);margin-right:var(--sp-3)}
-.late-input{font-size:var(--fs-3);border:1.5px solid var(--warn);font-family:Heebo;padding:var(--sp-2) var(--sp-3);border-radius:var(--r-2);text-align:center;width:54px}
+/* גם בתוך חלון (עריכת סימון בהשגחה) — לא שדה החלון הרחב */
+.late-input,.modal-body input.late-input{font-size:var(--fs-3);border:1.5px solid var(--warn);font-family:Heebo;padding:var(--sp-2) var(--sp-3);border-radius:var(--r-2);text-align:center;width:54px;margin:0}
+.late-field>*{white-space:nowrap}
 .late-ok-btn{font-size:var(--fs-2);font-weight:700;border:1.5px solid var(--warn-line);background:var(--warn-soft);color:var(--warn);cursor:pointer;font-family:Heebo;padding:var(--sp-2) var(--sp-5);border-radius:var(--r-2)}
 .at-row-class{font-size:var(--fs-3);font-weight:700;color:var(--text-3);text-align:center;width:22px}
 .at-row-name{font-size:var(--fs-3);flex:1;font-weight:600;min-width:80px}

@@ -50,7 +50,9 @@
 .rp-fill-row select,.rp-fill-row .rp-note{font-family:Heebo;font-size:var(--fs-3);border:1.5px solid var(--border);border-radius:var(--r-3);padding:var(--sp-2) var(--sp-3);background:var(--card);color:var(--text)}
 .rp-fill-row{display:grid;grid-template-columns:18px minmax(0,1fr) 150px;align-items:center;gap:var(--sp-3);padding:var(--sp-2) 0;border-bottom:1px solid var(--border)}
 .rp-fill-note{grid-template-columns:18px minmax(0,1fr)}
-.rp-fill-note .rp-note{grid-column:1/-1;min-height:3.2em}
+/* השדה עטוף ב-rich-box (core/rich.js) — והעוטף הוא ילד הרשת, ולכן הוא שנפרש על כל השורה */
+.rp-fill-note .rich-box{grid-column:1/-1}
+.rp-fill-note .rp-note{min-height:3.2em}
 .rp-fill-cls{font-size:var(--fs-2);font-weight:700;color:var(--text-3);text-align:center}
 .rp-fill-name{font-size:var(--fs-3);font-weight:600}
 

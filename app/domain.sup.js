@@ -296,9 +296,10 @@ function hrSupLateDlg(st, recId, sid) {
   var rec=(S[st.v+'Data']||[]).find(function(r){return idEq(r.client_id,recId);});
   var m=rec&&rec.marks?rec.marks[sid]:null, cur=m&&m.status==='l'&&m.minutes?m.minutes:'';
   openModal('דקות האיחור',
+    // שדה הדקות של הרישום כמות שהוא — השדה, «דק׳» ו«אישור»
     '<div class="late-field"><input id="'+st.p+'-sup-min" aria-label="דק׳" type="text" inputmode="numeric" maxlength="2" value="'+cur+'" placeholder="דק׳" class="late-input">'+
-      '<span class="unit-hint">דק׳</span></div>',
-    '<button data-act="'+st.p+'-mark-set" data-rec="'+esc(recId)+'" data-sid="'+esc(sid)+'" data-code="l" class="md-btn-primary">'+icon('check')+'שמירה</button>'+
+      '<span class="unit-hint">דק׳</span>'+
+      '<button data-act="'+st.p+'-mark-set" data-rec="'+esc(recId)+'" data-sid="'+esc(sid)+'" data-code="l" class="late-ok-btn">'+icon('check')+'אישור</button></div>',
     '<button data-act="'+st.p+'-sup-detail" data-id="'+esc(sid)+'" class="md-btn-ghost">ביטול</button>', icon('clock'));
   var i=document.getElementById(st.p+'-sup-min');
   if(i) i.focus();
