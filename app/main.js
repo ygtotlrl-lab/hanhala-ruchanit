@@ -39,6 +39,7 @@ import { fcChipAdd, fcChipDel, fcToggle, renderForms, screenFormsHTML } from './
 import { renderStats, screenStatsHTML, statsNav, statsOpen } from './screens/stats.js';
 import { DKEY, GATE_KEY, gateToken } from './gate.js';
 import { PUSH_ACTIONS, pushModal } from '../core/push.js';
+import { usageHeaders } from '../core/usage.js';
 import { CLOCK_ACTIONS, clockFilePicked } from './screens/clock.js';
 import { deleteFileEvent, fileScanPicked, openStudentFile, saveFileEvent } from './screens/file.js';
 import { hrExamCamera, hrExamSetField, hrExamSetGrade, hrExamUpload, hrOpenFile } from './domain.exam.js';
@@ -230,7 +231,8 @@ Object.defineProperty(AUTH, 'user', { get: sessGet, set: sessSet, enumerable: tr
 await lsOpen();
 mountView();
 
-S.SB=sbWatch(supabase.createClient(self.APP.supabase.url,self.APP.supabase.key));
+// סוג המכשיר בכל בקשה למסד — מדידת השימוש (sh_history.devkind)
+S.SB=sbWatch(supabase.createClient(self.APP.supabase.url,self.APP.supabase.key,{ global: { headers: usageHeaders() } }));
 
 // ── הרישום ב-shell ──
 // לפני כל אינטראקציה — מסך שמרנדר מסך אחר, והתחום שמנווט, עוברים דרכו.
