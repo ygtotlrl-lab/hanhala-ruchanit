@@ -262,7 +262,7 @@ function openAddUser() {
   openUserModal('הוספת משתמש');
   document.getElementById('um-role').value = 'junior';
   document.getElementById('um-pass-hint').classList.add('hidden');
-  document.getElementById('um-pass-label').textContent = 'סיסמה (6 ספרות) *';
+  document.getElementById('um-pass-label').textContent = 'סיסמה (8 ספרות לפחות) *';
 }
 
 function openEditUser(u) {
@@ -290,7 +290,7 @@ function userFormHTML() {
     // התראות על טופס חדש (רישום · קבלה · אסיפת הורים) — במכשירים שהמשתמש הפעיל בהם התראות; המייל — לבעלים בלבד
     '<label class="ga-sw" for="um-notify"><span>'+icon('bell')+'מקבל התראות</span><input type="checkbox" class="ga-swi" id="um-notify"></label>'+
     // אין שדה «סיסמה נוכחית» — אין עמודת סיסמה גלויה לקרוא ממנה.
-    '<label id="um-pass-label" for="um-pass">סיסמה חדשה (6 ספרות)</label>'+
+    '<label id="um-pass-label" for="um-pass">סיסמה חדשה (8 ספרות לפחות)</label>'+
     '<input type="password" id="um-pass" placeholder="••••••••" maxlength="20" inputmode="numeric" autocomplete="new-password" class="um-pass">'+
     '<div class="um-pass-hint" id="um-pass-hint">השאר ריק כדי לשמור סיסמה קיימת</div>'+
     '<div class="auth-err" id="um-err"></div>';
@@ -407,7 +407,7 @@ function myPasswordModal() {
   openModal(MSG_MY_PASS_TITLE,
     '<label class="' + lbl + '" for="mp-cur">סיסמה נוכחית</label>' +
     '<input type="password" id="mp-cur" maxlength="20" inputmode="numeric" autocomplete="current-password" class="' + fld + '">' +
-    '<label class="' + lbl + '" for="mp-new">סיסמה חדשה (6 ספרות)</label>' +
+    '<label class="' + lbl + '" for="mp-new">סיסמה חדשה (8 ספרות לפחות)</label>' +
     '<input type="password" id="mp-new" maxlength="20" inputmode="numeric" autocomplete="new-password" class="' + fld + '">' +
     '<label class="' + lbl + '" for="mp-new2">אימות סיסמה חדשה</label>' +
     '<input type="password" id="mp-new2" maxlength="20" inputmode="numeric" autocomplete="new-password" class="' + fld + '">' +
