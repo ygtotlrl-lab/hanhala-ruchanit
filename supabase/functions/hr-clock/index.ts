@@ -105,15 +105,17 @@ async function verifyOther(req: Request, id: string, password: string, device: s
 }
 // ברקע — המחתים אינו ממתין; תגית אחת לרב, כך שהחתמה חדשה מחליפה את ההתראה הקודמת שלו
 const HM = new Intl.DateTimeFormat("he-IL", { timeZone: "Asia/Jerusalem", hour: "2-digit", minute: "2-digit", hour12: false });
-async function clockNotify(r: Record<string, any>) {
-  const { data: us } = await admin.from("hr_users").select("client_id,full_name").in("client_id", [r.user_key, r.by_key]);
-  const nm = (k: string) => { const u = (us || []).find((x) => String(x.client_id) === String(k)); return u && u.full_name ? String(u.full_name) : ""; };
-  const tags = [r.remote ? "מרחוק" : "", r.offline ? "נרשמה בלי רשת" : "", r.by_key !== r.user_key && nm(r.by_key) ? "דיווח: " + nm(r.by_key) : ""].filter(Boolean);
-  const p = fetch(URL_ + "/functions/v1/sh-gate", { method: "POST",
-    headers: { Authorization: "Bearer " + SIGN_KEY, "Content-Type": "application/json" },
-    body: JSON.stringify({ action: "send", app: "hanhala-ruchanit", tag: "clock-" + r.user_key,
-      title: "שעון נוכחות — " + (r.kind === "out" ? "יציאה" : "כניסה"),
-      body: (nm(r.user_key) || "רב") + " · " + HM.format(new Date(r.at)) + (tags.length ? " · " + tags.join(" · ") : "") }) }).catch(() => {});
+function clockNotify(r: Record<string, any>) {
+  const p = (async () => {
+    const { data: us } = await admin.from("hr_users").select("client_id,full_name").in("client_id", [r.user_key, r.by_key]);
+    const nm = (k: string) => { const u = (us || []).find((x) => String(x.client_id) === String(k)); return u && u.full_name ? String(u.full_name) : ""; };
+    const tags = [r.remote ? "מרחוק" : "", r.offline ? "נרשמה בלי רשת" : "", r.by_key !== r.user_key && nm(r.by_key) ? "דיווח: " + nm(r.by_key) : ""].filter(Boolean);
+    await fetch(URL_ + "/functions/v1/sh-gate", { method: "POST",
+      headers: { Authorization: "Bearer " + SIGN_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "send", app: "hanhala-ruchanit", tag: "clock-" + r.user_key,
+        title: "שעון נוכחות — " + (r.kind === "out" ? "יציאה" : "כניסה"),
+        body: (nm(r.user_key) || "רב") + " · " + HM.format(new Date(r.at)) + (tags.length ? " · " + tags.join(" · ") : "") }) });
+  })().catch((e) => console.error("[hr-clock notify]", e));
   // @ts-ignore EdgeRuntime
   try { EdgeRuntime.waitUntil(p); } catch (_) { /* */ }
 }
