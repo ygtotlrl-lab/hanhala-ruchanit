@@ -50,7 +50,7 @@ import { hrCancelStudentStatusFromReg, hrClearMark, hrCloseSession, hrConfirmLat
          hrRegHTML, hrRegLoad, hrShowTab } from './domain.reg.js';
 import { hrArcEdit, hrDeleteSession, hrExportConfirm, hrShowExportDialog } from './domain.arc.js';
 import { hrAddSessionRow, hrAddTreat, hrAddTreatRow, hrDeleteTreat, hrEditMark, hrRenderSettings,
-         hrRenderSupervision, hrSaveSettingsCfg, hrSupDetail, hrSupEditMarkDlg,
+         hrRenderSupervision, hrSaveSettingsCfg, hrSupDetail, hrSupEditMarkDlg, hrSupLateDlg,
          hrSupNav } from './domain.sup.js';
 
 // ── החיווט ──
@@ -620,6 +620,7 @@ function hrStreamActions(st) {
   a[p + 'sup-detail']    = function (el) { hrSupDetail(st, id(el)); };
   a[p + 'mark-edit']     = function (el) { hrSupEditMarkDlg(st, el.getAttribute('data-rec'),
                                              el.getAttribute('data-sid'), el.getAttribute('data-code')); };
+  a[p + 'mark-late']     = function (el) { hrSupLateDlg(st, el.getAttribute('data-rec'), el.getAttribute('data-sid')); };
   a[p + 'mark-set']      = function (el) { return hrEditMark(st, el.getAttribute('data-rec'),
                                              el.getAttribute('data-sid'), el.getAttribute('data-code')); };
   a[p + 'add-treat']     = function (el) { return hrAddTreat(st, id(el)); };
@@ -635,7 +636,7 @@ Object.keys(HR_STREAMS).forEach(function (k) { Object.assign(DOM_ACTIONS, hrStre
 
 // ── אכיפת «צפייה» ──
 // רמת «צפייה» במודול חוסמת כל פעולה שכותבת בו — בנקודה אחת, לפני החיווט; קריאה, ניווט, ייצוא ופתיחת קבצים — פתוחים.
-var HR_STREAM_WRITES = ['add-treat', 'arc-edit', 'clear-mark', 'confirm-late', 'del-session', 'del-treat', 'edit-session', 'mark-edit', 'mark-set',
+var HR_STREAM_WRITES = ['add-treat', 'arc-edit', 'clear-mark', 'confirm-late', 'del-session', 'del-treat', 'edit-session', 'mark-edit', 'mark-late', 'mark-set',
   'open-session', 'resume-go', 'scan-cam', 'session-add', 'session-close', 'set-mark', 'settings-save', 'status-cancel', 'treat-row-add'];
 var HR_WRITE_MODULE = {
   'st-activate': 'students', 'st-edit': 'students', 'st-attend': 'students', 'student-save': 'students', 'status-form': 'students',

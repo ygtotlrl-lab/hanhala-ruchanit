@@ -1,9 +1,9 @@
 // app/domain.sup.js — סדרים ושינה: השגחה, טיפולים והגדרות המודול, לשני הזרמים
-import { MSG_DELETE, dayToday, uniqHas } from '../core/util.js';
+import { MSG_DELETE, dayToday, readNum, uniqHas } from '../core/util.js';
 import { idEq, newClientId, tombKill } from '../core/sync.js';
 import { sessUserId, usersNameOf } from '../core/auth.js';
 import { ask, closeModal, esc, openModal, toast } from '../core/ui.js';
-import { HR_ALERT_ABS, HR_ALERT_LATE, HR_CLS_NAME, HR_CLS_SHORT, MSG_CARE_MISSING, MSG_CARE_SAVED, MSG_DELETED_MARK, MSG_DEL_CARE_BODY, MSG_EDIT_MARK, MSG_MARK_UPDATED, MSG_MONTH_DETAIL, MSG_PULL_STALE, MSG_ROW_MISSING } from './constants.js';
+import { HR_ALERT_ABS, HR_ALERT_LATE, HR_CLS_NAME, HR_CLS_SHORT, MSG_CARE_MISSING, MSG_CARE_SAVED, MSG_DELETED_MARK, MSG_DEL_CARE_BODY, MSG_EDIT_MARK, MSG_LATE_OVER_30, MSG_MARK_UPDATED, MSG_MONTH_DETAIL, MSG_NEED_MINUTES, MSG_PULL_STALE, MSG_ROW_MISSING } from './constants.js';
 import { S } from './state.js';
 import { atvCls, getStudents, hrDayWin, hrMarks, hrSortStudents, hrSupervisionAccess } from './domain.js';
 import { _hcMN, _hcYL, hrDayHeb, hrDayHebFmt, hrHebMonthWin, hrSessHeb } from './domain.hebdate.js';
@@ -280,9 +280,10 @@ function hrSupEditMarkDlg(st, recId, sid, curMark) {
     {c:'ak', lbl:'ב בבית'},
     {c:'a', lbl:'ג מנוחה'}
   ]);
+  // איחור בסדר — עם דקות: הבחירה פותחת את שדה הדקות, והשמירה — ממנו (hrSupLateDlg)
   var btnsHTML=CODES.map(function(cd){
     var active=cd.c===curMark?'mark-on':'mark-off';
-    return '<button data-act="'+st.p+'-mark-set" data-rec="'+esc(recId)+'" data-sid="'+esc(sid)+'" data-code="'+esc(cd.c)+'" '+
+    return '<button data-act="'+st.p+(cd.c==='l'?'-mark-late':'-mark-set')+'" data-rec="'+esc(recId)+'" data-sid="'+esc(sid)+'" data-code="'+esc(cd.c)+'" '+
       'class="'+atvCls(cd.c)+' '+active+' mark-pick">'+cd.lbl+'</button>';
   }).join('');
   openModal(MSG_EDIT_MARK,
@@ -291,14 +292,33 @@ function hrSupEditMarkDlg(st, recId, sid, curMark) {
     '<button data-act="'+st.p+'-sup-detail" data-id="'+esc(sid)+'" class="md-btn-ghost">ביטול</button>', icon('edit'));
 }
 
+function hrSupLateDlg(st, recId, sid) {
+  var rec=(S[st.v+'Data']||[]).find(function(r){return idEq(r.client_id,recId);});
+  var m=rec&&rec.marks?rec.marks[sid]:null, cur=m&&m.status==='l'&&m.minutes?m.minutes:'';
+  openModal('דקות האיחור',
+    '<div class="late-field"><input id="'+st.p+'-sup-min" aria-label="דק׳" type="text" inputmode="numeric" maxlength="2" value="'+cur+'" placeholder="דק׳" class="late-input">'+
+      '<span class="unit-hint">דק׳</span></div>',
+    '<button data-act="'+st.p+'-mark-set" data-rec="'+esc(recId)+'" data-sid="'+esc(sid)+'" data-code="l" class="md-btn-primary">'+icon('check')+'שמירה</button>'+
+    '<button data-act="'+st.p+'-sup-detail" data-id="'+esc(sid)+'" class="md-btn-ghost">ביטול</button>', icon('clock'));
+  var i=document.getElementById(st.p+'-sup-min');
+  if(i) i.focus();
+}
+
 async function hrEditMark(st, recId, sid, newCode) {
+  // איחור — הדקות מהשדה, 1–30 כמו ברישום
+  var min=0;
+  if(newCode==='l'){
+    min=readNum(document.getElementById(st.p+'-sup-min'), 0);
+    if(!min||min<=0){toast(MSG_NEED_MINUTES, null, 'warn');return;}
+    if(min>30){toast(MSG_LATE_OVER_30, null, 'warn');return;}
+  }
   var data=await hrLoadData(st);
   var rec=data.find(function(r){return idEq(r.client_id,recId);});
   if(!rec){toast(MSG_ROW_MISSING, null, 'warn');return;}
   if(!rec.marks||typeof rec.marks!=='object') rec.marks={};
   if(!rec.marks[sid]) rec.marks[sid]={};
   rec.marks[sid].status=newCode;
-  if(newCode!=='l') rec.marks[sid].minutes=0;
+  rec.marks[sid].minutes=min;
   rec.updated_at=Date.now();
   // הטוסט אחרי הכתיבה לדיסק, שסינכרונית בראש השמירה; ההמתנה שאחריה היא הרשת בלבד.
   // ההבטחה מוחזרת כדי שנקודת הניתוב תשחרר את הכפתור לפיה.
@@ -403,4 +423,4 @@ async function hrSaveSettingsCfg(st) {
 }
 
 export { hrAddSessionRow, hrAddTreat, hrAddTreatRow, hrDeleteTreat, hrEditMark, hrRenderSettings,
-         hrRenderSupervision, hrSaveSettingsCfg, hrSupDetail, hrSupEditMarkDlg, hrSupNav };
+         hrRenderSupervision, hrSaveSettingsCfg, hrSupDetail, hrSupEditMarkDlg, hrSupLateDlg, hrSupNav };
