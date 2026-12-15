@@ -1040,7 +1040,7 @@ begin
   if exists (select 1 from public.sh_alert_log where key = p_key and at > now() - p_quiet) then return; end if;
   insert into public.sh_alert_log(key, at) values (p_key, now()) on conflict (key) do update set at = excluded.at;
   perform net.http_post(
-    url := 'https://kxbtskqobynewvnckaaz.supabase.co/functions/v1/sh-gate',
+    url := 'https://esnnvjlhsjunfvrqgsaz.supabase.co/functions/v1/sh-gate',
     headers := jsonb_build_object('Content-Type', 'application/json'),
     body := jsonb_build_object('action', 'hook', 'app', p_app, 'kind', 'alert',
       'hook', (select value #>> '{}' from public.sh_keys where key = 'hook'),
