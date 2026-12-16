@@ -1,4 +1,4 @@
-// app/screens/clock.js — שעון הנוכחות של הצוות: חלון מתפריט המשתמש («נוכחות»), לכל מי שנכנס, בלי הרשאה.
+// app/screens/clock.js — שעון הנוכחות של הצוות: חלון מתפריט המשתמש («שעון נוכחות»), לכל מי שנכנס, בלי הרשאה.
 // ההחתמה נכתבת רק בשרת (hr-clock), והמיקום נבדק שם; בלי רשת — ההחתמה שלי נשמרת במכשיר בשעה ובמיקום של הטלפון (התור, _q*),
 // ונשלחת כשהרשת חוזרת, מסומנת «נרשמה בלי רשת» (offline). דיווח על רב אחר — בסיסמה שלו: ברשת — בשרת; ובלי רשת — מול הטביעה שבמכשיר,
 // כמו הכניסה בלי רשת (רק למי שכבר נכנס במכשיר), ומסומן «אומת בטלפון» (local_auth).
@@ -237,7 +237,7 @@ async function clockOpen() {
   ck.open = false; ck.files = []; ck.other = null; ck.noteOpen = false;
   var c = _cacheGet('mine_' + _monthWin(0).key);
   ck.rows = c ? c.rows : [];
-  openModal('נוכחות', '<div id="ck-body" class="ck"></div>',
+  openModal('שעון נוכחות', '<div id="ck-body" class="ck"></div>',
     '<button data-act="modal-close" class="md-btn-ghost-lg">סגירה</button>', 'clock');
   _render();
   try {
