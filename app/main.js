@@ -144,8 +144,8 @@ var PL_CFG = {
 };
 
 // טבלאות הבן — שורת סימון נדחפת כפי שהיא במראה, בחותמת משלה.
-// hr_report_vals — שורה שטוחה לכל שדה בגיליון, נדחפת כפי שהיא במראה כמו שורות הבן.
-var HR_MARK_TABLES = { hr_marks: 1, hr_sleep_marks: 1, hr_exam_marks: 1, hr_report_vals: 1 };
+// hr_report_vals · hr_file_events — שורה שטוחה לכל שדה בגיליון ולכל אירוע בתיק, נדחפת כפי שהיא במראה כמו שורות הבן.
+var HR_MARK_TABLES = { hr_marks: 1, hr_sleep_marks: 1, hr_exam_marks: 1, hr_report_vals: 1, hr_file_events: 1 };
 
 // ההתראות במכשיר (core/push.js) — המשתמש מזוהה מול שער ההתראות באסימון של שער השרת
 var NOTIFY_CFG = {

@@ -9,7 +9,7 @@ import { MIRROR, mirrorSave } from '../core/mirror.js';
 import { logAction } from '../core/log.js';
 import { isAdminOf, sessGet, usersRefresh } from '../core/auth.js';
 import { closeModal, esc, pullRender, toast } from '../core/ui.js';
-import { HR_PERMS_KEY, HR_ROWS_KINDS, HR_ROWS_READ_KEYS, HR_SET_FLAT,
+import { HR_PERMS_KEY, HR_ROWS_KINDS, HR_ROWS_READ_KEYS, HR_SCOPED, HR_SET_FLAT,
          KV_TABLE, MSG_PERMS_CHANGED_POST, MSG_PERMS_CHANGED_PRE, PEND_KV_PREFIX, PK_SET,
          PK_STUDENT } from './constants.js';
 import { AUTH, S, shell } from './state.js';
@@ -54,6 +54,7 @@ function hrApplyPerms(p) {
   } catch (e) { console.warn('[perms] lsSet זרקה:', e && e.message); }
   // בלעדיה משיכה שרצה לפני הכניסה הייתה מפעילה showPage('home') וטוסט מעל מסך הכניסה.
   if (!AUTH.user) return changed;
+  if (changed) hrScopeMirror();
   // מסך פתוח שעדיין מותר נשאר — רק כשההרשאה אליו נשללה יוצאים הביתה עם הודעה.
   if (changed) {
     var cur = hrCurrentPage();
@@ -596,9 +597,6 @@ function hrStudentPair(loc, rem, k, pend) {
   var out = {};
   Object.keys(base).forEach(function (kk) { out[kk] = base[kk]; });
   out.absences = mergeCore(loc.absences, rem.absences, { key: 'id', isPending: function () { return pend; } });
-  // אירועי התיק האישי — באותו מיזוג פריט-פריט; רשומה שאין בה אירועים בשני הצדדים נשארת בלי השדה
-  if (loc.file_events || rem.file_events)
-    out.file_events = mergeCore(loc.file_events || [], rem.file_events || [], { key: 'id', isPending: function () { return pend; } });
   return out;
 }
 
@@ -629,14 +627,27 @@ async function hrPushToCloud() {
   if (r.n) hrSyncLog('push', null, r.n);
 }
 
-// שדות הגיליון — שורות שטוחות, ממוזגות ב-mergeCore כמו כל טבלה במראה; שורה ממתינה אינה נדרסת.
-async function hrReportValsPull() {
-  var t = 'hr_report_vals';
-  if (!S.SB) return false;
+// הטבלאות שאינן לכל המשתמשים (HR_SCOPED) — מה שהמשתמש המחובר אינו רשאי לקרוא יורד מהעותק שבמכשיר,
+// בכניסה, בהחלפת משתמש, ביציאה ובשינוי ההרשאות; שורה שממתינה לדחיפה נשארת עד שתעלה — אחרת הכתיבה הייתה אובדת.
+function hrScopeMirror() {
+  Object.keys(HR_SCOPED).forEach(function (t) {
+    if (canAccess(HR_SCOPED[t].mod)) return;
+    var rows = MIRROR[t] || [];
+    var keep = rows.filter(function (r) { return r && pendHas(PEND_KV_PREFIX[t] + r.client_id); });
+    if (keep.length === rows.length) return;
+    MIRROR[t] = keep;
+    mirrorSave(t);
+  });
+}
+
+// שורות שטוחות (שדות הגיליון, אירועי התיק האישי) — ממוזגות ב-mergeCore כמו כל טבלה במראה; שורה ממתינה אינה נדרסת.
+// בלי הרשאת צפייה — אין משיכה: המסד מחזיר ריק, ומשיכה מלאה הייתה מסמנת את השורות שבמכשיר כממתינות.
+async function hrScopedPull(t) {
+  if (!S.SB || !canAccess(HR_SCOPED[t].mod)) return false;
   var rows = null;
   try {
     rows = await _rowsPaged(function () {
-      return S.SB.from(t).select('client_id,month,student_client_id,field,value,deleted,updated_at,deleted_at,deleted_by');
+      return S.SB.from(t).select(HR_SCOPED[t].cols);
     }, 'client_id', null);
   } catch (e) { rows = null; }
   if (!rows) return false;
@@ -672,7 +683,9 @@ async function hrPullFromCloud() {
     var exRecs = await hrSessionsPull('hr_exams');
     if (ctxStale(_ep)) return;
     if (exRecs) S._exData = exRecs;
-    await hrReportValsPull();
+    await hrScopedPull('hr_report_vals');
+    if (ctxStale(_ep)) return;
+    await hrScopedPull('hr_file_events');
     if (ctxStale(_ep)) return;
     // הגדרה שממתינה לסנכרון אינה נדרסת — הערך המקומי טרם עלה.
     var abR = await hrCfgGet('absence_reasons');
@@ -854,7 +867,7 @@ function hrFilterChips(items, cur, act) {
   }).join('');
 }
 
-export { hrFilterChips, HR_MIRROR_STREAMS, _hrCleanCfg, hrStudentCloudGet,
+export { hrFilterChips, hrScopeMirror, HR_MIRROR_STREAMS, _hrCleanCfg, hrStudentCloudGet,
          _hrMarkSynced, _hrStudentsRaw, _hrStudentsSaveRaw,
          atDefaultCfg, atvCls, canAccess, canEdit, getAbsenceReasons, getActiveAbsences, hrAwayAbsences,
          getStudents, hrApplyPerms, hrAtOfLocal, hrLocalOfAt, hrCfgGet, hrCfgLocalGet,

@@ -567,6 +567,21 @@ create table if not exists public.hr_report_vals (
   constraint hr_report_vals_pkey PRIMARY KEY (client_id)
 );
 
+-- התיק האישי — שורה לכל אירוע; הקריאה לפי הרשאת הצפייה בתיקים (hr_can_view('files')) והכתיבה לפי העריכה.
+create table if not exists public.hr_file_events (
+  client_id text not null,
+  student_client_id text not null,
+  event_date text,
+  body text,
+  scan text,
+  created_by_client_id text,
+  deleted boolean not null default false,
+  updated_at bigint not null,
+  deleted_at timestamp with time zone,
+  deleted_by text,
+  constraint hr_file_events_pkey PRIMARY KEY (client_id)
+);
+
 create table if not exists public.hr_sessions (
   client_id text not null,
   session text not null,
@@ -669,6 +684,8 @@ create unique index if not exists hr_marks_session_student ON public.hr_marks US
 create index if not exists hr_marks_student_date_idx ON public.hr_marks USING btree (student_client_id, session_date DESC);
 create unique index if not exists hr_meeting_slot_uq ON public.hr_meeting USING btree (meet_date, staff_id, slot) WHERE (NOT deleted);
 create unique index if not exists hr_meeting_staff_uq ON public.hr_meeting USING btree (meet_date, student_client_id, staff_id) WHERE (NOT deleted);
+create index if not exists hr_file_events_student_idx ON public.hr_file_events USING btree (student_client_id);
+create index if not exists hr_file_events_updated_idx ON public.hr_file_events USING btree (updated_at DESC);
 create index if not exists hr_report_vals_month_idx ON public.hr_report_vals USING btree (month);
 create index if not exists hr_report_vals_updated_idx ON public.hr_report_vals USING btree (updated_at DESC);
 create index if not exists hr_sessions_date_idx ON public.hr_sessions USING btree (session_date DESC);
@@ -741,6 +758,32 @@ $function$;
 revoke all on function public.hr_can_edit(text) from public, anon, authenticated, service_role;
 grant execute on function public.hr_can_edit(text) to authenticated, service_role;
 
+-- צפייה במודול — לקריאה בטבלאות שאינן לכל המשתמשים (התיקים האישיים · שדות הגיליון)
+CREATE OR REPLACE FUNCTION public.hr_can_view(p_mod text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  with me as (
+    select u.role from public.hr_users u
+    where u.active is true
+      and 'hr-' || lower(regexp_replace(u.client_id, '[^A-Za-z0-9-]', '', 'g')) || '@users.hanhala-ruchanit.ygtotlrl-lab.github.io'
+          = lower(coalesce(auth.jwt() ->> 'email', ''))
+  ),
+  saved as (
+    select value::jsonb v from public.hr_settings where key = 'perms' and coalesce(deleted, false) = false
+  ),
+  dflt as (select '{"students":{"admin":"edit","manager":"edit","junior":"view"},"attend":{"admin":"edit","manager":"edit","junior":"view"},"sleep":{"admin":"edit","manager":"edit","junior":"view"},"exams":{"admin":"edit","manager":"edit","junior":"view"},"reports":{"admin":"edit","manager":"view","junior":"none"},"files":{"admin":"edit","manager":"edit","junior":"none"},"forms":{"admin":"edit","manager":"view","junior":"view"},"settings":{"admin":"edit","manager":"none","junior":"none"}}'::jsonb v)
+  select coalesce((select role from me) = 'admin', false)
+      or coalesce(
+           (select (select v from saved) -> p_mod ->> (select role from me)),
+           (select (select v from dflt) -> p_mod ->> (select role from me))
+         ) in ('view', 'edit')
+$function$;
+revoke all on function public.hr_can_view(text) from public, anon, authenticated, service_role;
+grant execute on function public.hr_can_view(text) to authenticated, service_role;
+
 -- מפתח בהגדרות ⟵ המודול שהרשאת העריכה בו נדרשת; null — כל משתמש
 CREATE OR REPLACE FUNCTION public.hr_settings_mod(p_key text)
  RETURNS text
@@ -777,6 +820,9 @@ grant select, insert, update on table public.hr_marks to authenticated;
 grant all on table public.hr_marks to service_role;
 revoke all on table public.hr_meeting from anon, authenticated;
 grant all on table public.hr_meeting to service_role;
+revoke all on table public.hr_file_events from anon, authenticated;
+grant select, insert, update on table public.hr_file_events to authenticated;
+grant all on table public.hr_file_events to service_role;
 revoke all on table public.hr_report_vals from anon, authenticated;
 grant select, insert, update on table public.hr_report_vals to authenticated;
 grant all on table public.hr_report_vals to service_role;
@@ -829,10 +875,17 @@ create policy hr_marks_ins on public.hr_marks as permissive for insert to authen
 drop policy if exists hr_marks_upd on public.hr_marks;
 create policy hr_marks_upd on public.hr_marks as permissive for update to authenticated using (( SELECT hr_can_edit('attend'::text))) with check (( SELECT hr_can_edit('attend'::text)));
 alter table public.hr_meeting enable row level security;
+alter table public.hr_file_events enable row level security;
+drop policy if exists hr_file_events_read on public.hr_file_events;
+create policy hr_file_events_read on public.hr_file_events as permissive for select to authenticated using (( SELECT hr_can_view('files'::text)));
+drop policy if exists hr_file_events_ins on public.hr_file_events;
+create policy hr_file_events_ins on public.hr_file_events as permissive for insert to authenticated with check (( SELECT hr_can_edit('files'::text)));
+drop policy if exists hr_file_events_upd on public.hr_file_events;
+create policy hr_file_events_upd on public.hr_file_events as permissive for update to authenticated using (( SELECT hr_can_edit('files'::text))) with check (( SELECT hr_can_edit('files'::text)));
 alter table public.hr_report_vals enable row level security;
 drop policy if exists hr_report_vals_users on public.hr_report_vals;
 drop policy if exists hr_report_vals_read on public.hr_report_vals;
-create policy hr_report_vals_read on public.hr_report_vals as permissive for select to authenticated using ((select hr_is_user()));
+create policy hr_report_vals_read on public.hr_report_vals as permissive for select to authenticated using (( SELECT hr_can_view('reports'::text)));
 drop policy if exists hr_report_vals_ins on public.hr_report_vals;
 create policy hr_report_vals_ins on public.hr_report_vals as permissive for insert to authenticated with check (( SELECT hr_can_edit('reports'::text)));
 drop policy if exists hr_report_vals_upd on public.hr_report_vals;
@@ -900,6 +953,8 @@ drop trigger if exists hr_marks_history on public.hr_marks;
 create trigger hr_marks_history AFTER INSERT OR DELETE OR UPDATE ON public.hr_marks FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
 drop trigger if exists hr_meeting_history on public.hr_meeting;
 create trigger hr_meeting_history AFTER INSERT OR DELETE OR UPDATE ON public.hr_meeting FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
+drop trigger if exists hr_file_events_history on public.hr_file_events;
+create trigger hr_file_events_history AFTER INSERT OR DELETE OR UPDATE ON public.hr_file_events FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
 drop trigger if exists hr_report_vals_history on public.hr_report_vals;
 create trigger hr_report_vals_history AFTER INSERT OR DELETE OR UPDATE ON public.hr_report_vals FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
 drop trigger if exists hr_sessions_history on public.hr_sessions;

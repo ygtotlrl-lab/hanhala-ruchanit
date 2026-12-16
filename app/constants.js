@@ -223,14 +223,14 @@ var KV_TABLE = 'hr_settings';
 // tables היא פונקציה: PUSH_TABLES מוצהר אחרי הבלוק, וקריאה כאן הייתה מקבלת undefined.
 // empty מחזירה null ולא מערך ריק — מפתח שאינו על הדיסק נופל לברירת המחדל, ורשימה ריקה אינה.
 var HR_MIRROR_TABLES = ['hr_sessions', 'hr_marks', 'hr_sleep_sessions',
-                        'hr_sleep_marks', 'hr_exams', 'hr_exam_marks', 'hr_report_vals', 'hr_students_rows', KV_TABLE, 'hr_users'];
+                        'hr_sleep_marks', 'hr_exams', 'hr_exam_marks', 'hr_report_vals', 'hr_file_events', 'hr_students_rows', KV_TABLE, 'hr_users'];
 
 // המסמך הוא מודול ושם שמוגדר בו אינו גלובלי — השמות שנקראים מתגית וממפת הפעולות מוצבים על window במפורש.
 
 // ── PUSH_CFG ──
 // hr_users אינה נדחפת לעולם — המראה בלי סיסמאות, ודחיפתה הייתה כותבת סיסמה ריקה; מסלולה writeUser.
 // הסדר קובע: הסדרים לפני המצבה, וההגדרות — בלי אב ובלי בן — אחרונות.
-var PUSH_TABLES = ['hr_sessions', 'hr_marks', 'hr_sleep_sessions', 'hr_sleep_marks', 'hr_exams', 'hr_exam_marks', 'hr_report_vals', 'hr_students_rows', KV_TABLE];
+var PUSH_TABLES = ['hr_sessions', 'hr_marks', 'hr_sleep_sessions', 'hr_sleep_marks', 'hr_exams', 'hr_exam_marks', 'hr_report_vals', 'hr_file_events', 'hr_students_rows', KV_TABLE];
 
 // ── שכבת השורות ──
 // סימון נוכחות נכתב כשורה — ערך שלם נדרס כולו בכל כתיבה. session_date משוכפל ל-hr_marks — עמודת הסינון בשרת של טבלת הבן, בשם עמודת האב, כדי שהחלון והדוח פר-תלמיד לא יצטרפו לאב.
@@ -258,13 +258,20 @@ var HR_ROWS_READ_KEYS = { hr_sessions: 'attend', hr_students_rows: 'students', h
 // דחיפה מוצלחת מאשרת כל סימון שנרשם לפני שהצילום נלקח.
 var PK_AT_SESS = 'at-sess:', PK_SL_SESS = 'sl-sess:', PK_STUDENT = 'student:',
     PK_SET = 'setting:', PK_AT_MARK = 'at-mark:', PK_SL_MARK = 'sl-mark:',
-    PK_EX_SESS = 'ex-sess:', PK_EX_MARK = 'ex-mark:', PK_RP_VAL = 'rp-val:';
+    PK_EX_SESS = 'ex-sess:', PK_EX_MARK = 'ex-mark:', PK_RP_VAL = 'rp-val:', PK_FILE_EV = 'file-ev:';
 
 var PEND_KV_PREFIX = {
   'hr_sessions': PK_AT_SESS, 'hr_marks': PK_AT_MARK,
   'hr_sleep_sessions': PK_SL_SESS, 'hr_sleep_marks': PK_SL_MARK,
   'hr_exams': PK_EX_SESS, 'hr_exam_marks': PK_EX_MARK, 'hr_report_vals': PK_RP_VAL,
-  'hr_students_rows': PK_STUDENT
+  'hr_file_events': PK_FILE_EV, 'hr_students_rows': PK_STUDENT
+};
+
+// טבלאות שאינן לכל המשתמשים — הקריאה במסד לפי הרשאת הצפייה במודול (hr_can_view), ובמכשיר — רק למי שרשאי לקרוא:
+// בלי הרשאה אין משיכה (משיכה ריקה הייתה מחיה את השורות שבמכשיר כממתינות), והשורות יורדות מהעותק.
+var HR_SCOPED = {
+  hr_report_vals: { mod: 'reports', cols: 'client_id,month,student_client_id,field,value,deleted,updated_at,deleted_at,deleted_by' },
+  hr_file_events: { mod: 'files',   cols: 'client_id,student_client_id,event_date,body,scan,created_by_client_id,deleted,updated_at,deleted_at,deleted_by' }
 };
 
 // הגדרות שהעותק המקומי שלהן שטוח — מפתח משלו, ולא שורה במראת ההגדרות.
@@ -384,5 +391,5 @@ export { LBL_DEACT, LBL_REACT, MSG_DEACT_ASK_POST, MSG_DEACT_ASK_PRE, MSG_PL_NO_
          MSG_USER_SAVED_NO_FP, MSG_USER_SWITCHED_MID, MSG_WIPE_STUDENTS_BODY,
          MSG_YEAR_ROLL_A, MSG_YEAR_ROLL_C,
          MSG_YEAR_ROLL_DONE, MSG_YEAR_ROLL_TITLE, MSG_YEAR_UNSET, PEND_KV_PREFIX, PK_AT_SESS, PK_SET,
-         PK_AT_MARK, PK_EX_MARK, PK_EX_SESS, PK_RP_VAL, PK_SL_MARK, PK_SL_SESS, PK_STUDENT, PUSH_TABLES,
+         PK_AT_MARK, PK_EX_MARK, PK_EX_SESS, PK_RP_VAL, PK_FILE_EV, HR_SCOPED, PK_SL_MARK, PK_SL_SESS, PK_STUDENT, PUSH_TABLES,
          MSG_NO_PERM, MSG_FILE_NO_PERM, MSG_FILE_OPEN_FAIL, TTL_FILE, MSG_FILE_NEED, MSG_FILE_ADDED, MSG_FILE_DEL_BODY, TTL_CONTACTS, MSG_LINK_COPIED, TTL_MEETING, TTL_RESP_PRE, MSG_MEET_CANCEL_PRE, MSG_MEET_CANCEL_AT, MSG_MEET_CANCEL_HOUR, MSG_MEET_CANCEL_OK, MSG_MEET_CANCEL_FAIL, TTL_MEETING_SET, MSG_MEET_NEW, MSG_RP_EXAMS_PART, TTL_INTAKE, MSG_RESP_RELOGIN, MSG_SAVE_FAIL_NET, MSG_RESP_DEL_PRE, MSG_DEL_FAIL_NET, TTL_SET_POST, TTL_ENROLL, MSG_IMG_NEED_NET, MSG_IMG_FAIL, TTL_INACTIVE };

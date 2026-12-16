@@ -1,23 +1,36 @@
 // app/screens/file.js — התיק האישי: אירועים לכל תלמיד, עם תאריך, טקסט חופשי וסריקה
-// האירועים הם פריטים ברשומת התלמיד (file_events), וממוזגים פריט-פריט במפתח id — כמו ההיעדרויות.
+// האירועים — שורה לכל אירוע ב-hr_file_events, טבלה משלה: הקריאה במסד לפי הרשאת הצפייה בתיקים, והכתיבה — לפי העריכה.
 import { richHTML, richShow } from '../../core/rich.js';
 import { MSG_DELETE, dayToday } from '../../core/util.js';
-import { idEq, newClientId, schedulePush, tombKill } from '../../core/sync.js';
+import { idEq, newClientId, pendMark, schedulePush, tombKill } from '../../core/sync.js';
+import { MIRROR, mirrorSave } from '../../core/mirror.js';
 import { sessUserId, usersNameOf } from '../../core/auth.js';
 import { ask, esc, openModal, toast } from '../../core/ui.js';
-import { MSG_FILE_TOO_BIG, MSG_UPLOAD_NEEDS_NET, MSG_FILE_ADDED, MSG_FILE_DEL_BODY, MSG_FILE_NEED, TTL_FILE } from '../constants.js';
+import { MSG_FILE_TOO_BIG, MSG_UPLOAD_NEEDS_NET, MSG_FILE_ADDED, MSG_FILE_DEL_BODY, MSG_FILE_NEED, PK_FILE_EV, TTL_FILE } from '../constants.js';
 import { gateExt, gatePut } from '../gate.js';
 import { S } from '../state.js';
-import { canEdit, getStudents, saveStudents } from '../domain.js';
+import { getStudents } from '../domain.js';
 import { hrDayHebFmt } from '../domain.hebdate.js';
 import { icon } from '../icons.js';
 
 var FILE_MAX_BYTES = 15 * 1024 * 1024;
+var FE_T = 'hr_file_events';
+
+function _feRows() { return Array.isArray(MIRROR[FE_T]) ? MIRROR[FE_T] : []; }
 
 function _fileEvents(s) {
-  return (s && Array.isArray(s.file_events) ? s.file_events : [])
-    .filter(function (e) { return e && !e.deleted; })
-    .sort(function (a, b) { return String(b.date || '') < String(a.date || '') ? -1 : String(b.date || '') > String(a.date || '') ? 1 : 0; });
+  return _feRows()
+    .filter(function (e) { return e && !e.deleted && idEq(e.student_client_id, s.client_id); })
+    .sort(function (a, b) { return String(b.event_date || '') < String(a.event_date || '') ? -1 : String(b.event_date || '') > String(a.event_date || '') ? 1 : 0; });
+}
+
+function _feSave(row) {
+  var rows = _feRows().filter(function (r) { return !(r && idEq(r.client_id, row.client_id)); });
+  rows.push(row);
+  MIRROR[FE_T] = rows;
+  mirrorSave(FE_T);
+  pendMark(PK_FILE_EV + row.client_id);
+  schedulePush();
 }
 
 function openStudentFile(sid) {
@@ -47,12 +60,12 @@ function _fileBodyHTML(s) {
   var rows = list.length ? list.map(function (e) {
     return '<div class="file-ev">' +
       '<div class="file-ev-head">' +
-        '<span class="file-ev-date">' + esc(e.date ? hrDayHebFmt(e.date) : '—') + '</span>' +
+        '<span class="file-ev-date">' + esc(e.event_date ? hrDayHebFmt(e.event_date) : '—') + '</span>' +
         '<span class="file-ev-by">' + esc(usersNameOf(e.created_by_client_id) || '') + '</span>' +
         (e.scan ? '<button data-act="ex-open-file" data-path="' + esc(e.scan) + '" class="ex-scan-open">' + icon('pdf') + 'סריקה</button>' : '') +
-        (ed ? '<button data-act="file-event-del" data-id="' + esc(e.id) + '" class="treat-del-btn" aria-label="מחיקה" title="מחיקה">' + icon('del') + '</button>' : '') +
+        (ed ? '<button data-act="file-event-del" data-id="' + esc(e.client_id) + '" class="treat-del-btn" aria-label="מחיקה" title="מחיקה">' + icon('del') + '</button>' : '') +
       '</div>' +
-      '<div class="file-ev-text">' + richShow(e.text) + '</div>' +
+      '<div class="file-ev-text">' + richShow(e.body) + '</div>' +
     '</div>';
   }).join('') : '<div class="empty-note">אין אירועים בתיק</div>';
   return form + '<div class="file-list">' + rows + '</div>';
@@ -84,16 +97,9 @@ async function saveFileEvent() {
     scan = await gatePut('files/' + sid + '/' + eid + '.' + gateExt(file), file);
     if (!scan) return;
   }
-  var students = getStudents();
-  var s = students.find(function (x) { return idEq(x.client_id, sid); });
-  if (!s) return;
-  if (!Array.isArray(s.file_events)) s.file_events = [];
-  var now = Date.now();
-  s.file_events.push({ id: eid, date: date, text: text, scan: scan,
-                       created_by_client_id: sessUserId(), updated_at: now });
-  s.updated_at = now;
-  saveStudents(students);
-  schedulePush();
+  if (!getStudents().some(function (x) { return idEq(x.client_id, sid); })) return;
+  _feSave({ client_id: eid, student_client_id: String(sid), event_date: date, body: text, scan: scan,
+            created_by_client_id: sessUserId(), deleted: false, updated_at: Date.now(), deleted_at: null, deleted_by: null });
   _repaint();
   toast(MSG_FILE_ADDED, null, 'good');
 }
@@ -101,13 +107,9 @@ async function saveFileEvent() {
 function deleteFileEvent(id) {
   ask(MSG_DELETE, MSG_FILE_DEL_BODY, MSG_DELETE, icon('del'), null, true).then(function (yes) {
     if (!yes) return;
-    var students = getStudents();
-    var s = students.find(function (x) { return idEq(x.client_id, S._fileSid); });
-    if (!s || !Array.isArray(s.file_events)) return;
-    s.file_events.forEach(function (e) { if (e && idEq(e.id, id) && !e.deleted) tombKill(e); });
-    s.updated_at = Date.now();
-    saveStudents(students);
-    schedulePush();
+    var e = _feRows().find(function (r) { return r && idEq(r.client_id, id) && !r.deleted; });
+    if (!e) return;
+    _feSave(tombKill(Object.assign({}, e)));
     _repaint();
   });
 }

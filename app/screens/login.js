@@ -15,7 +15,7 @@ import { HR_LOGIN_NET_MS, HR_PERMS_KEY, MSG_BAD_LOGIN, MSG_NO_FP_ONLINE, MSG_OFF
          MSG_SWITCH_WRONG_PASS } from '../constants.js';
 import { AUTH, S, shell } from '../state.js';
 import { hrApplyPerms, hrCfgGet, hrSetPending,
-         uiShown } from '../domain.js';
+         hrScopeMirror, uiShown } from '../domain.js';
 import { icon } from '../icons.js';
 import { dbAuth, deviceKey, gateForget, gateLogin, gateRenew } from '../gate.js';
 import { pushPrompt, pushRefresh, pushSignOut } from '../../core/push.js';
@@ -209,6 +209,7 @@ async function afterLogin(permsP) {
   // התראות שהופעלו במכשיר — נרשמות מחדש על שם מי שנכנס, אחרי שהשער התחבר ברקע
   setTimeout(function () { pushRefresh().then(function () { pushPrompt(); }); }, 4000);
   try { await loadPerms(permsP); } catch(e) { console.warn('[login] loadPerms failed:', e); }
+  hrScopeMirror();
   dbg('[3/4] מנווט לדף הבית...');
   // הסתרת מסך הכניסה והמעבר לבית רצים תמיד; כל עדכון משני עטוף בנפרד —
   // data מוגדר רק בענף המקוון, וקריאה ממנו באופליין זורקת.
@@ -308,6 +309,7 @@ function doLogout() {
   gateForget();
   ctxSwitch();
   AUTH.user = null;
+  hrScopeMirror();
   lkStop();
   document.getElementById('auth-screen').classList.remove('hidden');
   shellBare(true);
@@ -459,6 +461,7 @@ async function confirmSwitch() {
   setTimeout(function () { pushRefresh().then(function () { pushPrompt(); }); }, 4000);
   permsP=permsFetch();
   await loadPerms(permsP);
+  hrScopeMirror();
   var hdru=document.getElementById('hdr-username');
   if(hdru) hdru.textContent=u.full_name;
   hrSetInitials(u.full_name);
