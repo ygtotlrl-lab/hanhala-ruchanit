@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "1083124359240",
-    "project_id": "ygtotlrl-apps",
-    "storage_bucket": "ygtotlrl-apps.firebasestorage.app"
+    "project_number": "1044756993613",
+    "project_id": "ygtotlrl-hanhala-ruchanit",
+    "storage_bucket": "ygtotlrl-hanhala-ruchanit.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:1083124359240:android:02779689862322551fb87d",
+        "mobilesdk_app_id": "1:1044756993613:android:bc1f0b8d0351bf88556e04",
         "android_client_info": {
           "package_name": "com.hanhala.ruchanit"
         }
@@ -15,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyC9RqoTsLJ3CW7a54OdQbzbiqMc5ZdzvOk"
+          "current_key": "AIzaSyDwJgmo_JyqflUvVuJlVTqM9LxLvhumx_g"
         }
       ],
       "services": {
