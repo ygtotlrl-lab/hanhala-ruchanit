@@ -4,7 +4,7 @@ import { MSG_LOCKED, MSG_MY_PASS_TITLE, MSG_OFF_USER_WRITE,
          MSG_PULL_STALE, MSG_SERVER_ERR, errMsg, uniqHas, netTimeout } from '../../core/util.js';
 import { AUTH_ROLE_ADMIN, AUTH_USER_COLS, authPassFields, isAdmin, isAdminOf, usersRefresh,
          usersGet, usersSaveAll, usersSaveOne, writeUser } from '../../core/auth.js';
-import { appVersionHTML, closeModal, dragDef, dragOrder, esc, openModal, toast, uiNoDialog } from '../../core/ui.js';
+import { appVersionHTML, ask, closeModal, dragDef, dragOrder, esc, openModal, toast, uiNoDialog } from '../../core/ui.js';
 import { bellHTML, pushDevices } from '../../core/push.js';
 import { lsGet, lsSet } from '../../core/storage.js';
 import { dbCheck } from '../gate.js';
@@ -554,6 +554,7 @@ function _wlModalHTML(uid) {
         ? '<button class="btn sm wl-ok" data-act="dev-set"' + a + ' data-st="approved">' + icon('check') + 'אישור</button>' +
           '<button class="btn sm wl-no" data-act="dev-set"' + a + ' data-st="blocked">' + icon('close') + 'חסימה</button>'
         : '<span class="wl-tag">מאושר</span><button class="wl-x" data-act="dev-set"' + a + ' data-st="pending" aria-label="ביטול האישור" title="ביטול האישור">' + icon('close') + '</button>') +
+      _wlDelHTML(a) +
       '</div>';
   }).join('') + '</div>';
 }
@@ -573,12 +574,27 @@ async function setDeviceName(el) {
   _cacheWrite();
   toast('השם נשמר', null, 'good');
 }
+// הסרה — המכשיר יורד מהרשימות; ניסיון חוזר ממנו — ממתין לאישור, כמו מכשיר חדש
+function _wlDelHTML(a) { return '<button class="wl-x" data-act="dev-del"' + a + ' aria-label="הסרה" title="הסרה">' + icon('del') + '</button>'; }
+async function removeDevice(device, uid) {
+  if (!(await ask('הסרת המכשיר', 'המכשיר יירד מהרשימה, וניסיון כניסה ממנו יחזור כממתין לאישור.', 'הסרה', 'del', null, true))) return;
+  if (!navigator.onLine) { toast(MSG_OFF_USER_WRITE, null, 'off'); return; }
+  var res;
+  try { res = await netTimeout(S.SB.from('hr_devices').delete().eq('device', device).eq('user_key', uid)); }
+  catch (e) { res = { error: e }; }
+  if (res && res.error) { toast(MSG_ACTION_FAILED + errMsg(res.error), null, 'bad'); return; }
+  _wl = (_wl || []).filter(function (d) { return !(d.device === device && d.user_key === uid); });
+  _cacheWrite();
+  _wlModalRefresh();
+  renderUsersList();
+}
 function _wlBlockedHTML() {
   if (!_wl) return '';
   var rows = _wl.filter(function (d) { return d.status === 'blocked'; });
   if (!rows.length) return '';
   return '<details class="wl-blk"><summary>מכשירים חסומים · ' + rows.length + '</summary>' + rows.map(function (d) {
-    return '<div class="wl-row"><div class="wl-name">' + esc(d.note || d.devname || d.device) + '<small>' + esc(d.device + ' · ' + (d.devname || '')) + '</small></div></div>';
+    return '<div class="wl-row"><div class="wl-name">' + esc(d.note || d.devname || d.device) + '<small>' + esc(d.device + ' · ' + (d.devname || '')) + '</small></div>' +
+      _wlDelHTML(' data-dev="' + esc(d.device) + '" data-uid="' + esc(d.user_key) + '"') + '</div>';
   }).join('') + '</details>';
 }
 // אישור · חסימה · ביטול אישור — עדכון השורה במסד (המנהל בלבד, RLS), והרשימה נמשכת מחדש
@@ -634,6 +650,6 @@ async function usersDragApply(list, kind) {
 dragDef('user', usersDragApply);
 
 export { addAbsenceReason, changeMyPassword, myPasswordModal, openAddUser, openEditUser,
-         renderSettings, renderUsersList, saveAbsenceReasons, savePerms, saveUser, openDevices, setDeviceName, setDeviceStatus, USERS_CACHE,
+         renderSettings, renderUsersList, saveAbsenceReasons, savePerms, saveUser, openDevices, removeDevice, setDeviceName, setDeviceStatus, USERS_CACHE,
          screenSettingsHTML, showSettingsHome, showSettingsModule,
          toggleUserActive };

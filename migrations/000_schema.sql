@@ -988,12 +988,15 @@ create table if not exists public.hr_devices (
 revoke all on table public.hr_devices from anon, authenticated;
 grant select (device, user_key, status, devname, ua, ip, org, city, first_at, last_at, approved_at, approved_by, note) on table public.hr_devices to authenticated;
 grant update (status, approved_at, approved_by, note) on table public.hr_devices to authenticated;
+grant delete on table public.hr_devices to authenticated;
 grant all on table public.hr_devices to service_role;
 alter table public.hr_devices enable row level security;
 drop policy if exists hr_devices_admin_read on public.hr_devices;
 create policy hr_devices_admin_read on public.hr_devices as permissive for select to authenticated using ((select hr_is_admin()));
 drop policy if exists hr_devices_admin_upd on public.hr_devices;
 create policy hr_devices_admin_upd on public.hr_devices as permissive for update to authenticated using ((select hr_is_admin())) with check ((select hr_is_admin()));
+drop policy if exists hr_devices_admin_del on public.hr_devices;
+create policy hr_devices_admin_del on public.hr_devices as permissive for delete to authenticated using ((select hr_is_admin()));
 drop trigger if exists hr_devices_history on public.hr_devices;
 create trigger hr_devices_history AFTER INSERT OR DELETE OR UPDATE ON public.hr_devices FOR EACH ROW EXECUTE FUNCTION sh_history_log('device');
 -- אישור מחדש מאפס את המפתח: מכשיר שאיבד את המפתח שלו (ניקוי הדפדפן) — המנהל מבטל ומאשר, והמכשיר מקבל מפתח חדש בכניסה הבאה

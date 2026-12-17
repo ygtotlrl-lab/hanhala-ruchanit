@@ -24,7 +24,7 @@ import { loadDash, refreshDashStats, screenHomeHTML } from './screens/home.js';
 import { closeUserMenu, confirmSwitch, doLogin, doLogout, onAfterLogin, hrHandoffResume, hrHandoffSave, loadPerms, screenLoginHTML,
          switchUserEl, toggleUserMenu } from './screens/login.js';
 import { addAbsenceReason, changeMyPassword, myPasswordModal, openAddUser, openEditUser,
-         renderSettings, renderUsersList, saveAbsenceReasons, savePerms, saveUser, openDevices, setDeviceName, setDeviceStatus, USERS_CACHE,
+         renderSettings, renderUsersList, saveAbsenceReasons, savePerms, saveUser, openDevices, removeDevice, setDeviceName, setDeviceStatus, USERS_CACHE,
          screenSettingsHTML, showSettingsHome, showSettingsModule,
          toggleUserActive } from './screens/settings.js';
 import { loadSleep, screenSleepHTML } from './screens/sleep.js';
@@ -574,6 +574,7 @@ var DOM_ACTIONS = {
   'users-render':         function () { return renderUsersList(); },
   'dev-open':             function (el) { return openDevices(el.getAttribute('data-uid')); },
   'dev-set':              function (el) { return setDeviceStatus(el.getAttribute('data-dev'), el.getAttribute('data-uid'), el.getAttribute('data-st')); },
+  'dev-del':              function (el) { return removeDevice(el.getAttribute('data-dev'), el.getAttribute('data-uid')); },
   'hc-toggle':            function () { _hcToggle(); },
   // «ללא תאריך סיום» והוספת תאריך — אחד מהשניים; בחירה באחד מבטלת את השני
   'hc-noend':             function (el) {
