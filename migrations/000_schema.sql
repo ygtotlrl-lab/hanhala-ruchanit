@@ -406,19 +406,20 @@ alter table public.sh_sync_log enable row level security;
 drop policy if exists sh_sync_log_insert on public.sh_sync_log;
 create policy sh_sync_log_insert on public.sh_sync_log as permissive for insert to authenticated with check (( SELECT sh_is_user() AS sh_is_user));
 
--- הרשמה עצמית — חסומה: נכנס רק חשבון Google, ומשתמש פנימי של כניסה בסיסמה — כשהוא בשורה ב-hr_users והכתובת נגזרת ממנו;
+-- הרשמה עצמית — חסומה: נכנס רק חשבון Google, ומשתמש פנימי של כניסה בסיסמה — כשפונקציית הכניסה אישרה את הכתובת שלו
+-- ב-sh_signup_allow (טבלה שרק מפתח השירות כותב בה, לשתי דקות): GoTrue כותב את app_metadata רק אחרי ההוספה, ולכן הוא אינו ראיה;
 -- כל השאר נדחה (42501). המתג «Allow new users to sign up» נשאר דלוק — כבוי, משתמש חדש אינו נכנס בפעם הראשונה.
--- הבלוק זהה בשלושת הפרויקטים: טבלת המשתמשים הפנימיים נבדקת רק כשהיא קיימת.
+-- הבלוק זהה בשלושת הפרויקטים.
+create table if not exists public.sh_signup_allow (email text primary key, until timestamptz not null);
+revoke all on table public.sh_signup_allow from anon, authenticated;
+grant all on table public.sh_signup_allow to service_role;
+alter table public.sh_signup_allow enable row level security;
 create or replace function public.sh_auth_signup_guard() returns trigger
 language plpgsql security definer set search_path = public, auth as $$
-declare p text := coalesce(new.raw_app_meta_data->>'provider', ''); uid text := new.raw_app_meta_data->>'hr_uid'; ok boolean := false;
+declare p text := coalesce(new.raw_app_meta_data->>'provider', '');
 begin
   if p = 'google' then return new; end if;
-  if p = 'email' and uid is not null and to_regclass('public.hr_users') is not null then
-    execute 'select exists (select 1 from public.hr_users u where u.client_id = $1 and lower($2) = ''hr-'' || lower(regexp_replace(u.client_id, ''[^A-Za-z0-9-]'', '''', ''g'')) || ''@users.hanhala-ruchanit.ygtotlrl-lab.github.io'')'
-      into ok using uid, new.email;
-    if ok then return new; end if;
-  end if;
+  if p = 'email' and exists (select 1 from public.sh_signup_allow a where a.email = lower(new.email) and a.until > now()) then return new; end if;
   raise exception 'signup disabled' using errcode = '42501';
 end $$;
 revoke all on function public.sh_auth_signup_guard() from public, anon, authenticated;
@@ -999,10 +1000,11 @@ drop policy if exists hr_devices_admin_del on public.hr_devices;
 create policy hr_devices_admin_del on public.hr_devices as permissive for delete to authenticated using ((select hr_is_admin()));
 drop trigger if exists hr_devices_history on public.hr_devices;
 create trigger hr_devices_history AFTER INSERT OR DELETE OR UPDATE ON public.hr_devices FOR EACH ROW EXECUTE FUNCTION sh_history_log('device');
--- אישור מחדש מאפס את המפתח: מכשיר שאיבד את המפתח שלו (ניקוי הדפדפן) — המנהל מבטל ומאשר, והמכשיר מקבל מפתח חדש בכניסה הבאה
+-- אישור מחדש של משתמש שכבר היה לו מפתח במכשיר מאפס את המפתח: מכשיר שאיבד אותו (ניקוי הדפדפן) — המנהל מבטל ומאשר, והמכשיר מקבל מפתח חדש בכניסה הבאה;
+-- ואישור של משתמש נוסף באותו מכשיר — אינו נוגע במפתח שכבר בו
 create or replace function public.hr_devices_rekey() returns trigger language plpgsql security definer set search_path = public as $$
 begin
-  if new.status = 'approved' and old.status is distinct from 'approved' then
+  if new.status = 'approved' and old.status is distinct from 'approved' and old.key_hash is not null then
     update public.hr_devices set key_hash = null where device = new.device;
   end if;
   return new;

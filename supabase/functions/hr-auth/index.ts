@@ -69,7 +69,7 @@ async function alertOwner(title: string, body: string, key: string) {
   const { error } = await admin.rpc("sh_alert", { p_app: "hanhala-ruchanit", p_title: title, p_body: body, p_key: key, p_quiet: "6 hours" });
   if (error) console.error("[hr-auth] alert", error);
 }
-type Gate = { ok: true; dkey?: string } | { ok: false; why: string };
+type Gate = { ok: true; dkey?: string; keyHash?: string } | { ok: false; why: string };
 // מה שאינו נדרש לתשובה — הספק והעיר, עדכון השורה וההתראה — רץ אחרי שהתשובה יצאה (waitUntil), ואינו מאט את הכניסה
 function later(p: Promise<unknown>) {
   const q = p.catch((e) => console.error("[hr-auth] later", e));
@@ -119,11 +119,10 @@ async function deviceGate(req: Request, u: { client_id: string; full_name?: stri
   }
   // כניסה ראשונה של מכשיר מאושר — המפתח נוצר כאן, והגיבוב נכתב לפני התשובה; לקוח ישן, שאינו שולח את השדה, ממשיך בלי מפתח עד שיתעדכן
   if (dkey === null) { side({}, null, null); return { ok: true }; }
+  // הגיבוב נכתב רק אחרי שהסשן נוצר (ראו למטה) — כניסה שנכשלה אחרי השער אינה משאירה במסד מפתח שהמכשיר לא קיבל
   const fresh = hex(crypto.getRandomValues(new Uint8Array(32)));
-  const w = await admin.from("hr_devices").update({ devname: name, key_hash: await sha(fresh) }).eq("device", device).eq("user_key", u.client_id);
-  if (w.error) throw w.error;
   side({}, null, ["מכשיר מאושר קיבל מפתח", who + " · מכשיר " + device + " · " + name, ""]);
-  return { ok: true, dkey: fresh };
+  return { ok: true, dkey: fresh, keyHash: await sha(fresh) };
 }
 
 // הסשן — קישור כניסה חד־פעמי שהשרת מממש מיד. שתי כניסות בו־זמנית של אותו משתמש מתנגשות (הקישור השני מבטל את הראשון),
@@ -179,9 +178,18 @@ Deno.serve(async (req: Request) => {
     let s;
     try { s = await mintSession(email); }
     catch (e) {
-      const made = await admin.auth.admin.createUser({ email, email_confirm: true, app_metadata: { hr_uid: u.client_id } });
-      if (made.error && !/already|registered|exists/i.test(made.error.message)) throw made.error;
+      // משתמש פנימי חדש — האישור להרשמה בטבלה שרק מפתח השירות כותב בה (sh_signup_allow), לשתי דקות; שומר ההרשמה בודק אותה
+      const allow = await admin.from("sh_signup_allow").upsert({ email, until: new Date(Date.now() + 120000).toISOString() });
+      if (allow.error) throw allow.error;
+      try {
+        const made = await admin.auth.admin.createUser({ email, email_confirm: true, app_metadata: { hr_uid: u.client_id } });
+        if (made.error && !/already|registered|exists/i.test(made.error.message)) throw made.error;
+      } finally { await admin.from("sh_signup_allow").delete().eq("email", email); }
       s = await mintSession(email);
+    }
+    if (gate.keyHash) {
+      const w = await admin.from("hr_devices").update({ key_hash: gate.keyHash }).eq("device", device).eq("user_key", u.client_id);
+      if (w.error) throw w.error;
     }
     return out(req, { ok: true, user: u, dkey: gate.dkey || undefined, session: { access_token: s.access_token, refresh_token: s.refresh_token, expires_at: s.expires_at } });
   } catch (e) {
