@@ -398,8 +398,9 @@ function hrMarkDirty(st) {
   if(pend && idEq(S[st.v+'CurrentSessionId'],pend.client_id)){
     if(!S[st.v+'Data']) S[st.v+'Data']=[];
     var data=S[st.v+'Data'];
-    // הבדיקה חוזרת כאן — זו נקודת היצירה, והבדיקה המחזורית יכלה להביא סדר מתחרה מאז הפתיחה
-    var dup=hrFindLiveSession(data,pend.session,pend.session_date,pend.client_id,pend.cls);
+    // הבדיקה חוזרת כאן — זו נקודת היצירה, והבדיקה המחזורית יכלה להביא סדר מתחרה מאז הפתיחה;
+    // ובאותו מפתח כמו בפתיחה — מבחן נוסף אינו מתמזג במבחן של החודש
+    var dup=hrFindLiveSession(data,pend.session,pend.session_date,pend.client_id,pend.cls,pend.extra);
     if(dup){
       hrAdoptSession(st, dup);
       toast(st.msg.elsewhere, null, 'warn');
