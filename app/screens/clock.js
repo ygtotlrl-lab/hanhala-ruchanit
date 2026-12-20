@@ -4,7 +4,7 @@
 // כמו הכניסה בלי רשת (רק למי שכבר נכנס במכשיר), ומסומן «אומת בטלפון» (local_auth).
 // החתמה שנחסמה (מחוץ לטווח, בלי מיקום או במיקום לא מדויק) — שאלה אם לשלוח בכל זאת לאישור המנהל: כן — החתמה מרחוק (remote), שנספרת ומסומנת «מרחוק»; לא — נשארת ניסיון שנחסם.
 // הקריאה — מ-hr_clock (RLS: שלי ושדיווחתי, והמנהל — הכל), ועותק במכשיר — כך שההחתמות והדוח מוצגים גם בלי רשת.
-// האקסל החודשי והרדיוס — למנהל, בכרטיס «שעון נוכחות» שבהגדרות המערכת (clockAdminRender).
+// התצוגה במסך, האקסל החודשי והרדיוס — למנהל, בכרטיס «שעון נוכחות» שבהגדרות המערכת (clockAdminRender).
 import { fnUrl, getDeviceId, netTimeout } from '../../core/util.js';
 import { authVerify, isAdminOf, usersGet } from '../../core/auth.js';
 import { ask, esc, openModal, toast } from '../../core/ui.js';
@@ -613,7 +613,8 @@ function _repDraw() {
       '<div class="ck-mon"><button data-act="clock-rep-nav" data-d="-1" class="sup-nav" aria-label="החודש הקודם">' + icon('prev') + '</button>' +
         '<span class="ck-ml">' + esc(w.label) + '</span>' +
         '<button data-act="clock-rep-nav" data-d="1" class="sup-nav' + (ck.off >= 0 ? ' sup-nav-off" disabled' : '"') + ' aria-label="החודש הבא">' + icon('next') + '</button></div>' +
-      '<button class="export-xls-btn" data-act="clock-rep-xlsx"' + (ck.rep.length ? '' : ' disabled') + '>' + icon('table') + 'Excel</button>' +
+      '<span class="ck-out"><button class="export-xls-btn ck-view" data-act="clock-rep-view"' + (ck.rep.length ? '' : ' disabled') + '>' + icon('details') + 'תצוגה</button>' +
+      '<button class="export-xls-btn" data-act="clock-rep-xlsx"' + (ck.rep.length ? '' : ' disabled') + '>' + icon('table') + 'Excel</button></span>' +
       '<label class="ck-rad">רדיוס <input id="ck-radius" type="number" min="50" max="1000" step="10" value="' + esc(radius || '') + '"> מ׳</label></div>';
   if (!radius) hrCfgGet(CK_CFG).then(function (c) {
     var r = c && c.radius ? c.radius : 150, i = document.getElementById('ck-radius');
@@ -638,6 +639,30 @@ function _repLines() {
   var days = _days(ck.rep || []), ids = _staff();
   days.forEach(function (d) { if (ids.indexOf(d.user) < 0) ids.push(d.user); });
   return _filled(days, ck.off, ids).sort(function (a, b) { return _name(a.user).localeCompare(_name(b.user), 'he') || (a.day < b.day ? -1 : 1); });
+}
+
+// תצוגה במסך — אותו חודש ואותם נתונים כמו באקסל: בראש טבלת הסיכום (לפי רב — ימים, שעות וחסרים),
+// ומתחתיה כרטיס לכל רב שהחתים, ובו רק הימים שיש בהם החתמה, ניסיון, הערה או קובץ, כמו ב«ההחתמות שלי»
+function clockRepView() {
+  var w = _monthWin(ck.off), by = {}, order = [];
+  _repLines().forEach(function (d) { if (!by[d.user]) { by[d.user] = []; order.push(d.user); } by[d.user].push(d); });
+  var sum = order.map(function (u) {
+    var ds = by[u], x = { u: u, ms: 0, n: 0, miss: 0, act: [] };
+    ds.forEach(function (d) { x.ms += d.ms; if (!d.none) { x.n++; x.act.push(d); } if (d.missing) x.miss++; });
+    return x;
+  });
+  var html = '<div class="ck-sum"><table><thead><tr><th>שם</th><th>ימים</th><th>שעות</th><th>חסרים</th></tr></thead><tbody>' +
+    sum.map(function (x) {
+      return '<tr' + (x.n ? '' : ' class="ck-zero"') + '><td>' + esc(_name(x.u) || '') + '</td><td>' + x.n + '</td><td>' + (x.ms ? _dur(x.ms) : '—') + '</td>' +
+        '<td' + (x.miss ? ' class="ck-mmiss"' : '') + '>' + x.miss + '</td></tr>';
+    }).join('') + '</tbody></table></div>' +
+    sum.filter(function (x) { return x.act.length; }).map(function (x) {
+      return '<div class="ck-month ck-rep"><div class="ck-mhead"><span class="ck-mt">' + esc(_name(x.u) || '') + '</span>' +
+        '<span class="ck-ms">' + (x.n === 1 ? 'יום אחד' : x.n + ' ימים') + (x.ms ? ' · ' + _durTxt(x.ms) : '') + '</span></div>' +
+        _daysHTML(x.act.slice().reverse(), false) + '</div>';
+    }).join('');
+  openModal('שעון נוכחות — ' + w.label, '<div class="ck ck-reps">' + html + '</div>',
+    '<button data-act="modal-close" class="md-btn-ghost-lg">סגירה</button>', 'clock');
 }
 
 async function clockRepXlsx() {
@@ -675,6 +700,7 @@ var CLOCK_ACTIONS = {
   'clock-other-send': function (el) { return clockOtherSend(el); },
   'clock-back': function () { return clockBack(); },
   'clock-rep-nav': function (el) { return clockRepNav(el); },
+  'clock-rep-view': function () { clockRepView(); },
   'clock-rep-xlsx': function () { return clockRepXlsx(); },
   'clock-cfg-save': function () { return clockCfgSave(); }
 };

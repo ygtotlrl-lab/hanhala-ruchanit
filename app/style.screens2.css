@@ -529,6 +529,16 @@
 .ck-ml{font-weight:700;color:var(--brand-ink);font-size:var(--fs-3);white-space:nowrap}
 .ck-rad{display:flex;align-items:center;gap:var(--sp-3);color:var(--text-2);font-size:var(--fs-2);white-space:nowrap}
 .ck-rad input{width:72px;padding:6px 8px;border:1px solid var(--border);border-radius:var(--r-2);font-family:Heebo;font-size:var(--fs-3);text-align:center}
-.ck-bar .export-xls-btn{padding:var(--sp-3) var(--sp-5)}
+.ck-bar .export-xls-btn{padding:var(--sp-3) var(--sp-5);display:inline-flex;align-items:center;gap:var(--sp-2)}
+.ck-out{display:flex;gap:var(--sp-3)}
+.ck-bar .ck-view{border-color:var(--brand-line,var(--border));background:var(--brand-soft);color:var(--brand-ink)}
+.ck-reps{display:flex;flex-direction:column;gap:var(--sp-5)}
+.ck-mmiss{color:var(--bad);font-weight:600}
+.ck-sum{border:1px solid var(--border);border-radius:var(--r-6,16px);overflow:hidden;background:var(--card)}
+.ck-sum table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.ck-sum th{background:var(--brand-soft);color:var(--brand-ink);font-weight:600;font-size:var(--fs-2,.85rem);padding:var(--sp-3) var(--sp-4);text-align:start}
+.ck-sum td{padding:var(--sp-3) var(--sp-4);border-top:1px solid var(--border)}
+.ck-sum th+th,.ck-sum td+td{text-align:center;width:16%}
+.ck-sum .ck-zero td{color:var(--text-2)}
 .ck-bar .export-xls-btn:disabled{opacity:var(--op-1);cursor:default}
 @media (max-width:640px){.ck-bar{justify-content:center}.ck-mon{flex:1 0 100%;justify-content:center}}
