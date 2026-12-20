@@ -1110,7 +1110,7 @@ end $function$;
 revoke all on function public.sh_alert(text, text, text, text, interval) from public, anon, authenticated;
 grant execute on function public.sh_alert(text, text, text, text, interval) to service_role;
 
--- נעילת כניסה · כניסה ממכשיר חדש · כניסה בשעת לילה (23:30–05:30)
+-- נעילת כניסה · כניסה ממכשיר חדש
 CREATE OR REPLACE FUNCTION public.hr_login_alert()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -1118,7 +1118,6 @@ CREATE OR REPLACE FUNCTION public.hr_login_alert()
  SET search_path TO 'public'
 AS $function$
 declare who text := coalesce(new.user_name, new.details->>'typed_username', '');
-        hr  int := extract(hour from (new.created_at at time zone 'Asia/Jerusalem'))::int * 60 + extract(minute from (new.created_at at time zone 'Asia/Jerusalem'))::int;
 begin
   if coalesce(new.device_id, '') = 'claude-test' then return new; end if;
   if new.action = 'login_fail' and new.key like '%locked%' then
@@ -1126,9 +1125,6 @@ begin
   elsif new.action = 'login_ok' and new.user_name is not null then
     if new.device_id is not null and not exists (select 1 from public.sh_sync_log l where l.device_id = new.device_id and l.id <> new.id) then
       perform public.sh_alert('hanhala-ruchanit', 'כניסה ממכשיר חדש', who || ' · מכשיר ' || new.device_id || ' · ' || to_char(new.created_at at time zone 'Asia/Jerusalem', 'DD.MM HH24:MI'), 'newdev:' || new.device_id, interval '1 day');
-    end if;
-    if hr >= 23*60+30 or hr < 5*60+30 then
-      perform public.sh_alert('hanhala-ruchanit', 'כניסה בשעת לילה', who || ' · מכשיר ' || coalesce(new.device_id, '?') || ' · ' || to_char(new.created_at at time zone 'Asia/Jerusalem', 'DD.MM HH24:MI'), 'night:' || who);
     end if;
   end if;
   return new;
