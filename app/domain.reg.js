@@ -3,7 +3,7 @@ import { richShow } from '../core/rich.js';
 import { dayIso, dayNoon, readNum, sortCompare } from '../core/util.js';
 import { idEq, newClientId, pendMark, plFreshWithin, pullStale, schedulePush, tombKill } from '../core/sync.js';
 import { sessUserId } from '../core/auth.js';
-import { closeModal, esc, openModal, toast } from '../core/ui.js';
+import { ask, closeModal, esc, openModal, toast } from '../core/ui.js';
 import { HEB_DOW, hebToGreg } from '../core/hebrew.js';
 import { ABS_TYPE_ICON, ABS_TYPE_LBL, HR_EXAM_CLS, HR_ALERT_ABS, HR_FRESH_MS, HR_ALERT_LATE, HR_CLS_NAME, HR_CLS_SHORT, MSG_ABSENCE_ALERT, MSG_BUSY_CHECK, MSG_EXAM_PICK_DATE, MSG_LATE_OVER_30, MSG_NEED_MINUTES, MSG_STATUS_REVERTED } from './constants.js';
 import { AUTH, S, shell } from './state.js';
@@ -637,6 +637,31 @@ function hrSetNote(st, sid, val) {
   hrMarkDirty(st);
 }
 
+// מבחן נוסף שנכנס לגיליון במקום המבחן של השיעור — השניים מתחלפים, כך שבכל רגע יש מבחן אחד של השיעור בחודש
+async function hrExamToSheet(st) {
+  var rec=_hrOpenRec(st);
+  if(!rec||!rec.extra||!rec.cls) return;
+  var main=hrFindLiveSession(S[st.v+'Data']||[], rec.session, rec.session_date, rec.client_id, rec.cls, false);
+  var txt=main
+    ? 'המבחן הזה ייכנס לגיליון החודשי, והמבחן של השיעור מ'+hrSessHebFmt(main)+' יהפוך למבחן נוסף.'
+    : 'המבחן הזה ייכנס לגיליון החודשי כמבחן של השיעור.';
+  if(!(await ask('הכנסה לגיליון', txt, 'הכנסה לגיליון', icon('reports')))) return;
+  // מבחן שעוד לא סומן בו דבר — נוצר עכשיו, כמו בסימון הראשון
+  if(S[st.v+'PendingRec']) hrMarkDirty(st);
+  rec=_hrCurRec(st);
+  if(!rec) return;
+  var now=Date.now();
+  rec.extra=false; rec.updated_at=now;
+  if(main){ main.extra=true; main.updated_at=now; pendMark(st.pkSess+main.client_id); }
+  if(hrSaveLocalNow(st)===null) return;
+  var t=document.querySelector('#'+st.p+'-reg-header .rec-title');
+  if(t) t.textContent=hrRecLabel(rec);
+  hrRenderExam(st, true);
+  toast('המבחן נכנס לגיליון', null, 'good');
+  clearTimeout(S[st.v+'SaveTimer']);
+  return hrAutoSaveNow(st);
+}
+
 async function hrCloseSession(st) {
   clearTimeout(S[st.v+'SaveTimer']);
   // שמירה וסגירה רק מסמנות open=false — הרשומה כבר נשמרה לאורך הרישום
@@ -709,6 +734,6 @@ function hrCheckAlert(st) {
     '<div class="pl-scroll">'+listHTML+'</div>', '', 'warn');
 }
 
-export { _hrOpenRec, hrMarkDirty, hrCancelStudentStatusFromReg, hrClearMark, hrCloseSession, hrConfirmLate, hrEditSession,
+export { _hrOpenRec, hrExamToSheet, hrMarkDirty, hrCancelStudentStatusFromReg, hrClearMark, hrCloseSession, hrConfirmLate, hrEditSession,
          hrFillSessionBtns, hrOpenSession, hrRegHTML, hrRegLateOk, hrRegLoad, hrRenderStudents, hrSetLateMin,
          hrSetMark, hrSetNote, hrShowTab };

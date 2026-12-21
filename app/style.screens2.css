@@ -171,8 +171,7 @@
 .ex-file-lbl{flex:1;font-size:var(--fs-2);font-weight:600;color:var(--text-2);min-width:90px}
 .ex-file-open,.ex-file-up,.ex-scan-up,.ex-scan-open{display:inline-flex;align-items:center;gap:var(--sp-2);font-family:Heebo;font-size:var(--fs-2);font-weight:600;border:1.5px solid var(--border);background:var(--card-2);color:var(--brand-ink);border-radius:var(--r-3);padding:var(--sp-2) var(--sp-4);cursor:pointer;white-space:nowrap}
 .ex-file-open .ico,.ex-file-up .ico,.ex-scan-up .ico,.ex-scan-open .ico{width:15px;height:15px}
-.ex-report-tog{display:flex;align-items:center;gap:var(--sp-3);font-size:var(--fs-3);font-weight:600;color:var(--text)}
-.ex-report-tog input{width:18px;height:18px;accent-color:var(--brand-fill)}
+.ex-sheet{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--sp-3);background:var(--brand-soft);border-radius:var(--r-3);padding:var(--sp-3) var(--sp-4);font-size:var(--fs-2);font-weight:600;color:var(--text-2)}
 .ex-row{display:grid;grid-template-columns:22px minmax(0,1fr) 64px auto;grid-template-areas:"c n g scan" ". note note note";align-items:center;gap:var(--sp-3) var(--sp-4);border:1.5px solid var(--border);background:var(--card);margin-bottom:var(--sp-3);padding:var(--sp-4) var(--sp-5);border-radius:var(--r-4)}
 .ex-row .at-row-class{grid-area:c}
 .ex-row .at-row-name{grid-area:n}

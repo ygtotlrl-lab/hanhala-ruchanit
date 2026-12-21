@@ -45,7 +45,7 @@ import { deleteFileEvent, fileScanPicked, openStudentFile, saveFileEvent } from 
 import { hrExamCamera, hrExamSetField, hrExamSetGrade, hrExamUpload, hrOpenFile } from './domain.exam.js';
 import { MANAGE_PICK, cancelSingleAbsence, doYearTransition, editStudent, filterClass, importStudentsFromFile, openAttendanceEdit, openManageListDlg, openStatusForm, openStatusHistory, openStatusPickerModal, printStudents, confirmDeactivate, renderPickList, renderStudents, saveStudent, saveStudentStatus, screenStudentsHTML, setStudentActive, stClassChanged } from './screens/students.js';
 import { HR_STREAMS, hrRenderTodaySessions } from './domain.sessions.js';
-import { hrCancelStudentStatusFromReg, hrClearMark, hrCloseSession, hrConfirmLate, hrEditSession,
+import { hrCancelStudentStatusFromReg, hrClearMark, hrCloseSession, hrConfirmLate, hrEditSession, hrExamToSheet,
          hrFillSessionBtns, hrOpenSession, hrRenderStudents, hrSetLateMin, hrSetMark, hrSetNote,
          hrRegHTML, hrRegLateOk, hrRegLoad, hrShowTab } from './domain.reg.js';
 import { hrArcEdit, hrDeleteSession, hrExportConfirm, hrShowExportDialog } from './domain.arc.js';
@@ -638,6 +638,7 @@ function hrStreamActions(st) {
   a[p + 'session-add']   = function () { hrAddSessionRow(st); };
   a[p + 'open-file']     = function (el) { return hrOpenFile(el.getAttribute('data-path')); };
   if (st.exam) a[p + 'scan-cam'] = function (el) { return hrExamCamera(st, el); };
+  if (st.exam) a[p + 'to-sheet'] = function () { return hrExamToSheet(st); };
   return a;
 }
 Object.keys(HR_STREAMS).forEach(function (k) { Object.assign(DOM_ACTIONS, hrStreamActions(HR_STREAMS[k])); });
@@ -645,7 +646,7 @@ Object.keys(HR_STREAMS).forEach(function (k) { Object.assign(DOM_ACTIONS, hrStre
 // ── אכיפת «צפייה» ──
 // רמת «צפייה» במודול חוסמת כל פעולה שכותבת בו — בנקודה אחת, לפני החיווט; קריאה, ניווט, ייצוא ופתיחת קבצים — פתוחים.
 var HR_STREAM_WRITES = ['add-treat', 'arc-edit', 'clear-mark', 'confirm-late', 'del-session', 'del-treat', 'edit-session', 'mark-edit', 'mark-late', 'mark-set',
-  'open-session', 'reg-late-ok', 'resume-go', 'scan-cam', 'session-add', 'session-close', 'set-mark', 'settings-save', 'status-cancel', 'treat-row-add'];
+  'open-session', 'reg-late-ok', 'resume-go', 'scan-cam', 'session-add', 'session-close', 'set-mark', 'settings-save', 'status-cancel', 'to-sheet', 'treat-row-add'];
 var HR_WRITE_MODULE = {
   'st-activate': 'students', 'st-edit': 'students', 'st-attend': 'students', 'student-save': 'students', 'status-form': 'students',
   'student-status-save': 'students', 'status-abs-cancel': 'students', 'status-picker-open': 'students', 'per-add': 'students',

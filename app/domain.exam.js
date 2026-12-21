@@ -36,7 +36,12 @@ function _exInfoHTML(st, rec) {
     '</div>';
   }
   var hint = HR_EXAM_HINTS[HR_EXAM_SUBJECTS.indexOf(rec.session)];
-  return '<div class="field-label">חומר המבחן</div>' +
+  // מבחן נוסף — אינו בגיליון; הכפתור מכניס אותו לגיליון במקום המבחן של השיעור (hrExamToSheet)
+  var sheet = rec.extra && rec.cls
+    ? '<div class="ex-sheet"><span>מבחן נוסף — לא נכנס לגיליון</span>' +
+        '<button class="btn sm" data-act="' + p + '-to-sheet">' + icon('reports') + 'הכנסה לגיליון</button></div>'
+    : '';
+  return sheet + '<div class="field-label">חומר המבחן</div>' +
     richHTML('', rec.material, { cls: 'ex-material', label: 'חומר המבחן', ph: hint ? 'לדוגמה: ' + hint : '', attrs: 'data-inp="' + p + '-material"' }) +
     '<div class="ex-files">' + fileBox('material_file', 'החומר הנלמד') + fileBox('draft_file', 'טיוטת המבחן') + '</div>';
 }
