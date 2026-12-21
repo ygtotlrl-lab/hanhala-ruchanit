@@ -414,16 +414,19 @@ function hrStudentRec(r) {
 
 // דחיפה במנות — הדחיפה הראשונה במכשיר נוגעת בכל הסדרים, וגוף בקשה בגודל כזה נדחה או נחתך.
 // מנה שנכשלה מפילה את כל הדחיפה — הצלחה חלקית הייתה מעדכנת את מפת החותמות ומונעת ניסיון חוזר.
+// מחזירה את השגיאה עצמה (או null): הליבה מבחינה לפיה בין כשל רשת או סשן שפג — השורה נשארת ממתינה —
+// לבין דחייה סמכותית. שגיאה שהוחלפה בשם הטבלה נקראה סמכותית, והסימון של עריכה אופליין ירד והיא אבדה.
 var HR_ROWS_CHUNK = 500;
 
 async function hrRowsUpsert(table, rows) {
-  if (!rows || !rows.length) return true;
+  if (!rows || !rows.length) return null;
   for (var i = 0; i < rows.length; i += HR_ROWS_CHUNK) {
     var res = await netTimeout(
       S.SB.from(table).upsert(rows.slice(i, i + HR_ROWS_CHUNK), { onConflict: 'client_id' }));
-    if (!res || res.error) return false;
+    if (!res) throw new Error('failed to reach cloud');
+    if (res.error) return res.error;
   }
-  return true;
+  return null;
 }
 
 // האב נכתב לפני הבן. אין מפתח זר פיזי — רשומות מגיעות ממכשירים אופליין בסדר לא ידוע, ו-FK היה דוחה סימון שהקדים את אביו.
@@ -433,21 +436,21 @@ async function hrSendRecs(key, recs) {
     var stRows = [];
     recs.forEach(function (rec) { var r = hrStudentRow(rec); if (r) stRows.push(r); });
     if (!stRows.length) return {};
-    if (!(await hrRowsUpsert('hr_students_rows', stRows))) return { error: { message: 'hr_students_rows' } };
-    return {};
+    var eSt = await hrRowsUpsert('hr_students_rows', stRows);
+    return eSt ? { error: eSt } : {};
   }
   var cfg = HR_ROWS_KINDS[kind];
   var sRows = [];
   recs.forEach(function (rec) { var r = hrSessionRow(rec, kind); if (r) sRows.push(r); });
   if (!sRows.length) return {};
-  if (!(await hrRowsUpsert(cfg.parent, sRows))) return { error: { message: cfg.parent } };
-  return {};
+  var eS = await hrRowsUpsert(cfg.parent, sRows);
+  return eS ? { error: eS } : {};
 }
 
 // שורות הסימון נדחפות כפי שהן במראה — כל אחת בחותמת משלה, בטבלה שאחרי האב ב-PUSH_TABLES.
 async function hrSendMarks(t, rows) {
-  if (!(await hrRowsUpsert(t, rows))) return { error: { message: t } };
-  return {};
+  var eM = await hrRowsUpsert(t, rows);
+  return eM ? { error: eM } : {};
 }
 
 // הסדר והסימון ממוזגים כל אחד בטבלתו ב-mergeCore, כמו כל טבלה במראה, והרשומה בזיכרון מורכבת מהשורות בקריאה.
