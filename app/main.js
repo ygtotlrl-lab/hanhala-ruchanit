@@ -361,13 +361,18 @@ function _hcOpen(pfx){
   else if(vk0>b0.maxKey){vh={hy:b0.max.hy,mi:b0.max.mi};}
   S._hcVw[pfx]={hy:vh.hy,mi:vh.mi};_hcDraw(pfx);
   // position fixed מחושב מהטריגר — חסין ל-overflow:hidden בהורים; הערכים נכתבים למשתני CSS שהכלל .hc-pop קורא.
+  // ולוח שאין לו מקום מתחת לטריגר (מעל שורת הניווט התחתונה) — נפתח מעליו, ובמסך נמוך מדי — צמוד לתחתית הפנויה.
   var trg=document.getElementById(pfx+'_trg');
+  pop.classList.remove('hidden');
   if(trg){
-    var r=trg.getBoundingClientRect();
-    pop.style.setProperty('--pop-top',(r.bottom+4)+'px');
+    var r=trg.getBoundingClientRect(),h=pop.offsetHeight,nav=document.querySelector('.bottom-nav');
+    var nr=nav&&nav.offsetParent!==null?nav.getBoundingClientRect():null;
+    var floor=(nr&&nr.top>0?nr.top:window.innerHeight)-8;
+    var top=r.bottom+4;
+    if(top+h>floor) top=r.top-4-h>=8?r.top-4-h:Math.max(8,floor-h);
+    pop.style.setProperty('--pop-top',top+'px');
     pop.style.setProperty('--pop-right',(window.innerWidth-r.right)+'px');
-  }
-  pop.classList.remove('hidden');}
+  }}
 
 function _hcPick(pfx,hy,mi,day){
   var g=hebToGreg(hy,mi,day);if(!g)return;
