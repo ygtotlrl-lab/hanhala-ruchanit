@@ -279,6 +279,21 @@ end $function$;
 revoke all on function public.sh_history_log() from public, anon, authenticated, service_role;
 grant execute on function public.sh_history_log() to service_role;
 
+-- עדכון שחותמתו מוקדמת מזו שבמסד מדולג — כלל המיזוג, גם במסד; הטריגר בכל טבלה מסונכרנת, ושמו פותח ב-a כדי שירוץ ראשון.
+CREATE OR REPLACE FUNCTION public.sh_lww_guard()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public'
+AS $function$
+begin
+  if new.updated_at is not null and old.updated_at is not null and new.updated_at < old.updated_at then
+    return null;
+  end if;
+  return new;
+end $function$;
+revoke all on function public.sh_lww_guard() from public, anon, authenticated, service_role;
+grant execute on function public.sh_lww_guard() to service_role;
+
 CREATE OR REPLACE FUNCTION public.sh_is_user()
  RETURNS boolean
  LANGUAGE plpgsql
@@ -946,30 +961,52 @@ drop trigger if exists hr_enroll_history on public.hr_enroll;
 create trigger hr_enroll_history AFTER INSERT OR DELETE OR UPDATE ON public.hr_enroll FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
 drop trigger if exists hr_exam_marks_history on public.hr_exam_marks;
 create trigger hr_exam_marks_history AFTER INSERT OR DELETE OR UPDATE ON public.hr_exam_marks FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
+drop trigger if exists a_lww_guard on public.hr_exam_marks;
+create trigger a_lww_guard BEFORE UPDATE ON public.hr_exam_marks FOR EACH ROW EXECUTE FUNCTION sh_lww_guard();
 drop trigger if exists hr_exams_history on public.hr_exams;
 create trigger hr_exams_history AFTER INSERT OR DELETE OR UPDATE ON public.hr_exams FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
+drop trigger if exists a_lww_guard on public.hr_exams;
+create trigger a_lww_guard BEFORE UPDATE ON public.hr_exams FOR EACH ROW EXECUTE FUNCTION sh_lww_guard();
 drop trigger if exists hr_intake_history on public.hr_intake;
 create trigger hr_intake_history AFTER INSERT OR DELETE OR UPDATE ON public.hr_intake FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
 drop trigger if exists hr_marks_history on public.hr_marks;
 create trigger hr_marks_history AFTER INSERT OR DELETE OR UPDATE ON public.hr_marks FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
+drop trigger if exists a_lww_guard on public.hr_marks;
+create trigger a_lww_guard BEFORE UPDATE ON public.hr_marks FOR EACH ROW EXECUTE FUNCTION sh_lww_guard();
 drop trigger if exists hr_meeting_history on public.hr_meeting;
 create trigger hr_meeting_history AFTER INSERT OR DELETE OR UPDATE ON public.hr_meeting FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
 drop trigger if exists hr_file_events_history on public.hr_file_events;
 create trigger hr_file_events_history AFTER INSERT OR DELETE OR UPDATE ON public.hr_file_events FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
+drop trigger if exists a_lww_guard on public.hr_file_events;
+create trigger a_lww_guard BEFORE UPDATE ON public.hr_file_events FOR EACH ROW EXECUTE FUNCTION sh_lww_guard();
 drop trigger if exists hr_report_vals_history on public.hr_report_vals;
 create trigger hr_report_vals_history AFTER INSERT OR DELETE OR UPDATE ON public.hr_report_vals FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
+drop trigger if exists a_lww_guard on public.hr_report_vals;
+create trigger a_lww_guard BEFORE UPDATE ON public.hr_report_vals FOR EACH ROW EXECUTE FUNCTION sh_lww_guard();
 drop trigger if exists hr_sessions_history on public.hr_sessions;
 create trigger hr_sessions_history AFTER INSERT OR DELETE OR UPDATE ON public.hr_sessions FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
+drop trigger if exists a_lww_guard on public.hr_sessions;
+create trigger a_lww_guard BEFORE UPDATE ON public.hr_sessions FOR EACH ROW EXECUTE FUNCTION sh_lww_guard();
 drop trigger if exists hr_settings_history on public.hr_settings;
 create trigger hr_settings_history AFTER INSERT OR DELETE OR UPDATE ON public.hr_settings FOR EACH ROW EXECUTE FUNCTION sh_history_log('key');
+drop trigger if exists a_lww_guard on public.hr_settings;
+create trigger a_lww_guard BEFORE UPDATE ON public.hr_settings FOR EACH ROW EXECUTE FUNCTION sh_lww_guard();
 drop trigger if exists hr_sleep_marks_history on public.hr_sleep_marks;
 create trigger hr_sleep_marks_history AFTER INSERT OR DELETE OR UPDATE ON public.hr_sleep_marks FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
+drop trigger if exists a_lww_guard on public.hr_sleep_marks;
+create trigger a_lww_guard BEFORE UPDATE ON public.hr_sleep_marks FOR EACH ROW EXECUTE FUNCTION sh_lww_guard();
 drop trigger if exists hr_sleep_sessions_history on public.hr_sleep_sessions;
 create trigger hr_sleep_sessions_history AFTER INSERT OR DELETE OR UPDATE ON public.hr_sleep_sessions FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
+drop trigger if exists a_lww_guard on public.hr_sleep_sessions;
+create trigger a_lww_guard BEFORE UPDATE ON public.hr_sleep_sessions FOR EACH ROW EXECUTE FUNCTION sh_lww_guard();
 drop trigger if exists hr_students_rows_history on public.hr_students_rows;
 create trigger hr_students_rows_history AFTER INSERT OR DELETE OR UPDATE ON public.hr_students_rows FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
+drop trigger if exists a_lww_guard on public.hr_students_rows;
+create trigger a_lww_guard BEFORE UPDATE ON public.hr_students_rows FOR EACH ROW EXECUTE FUNCTION sh_lww_guard();
 drop trigger if exists hr_users_history on public.hr_users;
 create trigger hr_users_history AFTER INSERT OR DELETE OR UPDATE ON public.hr_users FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
+drop trigger if exists a_lww_guard on public.hr_users;
+create trigger a_lww_guard BEFORE UPDATE ON public.hr_users FOR EACH ROW EXECUTE FUNCTION sh_lww_guard();
 
 -- הרשימה הלבנה של המכשירים: שורה למכשיר ולמשתמש (טאבלט משותף — שורה לכל משתמש). הכניסה (hr-auth) נותנת סשן רק למכשיר שאושר:
 -- approved — מאושר; המפתח שהשרת נותן בכניסה הראשונה (key_hash — הגיבוב בלבד) נבדק בכל כניסה · pending — ממתין לאישור המנהל ·
