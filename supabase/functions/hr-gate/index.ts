@@ -82,10 +82,16 @@ function same(a: string, b: string) {
 function out(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 }
+// קריאה למסד — שגיאה נזרקת, והתשובה תקלה זמנית (500): קריאה שנכשלה אינה «אין שורה» ואינה סירוב.
+async function must(q: PromiseLike<any>): Promise<any> {
+  const r = await q;
+  if (r.error) throw r.error;
+  return r;
+}
 const areaOf = (path: string) => path.split('/')[0];
 
 async function perms() {
-  const r = await db.from('hr_settings').select('value').eq('key', 'perms').maybeSingle();
+  const r = await must(db.from('hr_settings').select('value').eq('key', 'perms').maybeSingle());
   try { return r.data ? JSON.parse(r.data.value) : {}; } catch { return {}; }
 }
 // האסימון — והמשתמש כפי שהוא עכשיו: מושבת או שתפקידו השתנה — לפי המסד, לא לפי האסימון
@@ -95,7 +101,7 @@ async function who(token: string) {
   let pl: { u: string; exp: number; r?: string };
   try { pl = JSON.parse(unb64u(p)); } catch { return null; }
   if (!pl.exp || pl.exp < Date.now()) return null;
-  const r = await db.from(USERS).select('client_id,role,active,full_name,pass_rev').eq('client_id', pl.u).maybeSingle();
+  const r = await must(db.from(USERS).select('client_id,role,active,full_name,pass_rev').eq('client_id', pl.u).maybeSingle());
   if (!r.data || r.data.active !== true) return null;
   // האסימון קשור לסיסמה שבה ניתן — החלפת סיסמה מבטלת כל אסימון קודם, גם את החידושים שלו
   const rev = String(r.data.pass_rev ?? '');
@@ -175,11 +181,11 @@ async function drafts(act: string, b: Record<string, any>) {
   if (DRAFT_FORMS.indexOf(form) < 0 || !/^(id|pp):[0-9A-Z]{5,20}$/.test(key)) return out({ error: 'bad_request' }, 400);
   const k = await draftKey(form, key);
   if (act === 'draft_get') {
-    const r = await db.from('hr_drafts').select('draft').eq('form', form).eq('key', k).maybeSingle();
+    const r = await must(db.from('hr_drafts').select('draft').eq('form', form).eq('key', k).maybeSingle());
     return out({ draft: r.data ? r.data.draft : null });
   }
   if (act === 'draft_del') {
-    await db.from('hr_drafts').delete().eq('form', form).eq('key', k);
+    await must(db.from('hr_drafts').delete().eq('form', form).eq('key', k));
     return out({ ok: true });
   }
   const d = b.draft;
@@ -195,11 +201,11 @@ type Staff = { id: string; name: string; roles: Record<string, string>; mgmt?: s
 const MT_CLS = ['a', 'b', 'g'];
 const MT_MGMT = [/ראש הישיבה/, /משגיח ראשי/, /מנהל הלימודים/];
 async function meetCfg() {
-  const r = await db.from('hr_settings').select('value').eq('key', 'meeting_cfg').maybeSingle();
+  const r = await must(db.from('hr_settings').select('value').eq('key', 'meeting_cfg').maybeSingle());
   try { return r.data ? JSON.parse(r.data.value) : null; } catch { return null; }
 }
 async function meetStaff(): Promise<Staff[]> {
-  const r = await db.from('hr_settings').select('value').eq('key', 'contacts').maybeSingle();
+  const r = await must(db.from('hr_settings').select('value').eq('key', 'contacts').maybeSingle());
   let v: any = null; try { v = r.data ? JSON.parse(r.data.value) : null; } catch { v = null; }
   const groups: any[] = (v && v.groups) || [], byRole: Record<string, string> = {}, all: Staff[] = [];
   groups.forEach((g) => (g.rows || []).forEach((x: any) => { if (x.role && x.name && !byRole[x.role]) byRole[x.role] = x.name; }));
@@ -242,7 +248,7 @@ function meetSlots(c: any) {
 async function meetStudent(id: string) {
   const v = String(id || '').trim().toUpperCase();
   if (!/^[0-9A-Z]{5,20}$/.test(v)) return null;
-  const r = await db.from('hr_students_rows').select('client_id,data').eq('deleted', false).eq('data->>idnum', v).limit(1);
+  const r = await must(db.from('hr_students_rows').select('client_id,data').eq('deleted', false).eq('data->>idnum', v).limit(1));
   const row = r.data && r.data[0];
   if (!row || !meetActive(row.data.periods)) return null;
   return { id: String(row.client_id), name: String(row.data.name || ''), cls: String(row.data.cls || '') };
@@ -264,7 +270,7 @@ function meetActive(periods: any) {
   return ps.some((p) => p && (!p.end || String(p.end) >= k || String(p.start || '') > k));
 }
 async function meetState(date: string, sid: string) {
-  const r = await db.from('hr_meeting').select('client_id,student_client_id,staff_id,staff_name,slot').eq('meet_date', date).eq('deleted', false);
+  const r = await must(db.from('hr_meeting').select('client_id,student_client_id,staff_id,staff_name,slot').eq('meet_date', date).eq('deleted', false));
   const rows = r.data || [];
   return {
     mine: rows.filter((x) => x.student_client_id === sid).map((x) => ({ id: x.client_id, staff: x.staff_id, staff_name: x.staff_name, time: x.slot })),
@@ -300,7 +306,7 @@ async function meeting(act: string, b: Record<string, any>) {
   const was = cur.mine.filter((m) => m.staff === staff.id)[0];
   const ids = cur.mine.map((m) => m.staff);
   const now = Date.now();
-  const drop = async (id: string) => db.from('hr_meeting').update({ deleted: true, deleted_at: new Date().toISOString(), deleted_by: 'parent', updated_at: now }).eq('client_id', id);
+  const drop = async (id: string) => must(db.from('hr_meeting').update({ deleted: true, deleted_at: new Date().toISOString(), deleted_by: 'parent', updated_at: now }).eq('client_id', id));
   if (!time) {
     // ביטול רב השיעור האחרון כשיש פגישה בהנהלה — קודם את ההנהלה: ההנהלה רק אחרי רב שיעור
     if (was && meetCheck(sf, ids.filter((i) => i !== staff.id))) return out({ error: 'mgmt_first', mine: cur.mine, taken: cur.taken });
@@ -318,6 +324,8 @@ async function meeting(act: string, b: Record<string, any>) {
     ? await db.from('hr_meeting').update({ slot: time, updated_at: now }).eq('client_id', was.id)
     : await db.from('hr_meeting').insert({ client_id: crypto.randomUUID(), meet_date: c.date, student_client_id: st.id, student_name: st.name, cls: st.cls,
         staff_id: staff.id, staff_name: staff.name, slot: time, updated_at: now, deleted: false });
+  // רק השעה שנתפסה (הפרת הייחוד) היא «נתפסה» — כל שגיאה אחרת היא תקלה
+  if (ins.error && ins.error.code !== '23505') throw ins.error;
   if (ins.error) { const s2 = await meetState(c.date, st.id); return out({ error: 'taken', taken: s2.taken }); }
   meetNotify(was ? 'change' : cur.mine.length ? 'add' : 'new', st);
   const s3 = await meetState(c.date, st.id);
@@ -365,7 +373,7 @@ async function pubSubmit(b: Record<string, any>) {
   return out({ ok: true });
 }
 
-Deno.serve(async (req) => {
+async function handle(req: Request) {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   const q = new URL(req.url).searchParams;
   if (req.method === 'GET' && q.get('a') === 'raw') return raw(q);
@@ -383,13 +391,13 @@ Deno.serve(async (req) => {
     // רק מהאפליקציה — דף שמעתיק אותה מכתובת אחרת אינו מקבל אסימון
     const org = req.headers.get('origin') || '';
     if (org && org !== 'https://ygtotlrl-lab.github.io' && !org.startsWith('http://localhost') && !org.startsWith('http://127.0.0.1')) return out({ error: 'denied' }, 403);
-    const r = await db.from(USERS).select('client_id,active,pass_salt,pass_fp,pass_rev').eq('username', String(b.username || '')).maybeSingle();
+    const r = await must(db.from(USERS).select('client_id,active,pass_salt,pass_fp,pass_rev').eq('username', String(b.username || '')).maybeSingle());
     const u = r.data;
     if (!u || u.active !== true || !u.pass_salt || !u.pass_fp) return out({ error: 'denied' }, 401);
     // אותה נעילה כמו בשרת הכניסה (hr-auth): 5 ניסיונות שגויים ב-15 דקות, והכישלון נרשם ונספר
     const since = new Date(Date.now() - 15 * 60 * 1000).toISOString();
-    const lk = await db.from('sh_sync_log').select('id', { count: 'exact', head: true })
-      .eq('action', 'login_fail').like('key', '%wrong_credentials%').eq('details->>uid', u.client_id).gte('created_at', since);
+    const lk = await must(db.from('sh_sync_log').select('id', { count: 'exact', head: true })
+      .eq('action', 'login_fail').like('key', '%wrong_credentials%').eq('details->>uid', u.client_id).gte('created_at', since));
     if ((lk.count || 0) >= 5) return out({ error: 'locked' }, 429);
     if (!same(await passFp(String(b.password || ''), u.pass_salt), u.pass_fp)) {
       await db.from('sh_sync_log').insert({ device_id: null, user_name: null, action: 'login_fail', key: 'gate_wrong_credentials', record_count: 0,
@@ -439,7 +447,7 @@ Deno.serve(async (req) => {
   }
   if (act === 'track') {
     if (!(await can(u, 'forms', 'edit'))) return out({ error: 'perm' }, 403);
-    const cur = await db.from(table).select('track').eq('client_id', String(b.id)).maybeSingle();
+    const cur = await must(db.from(table).select('track').eq('client_id', String(b.id)).maybeSingle());
     if (!cur.data) return out({ error: 'missing' }, 404);
     const track = { ...(cur.data.track || {}), [String(b.key)]: b.value == null ? '' : String(b.value) };
     const r = await db.from(table).update({ track, updated_at: Date.now() }).eq('client_id', String(b.id));
@@ -452,4 +460,7 @@ Deno.serve(async (req) => {
     return r.error ? out({ error: 'db' }, 500) : out({ ok: true });
   }
   return out({ error: 'bad_action' }, 400);
+}
+Deno.serve(async (req) => {
+  try { return await handle(req); } catch (e) { console.error('[hr-gate]', e); return out({ error: 'server' }, 500); }
 });

@@ -41,6 +41,12 @@ async function fp(pass: string, salt: string) {
   const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: enc.encode(CTX + salt), iterations: ITER, hash: "SHA-256" }, key, 256);
   return hex(new Uint8Array(bits));
 }
+// קריאה למסד — שגיאה נזרקת, והתשובה תקלה זמנית (500): קריאה שנכשלה אינה «אין שורה» ואינה סירוב.
+async function must(q: PromiseLike<any>): Promise<any> {
+  const r = await q;
+  if (r.error) throw r.error;
+  return r;
+}
 async function logFail(branch: string, typed: string, device: string, uid: string) {
   const { error } = await admin.from("sh_sync_log").insert({ device_id: device || null, user_name: null, action: "login_fail",
     key: branch, record_count: 0, details: { typed_username: typed, online: true, uid } });
@@ -123,10 +129,12 @@ function clockNotify(r: Record<string, any>) {
 async function callerUid(jwt: string) {
   if (!jwt) return null;
   const { data, error } = await admin.auth.getUser(jwt);
+  // שרת הכניסה לא ענה — תקלה, ולא «אין סשן»
+  if (error && (!error.status || error.status >= 500)) throw error;
   if (error || !data.user) return null;
   const m = String(data.user.email || "").match(/^hr-([a-z0-9-]+)@/);
   if (!m) return null;
-  const { data: us } = await admin.from("hr_users").select("client_id").eq("active", true);
+  const { data: us } = await must(admin.from("hr_users").select("client_id").eq("active", true));
   const u = (us || []).find((x) => String(x.client_id).toLowerCase().replace(/[^a-z0-9-]/g, "") === m[1]);
   return u ? String(u.client_id) : null;
 }
@@ -147,9 +155,9 @@ Deno.serve(async (req: Request) => {
     if (b.a === "file") {
       const path = typeof b.path === "string" ? b.path : "";
       if (!PATH_RE.test(path)) return out(req, { ok: false, why: "args" }, 400);
-      const { data: rows } = await admin.from("hr_clock").select("user_key,by_key").contains("files", [path]).limit(1);
+      const { data: rows } = await must(admin.from("hr_clock").select("user_key,by_key").contains("files", [path]).limit(1));
       const row = (rows || [])[0];
-      const { data: me } = await admin.from("hr_users").select("role").eq("client_id", by).maybeSingle();
+      const { data: me } = await must(admin.from("hr_users").select("role").eq("client_id", by).maybeSingle());
       if (!row || (row.user_key !== by && row.by_key !== by && !(me && me.role === "admin"))) return out(req, { ok: false, why: "perm" }, 403);
       const e = Date.now() + LINK_MS;
       return out(req, { ok: true, url: URL_ + "/functions/v1/hr-clock?a=raw&p=" + encodeURIComponent(path) + "&e=" + e + "&s=" + (await sign("raw|" + path + "|" + e)) });
@@ -168,7 +176,7 @@ Deno.serve(async (req: Request) => {
     const id = typeof b.id === "string" ? b.id.trim() : "", password = typeof b.password === "string" ? b.password : "";
     if (id && id !== by) {
       if (b.local === true && !password && typeof b.offline_at === "number" && b.a !== "peek") {
-        const { data: ou } = await admin.from("hr_users").select("client_id,active").eq("client_id", id).maybeSingle();
+        const { data: ou } = await must(admin.from("hr_users").select("client_id,active").eq("client_id", id).maybeSingle());
         if (!ou || ou.active !== true) return out(req, { ok: false, why: "nouser" }, 400);
         target = String(ou.client_id);
         localAuth = true;
@@ -180,8 +188,8 @@ Deno.serve(async (req: Request) => {
     }
     // בדיקת הסיסמה וההחתמות ב-36 השעות האחרונות (גם משמרת שהתחילה אתמול) — בלי לכתוב
     if (b.a === "peek") {
-      const { data: rows } = await admin.from("hr_clock").select("kind,at,ok,remote").eq("user_key", target).eq("deleted", false)
-        .gte("at", new Date(Date.now() - 36 * 3600 * 1000).toISOString()).order("at");
+      const { data: rows } = await must(admin.from("hr_clock").select("kind,at,ok,remote").eq("user_key", target).eq("deleted", false)
+        .gte("at", new Date(Date.now() - 36 * 3600 * 1000).toISOString()).order("at"));
       return out(req, { ok: true, rows: rows || [] });
     }
     const kind = b.kind === "out" ? "out" : b.kind === "in" ? "in" : "";
@@ -191,7 +199,7 @@ Deno.serve(async (req: Request) => {
     if (offAt !== null && (offAt > Date.now() + OFF_SKEW_MS || offAt < Date.now() - OFF_MAX_MS)) return out(req, { ok: false, why: "stale" }, 400);
     const qid = typeof b.qid === "string" && QID_RE.test(b.qid) ? b.qid : "";
     if (qid) {
-      const { data: had } = await admin.from("hr_clock").select("*").eq("client_id", qid).maybeSingle();
+      const { data: had } = await must(admin.from("hr_clock").select("*").eq("client_id", qid).maybeSingle());
       if (had) {
         if (had.user_key !== target) return out(req, { ok: false, why: "args" }, 400);
         return out(req, { ok: true, row: had });
@@ -200,7 +208,7 @@ Deno.serve(async (req: Request) => {
     const num = (v: unknown) => (typeof v === "number" && isFinite(v) ? v : null);
     const lat = num(b.lat), lng = num(b.lng), acc = num(b.acc);
     const note = typeof b.note === "string" ? b.note.trim().slice(0, 300) : "";
-    const { data: cr } = await admin.from("hr_settings").select("value").eq("key", "clock_cfg").maybeSingle();
+    const { data: cr } = await must(admin.from("hr_settings").select("value").eq("key", "clock_cfg").maybeSingle());
     let cfg: unknown = cr ? cr.value : null;
     if (typeof cfg === "string") { try { cfg = JSON.parse(cfg); } catch { cfg = null; } }
     const g = (cfg || {}) as Record<string, number>;
@@ -216,12 +224,12 @@ Deno.serve(async (req: Request) => {
     const at = new Date(offAt ?? Date.now());
     // לחיצה כפולה — אותה החתמה תקינה בתוך דקה, בלי הערה ובלי קובץ: השורה שכבר נרשמה
     if (!why && !note && !(Array.isArray(b.files) && b.files.length)) {
-      const { data: dup } = await admin.from("hr_clock").select("*").eq("user_key", target).eq("kind", kind).eq("ok", true).eq("deleted", false)
-        .gte("at", new Date(at.getTime() - DUP_MS).toISOString()).lte("at", new Date(at.getTime() + DUP_MS).toISOString()).limit(1);
+      const { data: dup } = await must(admin.from("hr_clock").select("*").eq("user_key", target).eq("kind", kind).eq("ok", true).eq("deleted", false)
+        .gte("at", new Date(at.getTime() - DUP_MS).toISOString()).lte("at", new Date(at.getTime() + DUP_MS).toISOString()).limit(1));
       if (dup && dup.length) return out(req, { ok: true, row: dup[0], radius, maxAcc });
     }
     // הקבצים — לפני השורה, כדי שהשורה תישא את הנתיבים
-    const { data: bu } = await admin.from("hr_users").select("full_name").eq("client_id", by).maybeSingle();
+    const { data: bu } = await must(admin.from("hr_users").select("full_name").eq("client_id", by).maybeSingle());
     const byName = bu && bu.full_name ? String(bu.full_name) : by;
     const files: string[] = [];
     const fin = Array.isArray(b.files) ? b.files.slice(0, FILES_MAX) : [];
