@@ -45,7 +45,6 @@ import { deleteFileEvent, fileScanPicked, openStudentFile, saveFileEvent } from 
 import { hrExamCamera, hrExamSetField, hrExamSetGrade, hrExamUpload, hrOpenFile } from './domain.exam.js';
 import { MANAGE_PICK, cancelSingleAbsence, doYearTransition, editStudent, filterClass, importStudentsFromFile, openAttendanceEdit, openManageListDlg, openStatusForm, openStatusHistory, openStatusPickerModal, printStudents, confirmDeactivate, renderPickList, renderStudents, saveStudent, saveStudentStatus, screenStudentsHTML, setStudentActive, stClassChanged } from './screens/students.js';
 import { HR_STREAMS, hrRenderTodaySessions } from './domain.sessions.js';
-import { hrFixApply, hrFixKeep, hrFixOpen, hrFixPaint } from './domain.fix.js';
 import { hrCancelStudentStatusFromReg, hrClearMark, hrCloseSession, hrConfirmLate, hrEditSession, hrExamToSheet,
          hrFillSessionBtns, hrOpenSession, hrRenderStudents, hrSetLateMin, hrSetMark, hrSetNote,
          hrRegHTML, hrRegLateOk, hrRegLoad, hrShowTab } from './domain.reg.js';
@@ -246,7 +245,6 @@ shell.hrRenderSupervision = hrRenderSupervision;
 shell.hrRenderSettings = hrRenderSettings;
 shell.hrRenderStudents = hrRenderStudents;
 shell.hrPullDraw = hrPullDraw;
-shell.hrFixPaint = hrFixPaint;
 
 // הייצוא — שם המוסד, הסמל הלבן לפס העליון של המסמך, וגופני האפליקציה (מוטמעים במסמך).
 exportConfigure({ org: HR_ORG, logo: 'app/img/logo-white.png', fonts: HR_EXPORT_FONTS });
@@ -533,15 +531,7 @@ var DOM_ACTIONS = {
                             cancelSingleAbsence(el.getAttribute('data-id'));
                           },
   'status-picker-open':   function () { openStatusPickerModal(); },
-  // אחרי השמירה — סימונים שכבר נרשמו בזמן הסטטוס ואינם תואמים לו
-  'student-status-save':  function () {
-    S._fixAfter = '';
-    return runSave(function () { return saveStudentStatus(S._currentStatusType); }).then(function () { if (S._fixAfter && !modalOpen()) hrFixOpen(S._fixAfter); });
-  },
-  'fix-open': function () { hrFixOpen(); },
-  'fix-one':  function (el) { hrFixApply(el.getAttribute('data-id')); },
-  'fix-all':  function () { hrFixApply(); },
-  'fix-keep': function (el) { hrFixKeep(el.getAttribute('data-id')); },
+  'student-status-save':  function () { return runSave(function () { return saveStudentStatus(S._currentStatusType); }); },
   'manage-list-open':     function () { openManageListDlg(); },
   'students-print':       function () { printStudents(); },
   // טופס הרישום — בבנייה; ההרשאה כבר נאכפת

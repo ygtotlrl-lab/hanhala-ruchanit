@@ -46,7 +46,6 @@ function hrRegHTML(st) {
             </div>
           </div>
         </div>
-        ${st.exam?'':`<div id="${p}-fix"></div>`}
         <div class="picker-label">בחר ${st.one} לפתיחה</div>
         <div id="${p}-sess-btns" class="sess-grid"></div>
         ${st.exam?`<div id="${p}-cls-panel" class="ex-cls-panel hidden"></div>`:''}
