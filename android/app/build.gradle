@@ -13,8 +13,8 @@ android {
         applicationId "com.hanhala.ruchanit"
         minSdk 21
         targetSdk 34
-        versionCode 55
-        versionName "18.7"
+        versionCode 56
+        versionName "18.8"
     }
 
     buildTypes {
