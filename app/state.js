@@ -37,6 +37,9 @@ const S = {
   _hrSwitchId: undefined,
   _hcVw: {},
   _statusSid: undefined,
+  // סימונים לבדיקה — התלמיד שהחלון פתוח עליו, וריק — כולם; ו-_fixAfter — הסטטוס נשמר, והבדיקה אחרי סגירת החלון שלו
+  _fixSid: '',
+  _fixAfter: '',
   _hrView: 'reg',
   _hrSupRecords: undefined,
   _hrSaveTimer: null,

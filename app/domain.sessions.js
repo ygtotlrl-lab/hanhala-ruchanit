@@ -442,6 +442,7 @@ function hrSessionDefs(st, cfg) {
 
 // ברשימת היום: היום — «היום», והיום הלוגי שאינו היום (השינה לפני הצהריים) — «אמש»; במבחנים — כל החודש העברי.
 function hrRenderTodaySessions(st) {
+  if(!st.exam) shell.hrFixPaint(st);
   var el=document.getElementById(st.p+'-today-sessions');
   if(!el) return;
   var data=S[st.v+'Data']||[];

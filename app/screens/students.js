@@ -123,6 +123,7 @@ function saveStudentStatus(type) {
 
   saveStudents(students);
   hrRefreshApprovalMarks(sid);
+  S._fixAfter = sid;
   return 'סטאטוס נשמר ל-' + s.name + (to ? '' : ' — ללא תאריך סיום');
 }
 

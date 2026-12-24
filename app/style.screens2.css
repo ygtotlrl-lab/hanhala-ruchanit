@@ -436,6 +436,16 @@
 .ex-cls-tile .ex-x{flex-basis:100%;border-top:0;padding-top:0;margin-top:0}
 .ex-x-add summary{display:flex;align-items:center;justify-content:center;min-height:40px;border:1.5px dashed var(--border);border-radius:var(--r-5);color:var(--brand-ink)}
 /* «…שמולאו» — כרטיס אחד: כותרת בפס רך ומונה, שורה לכל סדר, והסיכום בתגיות בגוון הקוד */
+.fix-card{display:flex;align-items:center;gap:var(--sp-4);width:100%;padding:var(--sp-5) var(--sp-6);margin-bottom:var(--sp-5);border:1px solid var(--warn);border-radius:var(--r-6);background:var(--warn-soft,var(--card));color:var(--text);font:inherit;text-align:start;cursor:pointer}
+.fix-card .ico{flex:none;width:22px;height:22px;color:var(--warn)}
+.fix-card>span:nth-of-type(1){flex:1;min-width:0;display:flex;flex-direction:column}
+.fix-card small{color:var(--text-2);font-size:var(--fs-2)}
+.fix-list .stx-pw{flex:1;min-width:0}
+.fix-to{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2)}
+.fix-to .ico{width:14px;height:14px}
+.fix-acts{display:flex;flex-direction:column;gap:var(--sp-2);flex:none}
+.fix-acts .pl-act{justify-content:center}
+.fix-keep{background:none;color:var(--text-2)}
 .day-card{background:var(--card);border-radius:var(--r-6);overflow:hidden;box-shadow:0 1px 3px rgba(20,40,80,.06);margin-top:var(--sp-6)}
 .day-card-hd{display:flex;justify-content:space-between;align-items:center;padding:var(--sp-5) var(--sp-6);background:var(--brand-soft);color:var(--brand-ink);font-size:var(--fs-4);font-weight:700}
 .day-card-n{min-width:24px;height:24px;padding:0 var(--sp-3);border-radius:var(--r-7);background:var(--brand-fill);color:var(--on-brand);font-size:var(--fs-2);display:flex;align-items:center;justify-content:center}
