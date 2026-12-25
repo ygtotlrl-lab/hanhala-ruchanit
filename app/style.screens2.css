@@ -39,7 +39,7 @@
 }
 @media (min-width:900px){
   .logo{width:60px;height:60px}
-  .logo.hdr-logo{height:66px;width:auto}
+  .logo.hdr-logo{height:66px;width:66px}
 }
 @media (min-width:900px){
   .hl{gap:var(--sp-6)}

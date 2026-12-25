@@ -27,7 +27,7 @@ function screenLoginHTML() {
   return `
 <div id="auth-screen" class="auth-screen">
   <div class="auth-band">
-    <div class="auth-logo"><img src="icons/icon-512.ea0cf769.png" alt="לוגו"></div>
+    <div class="auth-logo"><svg role="img" aria-label="לוגו"><use href="#app-mark"/></svg></div>
     <div class="auth-title">הנהלה רוחנית</div>
     <div class="auth-sub">מערכת ניהול הישיבה</div>
   </div>

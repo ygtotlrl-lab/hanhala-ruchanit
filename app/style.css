@@ -117,15 +117,15 @@ nav{display:none}
 header{justify-content:space-between;padding:0 var(--sp-6)}
 .hl{gap:var(--sp-5)}
 .hdr-bh{font-size:var(--fs-1);opacity:var(--op-5)}
-.logo.hdr-logo{height:58px;width:auto}
+.logo.hdr-logo{height:58px;width:58px}
 .hdr-motto{font-size:var(--fs-1);font-weight:500;opacity:var(--op-5)}
 .hdr-name{font-size:var(--fs-4)}
 /* שם המסך — בפס העליון ליד הסמל, בכל המסכים (hdrTitle ב-showPageInternal); שם ארוך נחתך ואינו דוחף את שורת הניווט */
 .hl{min-width:0}
 .hdr-page{display:block;margin:0;font-size:1.45rem;font-weight:800;color:var(--bar-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 /* הסמל בצבע, בלי מסגרת — הרקע הלבן שבקובץ נבלע בפס (multiply); בערכה הכהה — הסמל בלבן */
-.logo.hdr-logo{display:block;height:50px;width:auto;background:none;padding:0;border-radius:0;mix-blend-mode:multiply}
-.hdr-logo-w{display:none;height:38px;width:auto}
+.logo.hdr-logo{display:block;height:50px;width:50px;background:none;padding:0;border-radius:0;mix-blend-mode:multiply}
+.hdr-logo-w{display:none;height:38px;width:auto;aspect-ratio:341.5/306;filter:brightness(0) invert(1)}
 @media (prefers-color-scheme:dark){
   .logo.hdr-logo{display:none}
   .hdr-logo-w{display:block}
