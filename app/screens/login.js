@@ -219,7 +219,7 @@ async function afterLogin(permsP) {
     var wrap = document.getElementById('user-avatar-wrap');
     var hdru = document.getElementById('hdr-username');
     if (hdru) hdru.textContent = u.full_name;
-    hrSetInitials(u.full_name);
+    hrSetInitials(u);
     if (wrap) wrap.classList.remove('hidden');
     var mn = document.getElementById('user-menu-name');
     if (mn) mn.textContent = u.full_name;
@@ -464,7 +464,7 @@ async function confirmSwitch() {
   hrScopeMirror();
   var hdru=document.getElementById('hdr-username');
   if(hdru) hdru.textContent=u.full_name;
-  hrSetInitials(u.full_name);
+  hrSetInitials(u);
   var mn=document.getElementById('user-menu-name');
   if(mn) mn.textContent=u.full_name;
   var mr=document.getElementById('user-menu-role');
@@ -492,10 +492,10 @@ function initDateFields(){
 export { closeUserMenu, confirmSwitch, doLogin, doLogout, hrHandoffResume, hrHandoffSave, loadPerms, screenLoginHTML,
          switchUserEl, toggleUserMenu, onAfterLogin };
 
-// ראשי התיבות לעיגול המשתמש בטלפון — אות ראשונה של שתי המילים הראשונות
-function hrSetInitials(name){
+// ראשי התיבות לעיגול המשתמש בטלפון — לפי שם המשתמש (השם המלא, בלי «הרב»): שם פרטי ושם משפחה
+function hrSetInitials(u){
   var el=document.getElementById('hdr-initials'); if(!el) return;
-  var w=String(name||'').trim().split(/\s+/).filter(Boolean);
-  el.textContent=w.slice(0,2).map(function(x){return x.charAt(0);}).join('');
-  var b=el.closest('.avatar-btn'); if(b){b.title=name||'';b.setAttribute('aria-label',name||'');}
+  var w=String(u.username||u.full_name||'').trim().split(/\s+/).filter(Boolean), name=u.full_name||'';
+  el.textContent=w.length?w[0].charAt(0)+(w.length>1?w[w.length-1].charAt(0):''):'';
+  var b=el.closest('.avatar-btn'); if(b){b.title=name;b.setAttribute('aria-label',name);}
 }
