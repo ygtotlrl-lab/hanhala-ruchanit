@@ -290,7 +290,7 @@ function hrPickListHTML(kind){
     '<div id="pl-list" class="pl-scroll"></div>';
 }
 function hrPickRowHTML(s,sub,act,label,ic){
-  return '<li><span class="stx-pn">'+esc(hrInitials(s.name))+'</span>'+
+  return '<li><span class="stx-pn"><b class="lc">'+esc(hrInitials(s.name))+'</b></span>'+
     '<span class="stx-pw"><b>'+esc(s.name)+pendTag(PK_STUDENT+s.client_id)+'</b><small>'+esc(sub)+'</small></span>'+
     '<button data-act="'+act+'" data-id="'+esc(s.client_id)+'" class="pl-act">'+icon(ic)+label+'</button></li>';
 }

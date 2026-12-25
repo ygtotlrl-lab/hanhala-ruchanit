@@ -53,7 +53,7 @@ function _card(o, x) {
   var done = track.filter(function (t) { return ((x.track || {})[t] || '').trim(); }).length;
   var tel = _phone(x, o.sections);
   var head = '<button class="rs-head" data-act="' + p + '-open" data-id="' + esc(x.client_id) + '" aria-expanded="' + open + '">' +
-    '<span class="rs-av">' + esc(_initials(name)) + '</span>' +
+    '<span class="rs-av">' + '<b class="lc">' + esc(_initials(name)) + '</b></span>' +
     '<span class="rs-main"><b>' + esc(name) + '</b><small>נשלח ' + esc(_sent(x)) + (tel ? ' · ' + esc(tel) : '') + '</small></span>' +
     (track.length ? '<span class="rs-trk' + (done === track.length ? ' all' : '') + '">מעקב ' + done + '/' + track.length + '</span>' : '') +
     '<span class="rs-chev">' + icon('down') + '</span></button>';
