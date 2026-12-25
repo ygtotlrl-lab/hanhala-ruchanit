@@ -183,7 +183,7 @@ function people(rows, emptyMsg) {
   if (!rows.length) return empty(emptyMsg);
   var more = rows.length - PEOPLE_MAX;
   return '<ol class="stx-pl">' + rows.map(function (r, i) {
-    return '<li' + (i >= PEOPLE_MAX ? ' class="stx-x"' : '') + '><span class="stx-pn">' + (i + 1) + '</span><span class="stx-pw"><b>' + esc(r.name) + '</b><small>' + esc(r.sub || '') + '</small></span>' +
+    return '<li' + (i >= PEOPLE_MAX ? ' class="stx-x"' : '') + '><span class="stx-pn"><b class="nc">' + (i + 1) + '</b></span><span class="stx-pw"><b>' + esc(r.name) + '</b><small>' + esc(r.sub || '') + '</small></span>' +
       '<span class="stx-pills">' + (r.pills || []).map(function (p) { return '<span class="stx-pill stx-pill-' + (p.tone || 'n') + '">' + esc(p.t) + '</span>'; }).join('') + '</span></li>';
   }).join('') + '</ol>' + (more > 0 ? '<button class="stx-more" data-act="stats-more">ועוד ' + more + '</button>' : '');
 }

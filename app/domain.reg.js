@@ -724,7 +724,7 @@ function hrCheckAlert(st) {
     return '<span class="stx-pill'+(n>=lim?' stx-pill-'+tone:'')+'">'+n+' '+unit+'</span>';
   };
   var listHTML='<ol class="stx-pl">'+alerts.map(function(s,i){
-    return '<li><span class="stx-pn">'+(i+1)+'</span><span class="stx-pw"><b>'+esc(s.name)+'</b><small>'+esc(HR_CLS_NAME[s.cls]||'')+'</small></span>'+
+    return '<li><span class="stx-pn"><b class="nc">'+(i+1)+'</b></span><span class="stx-pw"><b>'+esc(s.name)+'</b><small>'+esc(HR_CLS_NAME[s.cls]||'')+'</small></span>'+
       '<span class="stx-pills">'+pill(s.absent,HR_ALERT_ABS,'חיסורים','bad')+pill(s.lateMin,HR_ALERT_LATE,'דק׳ איחור','warn')+'</span></li>';
   }).join('')+'</ol>';
   var mName=_hcMN(curHY)[curMI]||'';

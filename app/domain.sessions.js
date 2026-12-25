@@ -472,7 +472,7 @@ function hrRenderTodaySessions(st) {
   if(!daySess.length){el.innerHTML='';return;}
   // כרטיס אחד: כותרת בפס רך ומונה, ושורה לכל סדר — השם, ומתחתיו מי מילא (במבחנים — התאריך), כפתור עריכה עגול,
   // והסיכום בתגיות בגוון הקוד (.day-row-sum). במבחנים — כותרת קטנה לכל לימוד.
-  var html='<div class="day-card"><div class="day-card-hd"><span>'+esc(title)+'</span><span class="day-card-n">'+daySess.length+'</span></div>';
+  var html='<div class="day-card"><div class="day-card-hd"><span>'+esc(title)+'</span><span class="day-card-n"><b class="nc">'+daySess.length+'</b></span></div>';
   var lastSubj=null;
   daySess.forEach(function(rec){
     if(st.exam&&rec.session!==lastSubj){lastSubj=rec.session;html+='<div class="day-card-tag">'+esc(rec.session||'')+'</div>';}
