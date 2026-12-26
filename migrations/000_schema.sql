@@ -876,13 +876,13 @@ CREATE OR REPLACE FUNCTION public.hr_settings_mod(p_key text)
  IMMUTABLE
 AS $function$
   select case
-    when p_key = 'perms' then 'settings'
+    when p_key in ('last_changed', 'data_era') then null
     when p_key in ('attend_cfg', 'attend_treats') then 'attend'
     when p_key in ('sleep_cfg', 'sleep_treats') then 'sleep'
     when p_key in ('absence_reasons', 'school_year') then 'students'
     when p_key = 'contacts' then 'reports'
     when p_key in ('enroll_form', 'intake_form', 'meeting_cfg', 'meeting_past') then 'forms'
-    else null end
+    else 'settings' end
 $function$;
 
 -- revoke לפני grant — GRANT מוסיף ואינו מחליף, וטבלה חדשה ב-Supabase נולדת עם DELETE ו-TRUNCATE ל-anon.
