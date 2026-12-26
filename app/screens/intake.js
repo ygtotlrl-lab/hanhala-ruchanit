@@ -7,11 +7,11 @@ import { INTAKE_DEFAULT, MSG_UPLOAD_FAIL, MSG_UPLOAD_NEEDS_NET, MSG_DEL_FAIL_NET
 import { AUTH, S, shell } from '../state.js';
 import { canEdit, hrCfgGet, hrCfgLocalGet, hrCfgSet, hrSetPending } from '../domain.js';
 import { icon } from '../icons.js';
-import { respListHTML, respScreenHTML, respSections } from './resp.js';
+import { respLoad, respListHTML, respScreenHTML, respSections } from './resp.js';
 import { pageUrl } from './contacts.js';
 import { enrollFieldRow, fcRemember, fcSyncRows, gatePassHTML, privacyHTML, textsHTML, textsRead } from './enroll.js';
 import { fcCardHTML, fcOnLabel, fcOpenId, fcStatusHTML, fcSw } from './forms.js';
-import { gateCall, gateOpen } from '../gate.js';
+import { gateCall, gateOpen, gateRowsPut } from '../gate.js';
 import { openAddStudent } from './students.js';
 
 var INTAKE_PUBLIC = 'hr-public';
@@ -46,20 +46,12 @@ function _allFields(cfg) {
 }
 
 // ── התגובות ──
-async function intakeResponses() {
-  openModal(TTL_RESP_PRE + TTL_INTAKE, '<div class="en-full" id="in-resp"><div class="ld">טוען…</div></div>', '', 'table');
-  var r = await _gate('list');
-  var box = document.getElementById('in-resp');
-  if (!box) return;
-  if (r.login) { box.innerHTML = gatePassHTML('in-resp'); return; }
-  if (r.perm) { box.innerHTML = '<div class="ld">אין לך הרשאה לתגובות.</div>'; return; }
-  if (r.net || r.error) { box.innerHTML = '<div class="ld">אין חיבור לשרת — התגובות נקראות רק עם רשת.</div><button class="retry-btn" data-act="in-resp">נסה שוב</button>'; return; }
-  S._inRows = r.rows || [];
-  if (S._inYear == null) {
-    var ys = S._inRows.map(function (x) { return x.school_year; });
-    S._inYear = ys.length ? Math.max.apply(null, ys) : null;
-  }
-  _respPaint();
+function intakeResponses() {
+  return respLoad({ mod: 'intake', id: 'in-resp', act: 'in-resp', title: TTL_RESP_PRE + TTL_INTAKE, paint: _respPaint, list: _listPaint, pass: function () { return gatePassHTML('in-resp'); },
+    set: function (rows) {
+      S._inRows = rows;
+      if (S._inYear == null && rows.length) S._inYear = Math.max.apply(null, rows.map(function (x) { return x.school_year; }));
+    } });
 }
 // התגובות — כרטיס לכל מי שמילא (resp.js): פרטי התלמיד, ואחריהם חלק לכל מסמך לחתימה שיש בו שדות
 function _respOpts() {
@@ -91,7 +83,7 @@ async function intakeTrack(el) {
   var r = await _gate('track', { id: el.getAttribute('data-in-id'), key: el.getAttribute('data-in-key'), value: el.value });
   if (r && r.ok) {
     var row = (S._inRows || []).filter(function (x) { return x.client_id === el.getAttribute('data-in-id'); })[0];
-    if (row) row.track = r.track;
+    if (row) { row.track = r.track; gateRowsPut('intake', S._inRows); }
   } else toast(r && r.login ? MSG_RESP_RELOGIN : MSG_SAVE_FAIL_NET, null, 'bad');
 }
 function intakeFile(el) { return gateOpen(el.getAttribute('data-path')); }
@@ -103,6 +95,7 @@ async function intakeDelete(el) {
   var r = await _gate('delete', { id: id });
   if (!r || !r.ok) { toast(MSG_DEL_FAIL_NET, null, 'bad'); return; }
   S._inRows = (S._inRows || []).filter(function (x) { return x.client_id !== id; });
+  gateRowsPut('intake', S._inRows);
   _respPaint();
 }
 function intakeAddStudent(el) {

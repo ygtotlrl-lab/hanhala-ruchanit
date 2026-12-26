@@ -148,6 +148,25 @@ async function gateCall(mod, action, body) {
   return r.body;
 }
 
+// ── התגובות של שלושת הטפסים — עותק במכשיר למי שרשאי לצפות בטפסים: נפתחות ממנו מיד, ומתעדכנות מהשער ──
+// יורדות מהמכשיר ביציאה, בהחלפת משתמש ובשינוי ההרשאה (gateRowsDrop ⟵ hrScopeMirror), כמו הטבלאות שב-HR_SCOPED; הקבצים עצמם — רק בשער.
+var RESP_KEY = 'hr_resp_rows', _wrote = {};
+function _respAll() { try { return JSON.parse(lsGet(RESP_KEY) || 'null') || {}; } catch (e) { return {}; } }
+function gateRows(mod) { var r = _respAll()[mod]; return Array.isArray(r) ? r : null; }
+function _rowsSave(mod, rows) { var o = _respAll(); if (rows) o[mod] = rows; else delete o[mod]; lsSet(RESP_KEY, JSON.stringify(o)); }
+// אחרי שינוי מהמכשיר (מעקב · מחיקה) — הרשימה שבמסך היא העותק
+function gateRowsPut(mod, rows) { _wrote[mod] = (_wrote[mod] || 0) + 1; _rowsSave(mod, rows); }
+function gateRowsDrop() { if (lsGet(RESP_KEY)) lsRemove(RESP_KEY); }
+async function gateList(mod) {
+  var w = _wrote[mod] || 0, u = _uid(), r = await gateCall(mod, 'list');
+  if (u !== _uid()) return { net: true }; // המשתמש התחלף בזמן המשיכה
+  if (r.perm) _rowsSave(mod, null);
+  if (!Array.isArray(r.rows)) return r;
+  if (w !== (_wrote[mod] || 0)) return { rows: gateRows(mod) || r.rows }; // נכתב שינוי בזמן המשיכה — התשובה קדמה לו
+  _rowsSave(mod, r.rows);
+  return r;
+}
+
 // ── הקבצים ──
 // סיומת הקובץ — אותיות לטיניות וספרות בלבד, עד חמש
 function gateExt(file) { return (String(file && file.name || '').split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'bin'; }
@@ -188,4 +207,4 @@ async function gateOpen(path) {
   toast(r && r.login ? MSG_GATE_RELOGIN : r && r.perm ? MSG_FILE_NO_PERM : MSG_FILE_OPEN_FAIL, null, 'bad');
 }
 
-export { DKEY, deviceKey, GATE_KEY, gateCall, gateToken, gateExt, gateForget, gateLinks, gateLogin, gateOpen, gatePut, gateRenew, dbAuth, dbCheck };
+export { DKEY, deviceKey, GATE_KEY, RESP_KEY, gateCall, gateList, gateRows, gateRowsDrop, gateRowsPut, gateToken, gateExt, gateForget, gateLinks, gateLogin, gateOpen, gatePut, gateRenew, dbAuth, dbCheck };

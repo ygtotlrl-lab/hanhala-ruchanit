@@ -2,7 +2,10 @@
 // הכרטיס הסגור — השם, מתי נשלח, הטלפון ומצב המעקב; לחיצה פותחת את כל התשובות לפי חלקי הטופס, הקבצים, עמודות המעקב והפעולות.
 // כרטיס אחד פתוח בכל פעם (S['_' + p + 'Open']); החיפוש (S['_' + p + 'Q']) מסנן לפי שם, ומצייר את הרשימה בלבד — השדה אינו מאבד מיקוד.
 import { richShow } from '../../core/rich.js';
-import { esc } from '../../core/ui.js';
+import { MSG_PULL_STALE } from '../../core/util.js';
+import { esc, openModal, toast } from '../../core/ui.js';
+import { MSG_RESP_RELOGIN } from '../constants.js';
+import { gateList, gateRows } from '../gate.js';
 import { S } from '../state.js';
 import { hrDayHebFmt } from '../domain.hebdate.js';
 import { icon } from '../icons.js';
@@ -98,4 +101,26 @@ function respScreenHTML(o) {
     '<div class="rs-list" id="' + o.p + '-list">' + respListHTML(o) + '</div>';
 }
 
-export { respListHTML, respScreenHTML, respSections };
+// פתיחת התגובות — מיד מהעותק שבמכשיר, ואחריו מהשער: o.mod — המודול · o.id — המיכל · o.act — «נסה שוב» · o.set(rows) · o.paint() · o.list() — הרשימה בלבד · o.pass() · o.also — הבטחה שמחכים גם לה
+// ציור שאחרי המשיכה אינו דורס שדה שמקלידים בו: בחיפוש — הרשימה בלבד, ובשדה מעקב — בפעולה הבאה.
+async function respLoad(o) {
+  var had = gateRows(o.mod), was = had && JSON.stringify(had);
+  openModal(o.title, '<div class="en-full" id="' + o.id + '">' + (had ? '' : '<div class="ld">טוען…</div>') + '</div>', '', 'table');
+  if (had) { o.set(had); o.paint(); }
+  var r = (await Promise.all([gateList(o.mod), o.also]))[0];
+  var box = document.getElementById(o.id);
+  if (!box) return;
+  if (r.perm) { box.innerHTML = '<div class="ld">אין לך הרשאה לתגובות.</div>'; return; }
+  if (!r.rows) {
+    if (had) { toast(r.login ? MSG_RESP_RELOGIN : MSG_PULL_STALE, null, 'off'); return; }
+    box.innerHTML = r.login ? o.pass() : '<div class="ld">אין חיבור לשרת — נסו שוב עם רשת.</div><button class="retry-btn" data-act="' + o.act + '">נסה שוב</button>';
+    return;
+  }
+  if (was === JSON.stringify(r.rows) && !o.also) return;
+  o.set(r.rows);
+  var a = document.activeElement;
+  if (!a || !box.contains(a) || a.tagName !== 'INPUT') o.paint();
+  else if (a.type === 'search') o.list();
+}
+
+export { respLoad, respListHTML, respScreenHTML, respSections };

@@ -13,6 +13,7 @@ import { HR_PERMS_KEY, HR_ROWS_KINDS, HR_ROWS_READ_KEYS, HR_SCOPED, HR_SET_FLAT,
          KV_TABLE, MSG_PERMS_CHANGED_POST, MSG_PERMS_CHANGED_PRE, PEND_KV_PREFIX, PK_SET,
          PK_STUDENT } from './constants.js';
 import { AUTH, S, shell } from './state.js';
+import { gateRowsDrop } from './gate.js';
 import { hrStudentOn } from './domain.periods.js';
 import { icon } from './icons.js';
 
@@ -633,6 +634,7 @@ async function hrPushToCloud() {
 // הטבלאות שאינן לכל המשתמשים (HR_SCOPED) — מה שהמשתמש המחובר אינו רשאי לקרוא יורד מהעותק שבמכשיר,
 // בכניסה, בהחלפת משתמש, ביציאה ובשינוי ההרשאות; שורה שממתינה לדחיפה נשארת עד שתעלה — אחרת הכתיבה הייתה אובדת.
 function hrScopeMirror() {
+  if (!canAccess('forms')) gateRowsDrop();
   Object.keys(HR_SCOPED).forEach(function (t) {
     if (canAccess(HR_SCOPED[t].mod)) return;
     var rows = MIRROR[t] || [];

@@ -7,7 +7,7 @@ import { hrCfgGet, hrCfgLocalGet, hrSetPending } from '../domain.js';
 import { S } from '../state.js';
 import { hrDayHebFmt } from '../domain.hebdate.js';
 import { hebYearLabelFull } from '../../core/hebrew.js';
-import { gateCall } from '../gate.js';
+import { gateList, gateRows } from '../gate.js';
 import { pageUrl } from './contacts.js';
 
 var FORMS = [
@@ -91,7 +91,7 @@ function _cardHTML(f, cnt) {
       '<button class="btn out" data-act="' + f.k + '-view">' + icon('watch') + 'צפייה</button>' +
       '<button class="btn out" data-act="' + f.k + '-copy">' + icon('copy') + 'קישור</button></div></div>';
 }
-// המספרים — מהשער, ברקע: מה שנרשם השנה; בלי כניסה לשער או בלי רשת — התקציר מההגדרות נשאר
+// המספרים — מה שנרשם השנה; בלי עותק ובלי רשת — התקציר מההגדרות נשאר
 async function renderForms() {
   var box = document.getElementById('fm-list');
   if (!box) return;
@@ -103,11 +103,11 @@ async function renderForms() {
     var sub = document.getElementById('fm-sub-' + f.k);
     if (sub && !sub.dataset.n) sub.textContent = sm.line;
   });
-  FORMS.forEach(async function (f) {
-    var r = await gateCall(f.mod, 'list');
+  // המספרים — מיד מהעותק שבמכשיר, ואחריו מהשער
+  var count = function (f, rows) {
     var el = document.getElementById('fm-sub-' + f.k);
-    if (!el || !r || !Array.isArray(r.rows)) return;
-    var rows = r.rows, txt;
+    if (!el || !rows) return;
+    var txt;
     if (f.k === 'mt') {
       var c = (S._fmCfg && S._fmCfg.meeting_cfg) || hrCfgLocalGet('meeting_cfg') || {}, d = c.date;
       var now = rows.filter(function (x) { return !d || x.meet_date === d; });
@@ -119,6 +119,10 @@ async function renderForms() {
       txt = (y ? _yr(y) + ' · ' : '') + n + (n === 1 ? ' תגובה' : ' תגובות');
     }
     el.textContent = txt; el.dataset.n = '1';
+  };
+  FORMS.forEach(function (f) {
+    count(f, gateRows(f.mod));
+    gateList(f.mod).then(function (r) { count(f, r && r.rows); });
   });
 }
 

@@ -3,7 +3,7 @@
 import { richHTML } from '../../core/rich.js';
 import { MSG_DELETE } from '../../core/util.js';
 import { ask, closeModal, dragDef, esc, openModal, toast } from '../../core/ui.js';
-import { gateCall, gateOpen } from '../gate.js';
+import { gateCall, gateOpen, gateRowsPut } from '../gate.js';
 import { hebYearLabelFull } from '../../core/hebrew.js';
 import { ENROLL_DEFAULT, MSG_DEL_FAIL_NET, MSG_IMG_FAIL, MSG_IMG_NEED_NET, MSG_LINK_COPIED, MSG_RESP_DEL_PRE, MSG_RESP_RELOGIN, MSG_SAVE_FAIL_NET, TTL_ENROLL, TTL_RESP_PRE, TTL_SET_POST } from '../constants.js';
 import { AUTH, S, shell } from '../state.js';
@@ -12,7 +12,7 @@ import { icon } from '../icons.js';
 import { pageUrl } from './contacts.js';
 import { openAddStudent } from './students.js';
 import '../form-texts.js';
-import { respListHTML, respScreenHTML, respSections } from './resp.js';
+import { respLoad, respListHTML, respScreenHTML, respSections } from './resp.js';
 import { fcCardHTML, fcOnLabel, fcOpenId, fcStatusHTML, fcSw } from './forms.js';
 
 var ENROLL_PUBLIC = 'hr-public';
@@ -47,20 +47,12 @@ function enrollCfg() {
 function _yearLabel(y) { return hebYearLabelFull(y) || String(y); }
 
 // ── התגובות ──
-async function enrollResponses() {
-  openModal(TTL_RESP_PRE + TTL_ENROLL, '<div class="en-full" id="en-resp"><div class="ld">טוען…</div></div>', '', 'table');
-  var r = await _gate('list');
-  var box = document.getElementById('en-resp');
-  if (!box) return;
-  if (r.login) { box.innerHTML = _passHTML('en-resp'); return; }
-  if (r.perm) { box.innerHTML = '<div class="ld">אין לך הרשאה לתגובות.</div>'; return; }
-  if (r.net || r.error) { box.innerHTML = '<div class="ld">אין חיבור לשרת — התגובות נקראות רק עם רשת.</div><button class="retry-btn" data-act="en-resp">נסה שוב</button>'; return; }
-  S._enRows = r.rows || [];
-  if (S._enYear == null) {
-    var ys = S._enRows.map(function (x) { return x.school_year; });
-    S._enYear = ys.length ? Math.max.apply(null, ys) : null;
-  }
-  _respPaint();
+function enrollResponses() {
+  return respLoad({ mod: 'enroll', id: 'en-resp', act: 'en-resp', title: TTL_RESP_PRE + TTL_ENROLL, paint: _respPaint, list: _listPaint, pass: function () { return _passHTML('en-resp'); },
+    set: function (rows) {
+      S._enRows = rows;
+      if (S._enYear == null && rows.length) S._enYear = Math.max.apply(null, rows.map(function (x) { return x.school_year; }));
+    } });
 }
 // בלי חיבור לשער — אין כאן סיסמה: הצפייה נפתחת מהכניסה לאפליקציה בלבד, ולכן ההוראה היא לצאת ולהיכנס שוב, עם רשת
 function _passHTML(back) {
@@ -93,7 +85,7 @@ async function enrollTrack(el) {
   var r = await _gate('track', { id: el.getAttribute('data-en-id'), key: el.getAttribute('data-en-key'), value: el.value });
   if (r && r.ok) {
     var row = (S._enRows || []).filter(function (x) { return x.client_id === el.getAttribute('data-en-id'); })[0];
-    if (row) row.track = r.track;
+    if (row) { row.track = r.track; gateRowsPut('enroll', S._enRows); }
   } else toast(r && r.login ? MSG_RESP_RELOGIN : MSG_SAVE_FAIL_NET, null, 'bad');
 }
 function enrollFile(el) { return gateOpen(el.getAttribute('data-path')); }
@@ -105,6 +97,7 @@ async function enrollDelete(el) {
   var r = await _gate('delete', { id: id });
   if (!r || !r.ok) { toast(MSG_DEL_FAIL_NET, null, 'bad'); return; }
   S._enRows = (S._enRows || []).filter(function (x) { return x.client_id !== id; });
+  gateRowsPut('enroll', S._enRows);
   _respPaint();
 }
 // «הוספה למצבה» — טופס הוספת התלמיד, והשם כבר בו

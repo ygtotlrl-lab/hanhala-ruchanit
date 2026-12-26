@@ -9,7 +9,8 @@ import { canEdit, hrCfgGet, hrCfgLocalGet, hrCfgSet, hrSetPending } from '../dom
 import { icon } from '../icons.js';
 import { pageUrl } from './contacts.js';
 import { gatePassHTML, textsHTML, textsRead } from './enroll.js';
-import { gateCall } from '../gate.js';
+import { gateCall, gateRowsPut } from '../gate.js';
+import { respLoad } from './resp.js';
 import { hrDayHeb, hrDayHebFmt } from '../domain.hebdate.js';
 import { hebYearLabelFull } from '../../core/hebrew.js';
 import { fcCardHTML, fcOpenId, fcStatusHTML, fcSw } from './forms.js';
@@ -64,20 +65,15 @@ function meetingCfg() {
 }
 
 // ── התגובות — השיבוצים: לפי תלמיד (מי נרשם ולמי) או לפי רב ──
-async function meetingResponses() {
-  openModal(TTL_RESP_PRE + TTL_MEETING, '<div class="en-full" id="mt-resp"><div class="ld">טוען…</div></div>', '', 'table');
+function meetingResponses() {
   // ההגדרה — מהענן, כדי שהשעות ו«פתוח לשיבוץ» בכותרת יהיו המעודכנים ולא העותק שבמכשיר
-  var both = await Promise.all([_gate('list'), hrCfgGet(MT_KEY, true).catch(function () { return null; }), hrCfgGet('meeting_past', true).catch(function () { return null; })]);
-  var r = both[0], c = both[1], pp = both[2];
-  if (c && c.ok && c.value && !hrSetPending(MT_KEY)) S._mtCfg = c.value;
-  if (pp && pp.ok && Array.isArray(pp.value) && !hrSetPending('meeting_past')) S._mtPast = pp.value;
-  var box = document.getElementById('mt-resp');
-  if (!box) return;
-  if (r.login) { box.innerHTML = gatePassHTML('mt-resp'); return; }
-  if (r.perm) { box.innerHTML = '<div class="ld">אין לך הרשאה לתגובות.</div>'; return; }
-  if (r.net || r.error) { box.innerHTML = '<div class="ld">אין חיבור לשרת — התגובות נקראות רק עם רשת.</div><button class="retry-btn" data-act="mt-resp">נסה שוב</button>'; return; }
-  S._mtRows = r.rows || [];
-  _respPaint();
+  var also = Promise.all([hrCfgGet(MT_KEY, true).catch(function () { return null; }), hrCfgGet('meeting_past', true).catch(function () { return null; })]).then(function (both) {
+    var c = both[0], pp = both[1];
+    if (c && c.ok && c.value && !hrSetPending(MT_KEY)) S._mtCfg = c.value;
+    if (pp && pp.ok && Array.isArray(pp.value) && !hrSetPending('meeting_past')) S._mtPast = pp.value;
+  });
+  return respLoad({ mod: 'meeting', id: 'mt-resp', act: 'mt-resp', title: TTL_RESP_PRE + TTL_MEETING, also: also, set: function (rows) { S._mtRows = rows; }, paint: _respPaint,
+    list: function () { meetingSearch(S._mtQ || ''); }, pass: function () { return gatePassHTML('mt-resp'); } });
 }
 // המסך: הכותרת (היום, כמה משפחות וכמה פגישות) · מתג «לפי תלמיד» / «לפי רב» · חיפוש · הרשימה (#mt-list)
 // לפי תלמיד (ברירת המחדל) — כרטיס לכל משפחה שנרשמה: השם, השיעור, ומתחתם הפגישות לפי השעה; לפי רב — רק רבנים שיש להם פגישות, ובסוף מי שעוד בלי
@@ -186,6 +182,7 @@ async function meetingDelete(el) {
   var r = await _gate('delete', { id: id });
   if (!r || !r.ok) { toast(MSG_MEET_CANCEL_FAIL, null, 'bad'); return; }
   S._mtRows = (S._mtRows || []).filter(function (x) { return x.client_id !== id; });
+  gateRowsPut('meeting', S._mtRows);
   _respPaint();
 }
 
