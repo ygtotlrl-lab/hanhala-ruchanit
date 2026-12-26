@@ -13,7 +13,8 @@ import { HR_PERMS_KEY, HR_ROWS_KINDS, HR_ROWS_READ_KEYS, HR_SCOPED, HR_SET_FLAT,
          KV_TABLE, MSG_PERMS_CHANGED_POST, MSG_PERMS_CHANGED_PRE, PEND_KV_PREFIX, PK_SET,
          PK_STUDENT } from './constants.js';
 import { AUTH, S, shell } from './state.js';
-import { gateRowsDrop } from './gate.js';
+import { gateLinks, gateList, gateRows, gateRowsDrop } from './gate.js';
+import { fileScope, filesSync } from './files.js';
 import { hrStudentOn } from './domain.periods.js';
 import { icon } from './icons.js';
 
@@ -635,6 +636,7 @@ async function hrPushToCloud() {
 // בכניסה, בהחלפת משתמש, ביציאה ובשינוי ההרשאות; שורה שממתינה לדחיפה נשארת עד שתעלה — אחרת הכתיבה הייתה אובדת.
 function hrScopeMirror() {
   if (!canAccess('forms')) gateRowsDrop();
+  fileScope(canAccess);
   Object.keys(HR_SCOPED).forEach(function (t) {
     if (canAccess(HR_SCOPED[t].mod)) return;
     var rows = MIRROR[t] || [];
@@ -692,6 +694,8 @@ async function hrPullFromCloud() {
     if (ctxStale(_ep)) return;
     await hrScopedPull('hr_file_events');
     if (ctxStale(_ep)) return;
+    // הקבצים המצורפים והתגובות — ברקע, בלי לעכב את המשיכה
+    filesSync({ canAccess: canAccess, gateList: gateList, gateRows: gateRows, links: gateLinks });
     // הגדרה שממתינה לסנכרון אינה נדרסת — הערך המקומי טרם עלה.
     var abR = await hrCfgGet('absence_reasons');
     if (ctxStale(_ep)) return;

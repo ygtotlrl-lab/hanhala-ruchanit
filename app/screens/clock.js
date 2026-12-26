@@ -5,6 +5,7 @@
 // החתמה שנחסמה (מחוץ לטווח, בלי מיקום או במיקום לא מדויק) — שאלה אם לשלוח בכל זאת לאישור המנהל: כן — החתמה מרחוק (remote), שנספרת ומסומנת «מרחוק»; לא — נשארת ניסיון שנחסם.
 // הקריאה — מ-hr_clock (RLS: שלי ושדיווחתי, והמנהל — הכל), ועותק במכשיר — כך שההחתמות והדוח מוצגים גם בלי רשת.
 // התצוגה במסך, האקסל החודשי והרדיוס — למנהל, בכרטיס «שעון נוכחות» שבהגדרות המערכת (clockAdminRender).
+import { fileOpen } from '../files.js';
 import { fnUrl, getDeviceId, netTimeout } from '../../core/util.js';
 import { authVerify, isAdminOf, usersGet } from '../../core/auth.js';
 import { ask, esc, openModal, toast } from '../../core/ui.js';
@@ -404,16 +405,10 @@ function clockFileDel(el) {
   var l = document.getElementById('ck-flist');
   if (l) l.innerHTML = _filesHTML();
 }
-// פתיחת קובץ מצורף — קישור חתום לשעה מהשרת, שבודק שהוא שלי, שדיווחתי אותו, או שאני מנהל (כמו gateOpen)
-async function clockFileOpen(el) {
+// פתיחת קובץ מצורף — מהעותק שבמכשיר (app/files.js), ובלעדיו — קישור חתום לשעה מהשרת, שבודק שהוא שלי, שדיווחתי אותו, או שאני מנהל (כמו gateOpen)
+function clockFileOpen(el) {
   var path = el.getAttribute('data-path');
-  if (!navigator.onLine) { toast('פתיחת קובץ דורשת חיבור לרשת', null, 'off'); return; }
-  var w = window.open('', '_blank');
-  try {
-    var r = await _call({ a: 'file', path: path });
-    if (r.status !== 200 || !r.body.url) throw new Error(String(r.status));
-    if (w) w.location.href = r.body.url; else window.location.href = r.body.url;
-  } catch (e) { if (w) w.close(); toast('הקובץ לא נפתח — נסו שוב', null, 'bad'); }
+  return fileOpen(path, async function () { var r = await _call({ a: 'file', path: path }); return r.status === 200 ? r.body : null; }, '');
 }
 
 // ── ההחתמה ──

@@ -392,3 +392,13 @@ textarea.en-txr{width:100%;resize:vertical}
 .mt-clsh{display:flex;align-items:baseline;gap:var(--sp-3);margin-top:var(--sp-4);padding:0 var(--sp-2) var(--sp-1);border-bottom:1.5px solid var(--border);font-size:var(--fs-3);font-weight:700;color:var(--brand)}
 .mt-clsh:first-child{margin-top:0}
 .mt-clsh span{font-size:var(--fs-2);font-weight:500;color:var(--text-3)}
+
+/* קובץ מצורף — חלון מעל הכל (app/files.js); הקשה מגדילה, והגלילה לשני הכיוונים */
+.fv{position:fixed;inset:0;z-index:var(--z-6);display:flex;flex-direction:column;background:var(--bg)}
+.fv-bar{flex:none;display:flex;justify-content:flex-end;gap:var(--sp-4);padding:calc(var(--sp-4) + env(safe-area-inset-top)) var(--sp-5) var(--sp-4);border-bottom:1px solid var(--border);background:var(--card)}
+.fv-bd{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:var(--sp-4);padding:var(--sp-4)}
+.fv-bd > *{margin:0 auto}
+.fv-bd > .view-spin,.fv-no{margin:auto}
+.fv-bd img,.fv-bd canvas{flex:none;width:100%;max-width:900px;height:auto;cursor:zoom-in}
+.fv-bd.big{align-items:flex-start}
+.fv-bd.big img,.fv-bd.big canvas{width:220%;max-width:none;margin:0;cursor:zoom-out}

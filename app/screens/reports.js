@@ -18,6 +18,7 @@ import { contactsStaff } from './contacts.js';
 import { icon } from '../icons.js';
 import { hrFirstMonthKey, hrKeyParts, hrMonthKey, hrMonthKeyAdd, hrMonthKeyNow, hrStudentInHebMonth } from '../domain.periods.js';
 import { gateLinks } from '../gate.js';
+import { fileGet } from '../files.js';
 
 // ── הסולם והרף ──
 var RP_SCALE = ['מצוין מאוד', 'מצוין', 'טוב מאוד', 'כמעט טוב מאוד', 'טוב', 'כמעט טוב', 'מספיק', 'מספיק בקושי', 'בלתי מספיק'];
@@ -393,15 +394,19 @@ async function _scanPages(comp, sts) {
     var r = comp[String(s.client_id)]; if (!r) return;
     Object.keys(r.exams).forEach(function (n) { var e = r.exams[n]; if (e && e.scan) paths[e.scan] = 1; });
   });
-  var urls = await gateLinks(Object.keys(paths), 'forever'), out = {}, fail = 0;
-  await Promise.all(Object.keys(urls).map(async function (p) {
+  // מהעותק שבמכשיר, ומה שחסר — מהשער
+  var here = {}, out = {}, fail = 0;
+  await Promise.all(Object.keys(paths).map(async function (p) { var b = await fileGet(p); if (b) here[p] = b; }));
+  var urls = await gateLinks(Object.keys(paths).filter(function (p) { return !here[p]; }), 'forever');
+  var got = Object.keys(here).concat(Object.keys(urls));
+  await Promise.all(got.map(async function (p) {
     try {
-      var res = await fetch(urls[p]); if (!res.ok) throw new Error(res.status);
-      var blob = await res.blob();
+      var blob = here[p];
+      if (!blob) { var res = await fetch(urls[p]); if (!res.ok) throw new Error(res.status); blob = await res.blob(); }
       out[p] = /\.pdf$/i.test(p) || blob.type === 'application/pdf' ? await _pdfPages(blob) : await _imgPages(blob);
     } catch (e) { fail++; console.warn('[rp-scan]', p, e); }
   }));
-  if (fail || Object.keys(urls).length < Object.keys(paths).length) toast(MSG_RP_EXAMS_PART, null, 'warn');
+  if (fail || got.length < Object.keys(paths).length) toast(MSG_RP_EXAMS_PART, null, 'warn');
   return out;
 }
 

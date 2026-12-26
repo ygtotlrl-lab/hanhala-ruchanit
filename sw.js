@@ -45,6 +45,7 @@ var CORE = [
   './app/domain.reg.js',
   './app/domain.exam.js',
   './app/gate.js',
+  './app/files.js',
   './app/capture.js',
   './app/domain.periods.js',
   './app/screens/attend.js',
@@ -78,7 +79,9 @@ var CORE = [
 // האפליקציה אינה רצה בלי supabase — createClient זורק והסקריפט המוטבע כולו נעצר
 var CDN_ASSETS = [
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.js',
-  'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js'
+  'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js',
+  'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js',
+  'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'
 ];
 
 importScripts('./core/sw.js');
