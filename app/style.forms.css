@@ -60,18 +60,19 @@
 .rp-fill-cls{font-size:var(--fs-2);font-weight:700;color:var(--text-3);text-align:center}
 .rp-fill-name{font-size:var(--fs-3);font-weight:600}
 
-/* השורה העליונה של המסך — שני רכיבים לכל היותר: הלשוניות בכרטיס לבן מימין, ומשמאל הרכיב של הלשונית:
-   התאריך · החודש · הייצוא. מ-1000px — בשורה אחת, ובפחות מזה — זה מעל זה, במרכז */
-.at-top{display:flex;flex-direction:column;align-items:stretch;gap:var(--sp-5);margin-bottom:var(--sp-7);padding-bottom:var(--sp-6);border-bottom:2px solid color-mix(in srgb,var(--brand-ink) 14%,transparent)}
+/* השורה העליונה של המסך — שני רכיבים לכל היותר: הלשוניות מימין, יושבות על הקו המפריד, והנבחרת בקו עבה עליו; ומשמאל הרכיב של הלשונית:
+   התאריך · החודש · הייצוא. מ-1000px — בשורה אחת על אותו קו, ובפחות מזה — הלשוניות על הקו לכל הרוחב, והרכיב מתחתיהן */
+.at-top{--line:2px solid color-mix(in srgb,var(--brand-ink) 14%,transparent);display:flex;flex-direction:column;align-items:stretch;gap:var(--sp-5);margin-bottom:var(--sp-7);padding-bottom:var(--sp-4);border-bottom:var(--line)}
+.at-top:has(.at-tabs){padding:0;border:0}
 .at-top > *{min-width:0;box-sizing:border-box;margin:0}
-.at-tabs{display:flex;gap:var(--sp-1);padding:var(--sp-2);background:var(--card);border-radius:var(--r-6);box-shadow:0 1px 3px rgba(20,40,80,.08)}
+.at-tabs{display:flex;border-bottom:var(--line)}
 .at-top-e{display:flex;align-items:center;justify-content:center;gap:var(--sp-4)}
 .at-top > .hidden,.inner:has(> div > [id$="-reg-list"]:not(.hidden)) .at-top-reg{display:none}
 .at-top-reg .hc-trigger{flex-direction:row-reverse;gap:var(--sp-4);padding:0;border:0;background:none;font-size:var(--fs-4);font-weight:700;white-space:nowrap}
 .at-top-reg .hc-trigger-ico{flex:none;width:42px;height:42px;margin:0;opacity:1;border-radius:50%;background:var(--card);box-shadow:0 1px 3px rgba(20,40,80,.08);color:var(--brand-ink);display:grid;place-items:center}
 .at-top-reg .hc-trigger-ico .ico{width:19px;height:19px;margin:0}
-/* הניווט בין החודשים — תאום של כרטיס הלשוניות, באותו גובה; הרוחב קבוע, והחצים אינם זזים בין חודש לחודש */
-.mnav{display:flex;align-items:center;width:250px;padding:var(--sp-2);box-sizing:border-box;background:var(--card);border-radius:var(--r-6);box-shadow:0 1px 3px rgba(20,40,80,.08)}
+/* הניווט בין החודשים — החודש והשנה וחץ בכל צד, בלי כרטיס; הרוחב קבוע, והחצים אינם זזים בין חודש לחודש */
+.mnav{display:flex;align-items:center;width:240px}
 .mnav b{flex:1;text-align:center;font-size:var(--fs-4);font-weight:800;color:var(--brand-ink);white-space:nowrap}
 .mnav button{flex:none;width:42px;height:42px;padding:0;border:0;border-radius:50%;background:none;color:var(--brand-ink);cursor:pointer;display:grid;place-items:center}
 .mnav button:disabled{cursor:default}
@@ -80,16 +81,18 @@
 @media (hover:hover){.mnav button:not(:disabled):hover{background:var(--brand-soft)}}
 .at-top :is(.export-xls-btn,.export-pdf-btn){height:40px;padding:0 var(--sp-6);display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-3);border-width:1.5px;border-radius:var(--r-7);font-weight:700}
 .at-top + .fchips{margin-top:0}
+.at-tab-btn,.at-tab-btn-on{flex:1;min-width:0;min-height:50px;margin-bottom:-2px;padding:4px var(--sp-2) 0;border:0;border-bottom:4px solid transparent;background:none;display:inline-flex;align-items:center;justify-content:center;font-family:Heebo;font-size:18px;white-space:nowrap;cursor:pointer;transition:color var(--dur-3),border-color var(--dur-3)}
+.at-tab-btn{color:var(--text-2);font-weight:600}
+.at-tab-btn-on{color:var(--brand-ink);font-weight:800;border-bottom-color:var(--brand-ink)}
 @media (min-width:1000px){
-  .at-top{flex-direction:row;align-items:center;justify-content:space-between;min-height:58px}
-  .at-tabs{flex:0 0 380px}
+  .at-top,.at-top:has(.at-tabs){flex-direction:row;align-items:flex-end;justify-content:space-between;border-bottom:var(--line)}
+  .at-tabs{border:0;gap:36px}
+  .at-tab-btn,.at-tab-btn-on{flex:none;min-height:54px;padding-inline:4px}
+  .at-top:has(.at-tabs) .at-top-e{padding-bottom:var(--sp-3)}
 }
-.at-tab-btn,.at-tab-btn-on{flex:1;min-width:0;min-height:42px;display:inline-flex;align-items:center;justify-content:center;border:none;cursor:pointer;font-family:Heebo;font-size:var(--fs-4);white-space:nowrap;padding:0 var(--sp-3);border-radius:var(--r-7);transition:background var(--dur-3),color var(--dur-3)}
-.at-tab-btn{background:none;color:var(--text-2);font-weight:600}
-.at-tab-btn-on{background:var(--bar);color:var(--brand-ink);font-weight:700}
 /* טלפון צר — הכל נשאר בשורה אחת, בלי גלישה */
 @media not all and (min-width:400px){
-  .at-tab-btn,.at-tab-btn-on{font-size:var(--fs-3);padding:0 var(--sp-2)}
+  .at-tab-btn,.at-tab-btn-on{font-size:var(--fs-4)}
   .sess-grid .sess-pick-btn:not(.on) .sp-go{display:none}
   .home-date{gap:var(--sp-3)}
   .home-date .stx-btn{height:40px;padding:0 var(--sp-4)}

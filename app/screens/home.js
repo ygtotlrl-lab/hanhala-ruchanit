@@ -1,7 +1,7 @@
 // app/screens/home.js — מסך הראשי
 import { dayToday } from '../../core/util.js';
 import { S, shell } from '../state.js';
-import { getStudents, hrAwayAbsences, hrDayWin, hrMarks, hrMirrorRecs, hrStudentsPull } from '../domain.js';
+import { getStudents, hrAwayAbsences, hrDayWin, hrMarks, hrMirrorRecs, hrRingHTML, hrStudentsPull } from '../domain.js';
 import { HR_STREAMS, hrIsLate, hrPullSessions } from '../domain.sessions.js';
 import { icon } from '../icons.js';
 import { hrStudentOn } from '../domain.periods.js';
@@ -12,12 +12,7 @@ function screenHomeHTML() {
 <div class="pg on pg-home" id="pg-home">
   <div class="kpi-wrap">
     <div class="home-date"><span class="home-date-ic">${icon('calendar')}</span><div class="home-date-t"><span class="home-dow" id="home-dow"></span><strong class="home-heb" id="home-heb"></strong></div>${statsHomeHTML()}</div>
-    <div class="kpis">
-      <div class="kpi"><span class="kpi-ic">${icon('students')}</span><span class="kpi-l">תלמידים רשומים</span><div class="kpi-n" id="s-tot">–</div></div>
-      <div class="kpi"><span class="kpi-ic">${icon('home')}</span><span class="kpi-l">נוכחים בישיבה</span><div class="kpi-n" id="s-pre">–</div></div>
-      <div class="kpi"><span class="kpi-ic">${icon('bad')}</span><span class="kpi-l">חיסורים בסדרים</span><div class="kpi-n" id="s-abs">–</div></div>
-      <div class="kpi"><span class="kpi-ic">${icon('attend')}</span><span class="kpi-l">נוכחות בסדרים</span><div class="kpi-n" id="s-rate">–</div></div>
-    </div>
+    <div class="tdy" id="home-today"></div>
   </div>
   <div class="mods-wrap">
     <div class="mods-lbl">מודולים</div>
@@ -50,7 +45,7 @@ async function refreshDashStats() {
   }).length;
 
   // סדר שנמחק נשאר במערך כסימון — ולכן מסוננים המחוקים.
-  // מהזיכרון או מהמראה, בלי להמתין לרשת — הקוביות מתמלאות מיד, ומתעדכנות אחרי המשיכה (hrPullDraw)
+  // מהזיכרון או מהמראה, בלי להמתין לרשת — הכרטיסים מתמלאים מיד, ומתעדכנים אחרי המשיכה (hrPullDraw)
   var atData = (S._atData || hrMirrorRecs('hr_sessions') || [])
     .filter(function(r){ return !(r && r.deleted); });
   var todaySess = atData.filter(function(r){ return r.session_date === todayIso; });
@@ -66,22 +61,21 @@ async function refreshDashStats() {
 
   // אחוז נוכחות: נוכחים ומאחרים מתוך מי שסומן נוכח או נעדר (e · x) — תלמיד שטרם סומן, באישור או בבית אינו נספר,
   // אחרת סדר שנפתח ועוד לא מולא היה מוריד את האחוז
-  var rateStr;
-  var denom = presMarks + absCount;
-  rateStr = denom > 0 ? Math.round(presMarks / denom * 100) + '%' : '—';
-
-  var totEl = document.getElementById('s-tot');
-  var preEl = document.getElementById('s-pre');
-  var absEl = document.getElementById('s-abs');
-  var rateEl = document.getElementById('s-rate');
-  if(totEl) totEl.textContent = activeSts.length;
-  if(preEl) preEl.textContent = presentCount;
-  if(absEl) absEl.textContent = absCount;
-  if(rateEl) rateEl.textContent = rateStr;
+  var denom = presMarks + absCount, rate = denom > 0 ? Math.round(presMarks / denom * 100) : null;
+  var tot = activeSts.length, el = document.getElementById('home-today');
+  function card(t, ring, rows) {
+    return '<div class="tdy-c">' + ring + '<div class="tdy-t"><h3>' + t + '</h3>' + rows.map(function (r) {
+      return '<div class="tdy-r"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>'; }).join('') + '</div></div>';
+  }
+  if (el) el.innerHTML =
+    card('בישיבה היום', hrRingHTML(presentCount, 'נוכחים', [{ p: tot ? presentCount / tot * 100 : 0, c: 'var(--brand-ink)' }]),
+      [['תלמידים', tot], ['אינם נוכחים', tot - presentCount]]) +
+    card('בסדרים היום', hrRingHTML(rate === null ? '—' : rate + '%', 'נוכחות', [{ p: rate || 0, c: 'var(--brand-ink)' }]),
+      [['סדרים שנפתחו', todaySess.length], ['חיסורים', absCount]]);
 }
 
 // הליבה עלתה עם הדף (bootRun ב-app/main.js) — כאן רק המשיכה והציור של המסך.
-// הקוביות מציגות את היום בלבד — ולכן נמשכים התלמידים וסדרי הנוכחות של היום, במקביל («מסך מציג מיד ומרענן ברקע» · «משיכה מסוננת בשרת»);
+// הכרטיסים מציגים את היום בלבד — ולכן נמשכים התלמידים וסדרי הנוכחות של היום, במקביל («מסך מציג מיד ומרענן ברקע» · «משיכה מסוננת בשרת»);
 // המשיכה המלאה שייכת לסנכרון ולגיבוי, לא למסך.
 async function loadDash(){
   refreshDashStats();

@@ -9,7 +9,7 @@ import { LBL_DEACT, LBL_REACT, MSG_DEACT_ASK_POST, MSG_DEACT_ASK_PRE, MSG_PL_NO_
 import { AUTH, S, shell } from '../state.js';
 import { _hrStudentsRaw, _hrStudentsSaveRaw, getAbsenceReasons, getActiveAbsences, hrAwayAbsences, getStudents,
          canAccess, hrAtOfLocal, hrCfgLocalGet, hrCfgSet, hrStudentCloudGet, hrSortStatuses, hrSortStudents, modalOpen,
-         hrFilterChips, saveStudents, tyCls, uiShown } from '../domain.js';
+         hrFilterChips, hrRingHTML, saveStudents, tyCls, uiShown } from '../domain.js';
 import { _hcBuild, _hcFmt, _hcGet, _hcH, hrFmtAt, hrTodayHebFmt } from '../domain.hebdate.js';
 import { HR_STREAMS, hrRefreshApprovalMarks } from '../domain.sessions.js';
 import { HR_PER, hrMonthKey, hrMonthKeyNow, hrStudentListed } from '../domain.periods.js';
@@ -190,14 +190,10 @@ function renderStudents(){
     else if(act.some(function(a){return a.type==='suspended';}))susp++;
     else absent++;
   });
-  // הסיכום — ארבעה תאים: סה״כ · נוכחים · אינם נוכחים · השעיה.
-  if(sumEl){sumEl.classList.add('st-summary-on');sumEl.innerHTML=
-    '<div class="sum-cells">'+
-      '<div class="sum-cell"><span class="sum-n">'+activeSts.length+'</span><span class="sum-l">סה״כ תלמידים</span></div>'+
-      '<div class="sum-cell"><span class="sum-n">'+present+'</span><span class="sum-l">נוכחים</span></div>'+
-      '<div class="sum-cell"><span class="sum-n">'+absent+'</span><span class="sum-l">אינם נוכחים</span></div>'+
-      '<div class="sum-cell"><span class="sum-n">'+susp+'</span><span class="sum-l">השעיה</span></div>'+
-    '</div>';}
+  // הסיכום — טבעת הנוכחות בפועל, ולצדה המקרא: שורה לכל מספר, האייקון בגוון של החלק שלו בטבעת.
+  var nAll=activeSts.length||1,row=function(ico,cls,lbl,n){return '<div class="sum-r"><span class="sum-ic '+cls+'">'+icon(ico)+'</span><span>'+lbl+'</span><b>'+n+'</b></div>';};
+  if(sumEl)sumEl.innerHTML=hrRingHTML(present,'נוכחים',[{p:present/nAll*100,c:'var(--brand-ink)'},{p:absent/nAll*100,c:'var(--sum-2)'},{p:susp/nAll*100,c:'var(--sum-3)'}])+
+    '<div class="sum-l">'+row('students','','סה״כ תלמידים',activeSts.length)+row('home','c2','אינם נוכחים',absent)+row('suspended','c3','השעיה',susp)+'</div>';
   var tbody=document.getElementById('students-tbody');
   if(!tbody)return;
   var html='';

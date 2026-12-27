@@ -876,7 +876,15 @@ function hrFilterChips(items, cur, act) {
   }).join('');
 }
 
-// הניווט בין החודשים — בהשגחה, בסטטיסטיקה ובדוחות: כרטיס לבן כמו של הלשוניות, החודש והשנה באמצע וחץ בכל צד.
+// טבעת הנוכחות — בראשי ובמצבה: המספר ושמו באמצע, והחלקים [{ p — אחוז, c — גוון }] מתמלאים מימין לשמאל, הראשון ראשון.
+function hrRingHTML(n, lbl, parts) {
+  var at = 100, stops = [];
+  parts.forEach(function (x) { var to = Math.max(0, at - x.p); stops.unshift(x.c + ' ' + to.toFixed(2) + '% ' + at.toFixed(2) + '%'); at = to; });
+  if (at > 0) stops.unshift('var(--bar) 0 ' + at.toFixed(2) + '%');
+  return '<div class="ring" style="--g:' + stops.join(',') + '"><div><b>' + n + '</b><span>' + esc(lbl) + '</span></div></div>';
+}
+
+// הניווט בין החודשים — בהשגחה, בסטטיסטיקה ובדוחות: החודש והשנה באמצע וחץ בכל צד.
 function hrMonthNav(act, name, year, hasPrev, hasNext) {
   var b = function (dir, on, ico, lbl) {
     return '<button type="button" data-act="' + act + '" data-dir="' + dir + '"' + (on ? '' : ' disabled') + ' aria-label="' + lbl + '">' + icon(ico) + '</button>';
@@ -884,7 +892,7 @@ function hrMonthNav(act, name, year, hasPrev, hasNext) {
   return '<div class="mnav">' + b(-1, hasPrev, 'prev', 'החודש הקודם') + '<b>' + esc(name + ' ' + year) + '</b>' + b(1, hasNext, 'next', 'החודש הבא') + '</div>';
 }
 
-export { hrFilterChips, hrMonthNav, hrScopeMirror, HR_MIRROR_STREAMS, _hrCleanCfg, hrStudentCloudGet,
+export { hrFilterChips, hrMonthNav, hrRingHTML, hrScopeMirror, HR_MIRROR_STREAMS, _hrCleanCfg, hrStudentCloudGet,
          _hrMarkSynced, _hrStudentsRaw, _hrStudentsSaveRaw,
          atDefaultCfg, atvCls, canAccess, canEdit, getAbsenceReasons, getActiveAbsences, hrAwayAbsences,
          getStudents, hrApplyPerms, hrAtOfLocal, hrLocalOfAt, hrCfgGet, hrCfgLocalGet,
