@@ -21,7 +21,7 @@ import { hrStudentOn } from './domain.periods.js';
 
 function hrRegHTML(st) {
   var p=st.p;
-  var filler=`<label class="${st.exam?'at-top-s':'at-top-e'} at-top-reg" data-slot="reg"><span>ממלא</span><input id="${p}-filler" placeholder="שם הממלא"></label>`;
+  var filler=`<label class="${st.exam?'at-top-s':'at-top-e'} at-top-reg" data-slot="reg"><i class="at-fill-ic">${icon('user')}</i><span class="at-fill-t"><small>ממלא</small><input id="${p}-filler" placeholder="שם הממלא"></span></label>`;
   return `
 <div class="pg" id="pg-${st.kind}">
   <div class="inner">

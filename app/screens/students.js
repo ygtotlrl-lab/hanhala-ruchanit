@@ -23,11 +23,12 @@ function screenStudentsHTML() {
 <!-- Summary Bar -->
 <div id="st-summary" class="st-summary"></div>
 
-<!-- הסינון, ולצדו הכלים: ניהול רשימה · הדפסה; והחיפוש — בשורה משלו בטלפון, ובאותה שורה במסך רחב -->
+<!-- הסינון, החיפוש, ומשמאלו הכלים: ניהול רשימה · הדפסה — בשורה אחת במסך רחב; ובטלפון הסינון בשורה משלו -->
 <div class="st-add-row">
 <div id="class-tabs-row" class="fchips" role="tablist" aria-label="סינון לפי שיעור"></div>
-<button id="btn-manage-list" class="hidden st-tool" data-act="manage-list-open" aria-label="ניהול רשימה" title="ניהול רשימה">${icon('settings')}</button><button class="st-tool" data-act="students-print" aria-label="הדפסה" title="הדפסה">${icon('print')}</button><input type="file" aria-label="קובץ ייבוא תלמידים" id="import-file-input" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" class="import-file" data-chg="import-students">
+<input type="file" aria-label="קובץ ייבוא תלמידים" id="import-file-input" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" class="import-file" data-chg="import-students">
 <div class="sw" id="sw-inner">${comboHTML('student', { id: 'st-search', qid: 'search-st', label: 'חיפוש תלמיד', placeholder: 'חיפוש תלמיד...' })}</div>
+<button id="btn-manage-list" class="hidden st-tool" data-act="manage-list-open" aria-label="ניהול רשימה" title="ניהול רשימה">${icon('settings')}</button><button class="st-tool" data-act="students-print" aria-label="הדפסה" title="הדפסה">${icon('print')}</button>
 </div>
 
 

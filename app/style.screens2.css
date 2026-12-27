@@ -286,19 +286,21 @@
 .stx-h{display:flex;flex-direction:column;gap:var(--sp-1);padding:var(--sp-6) var(--sp-6) var(--sp-4);border-bottom:1px solid var(--border);position:relative}
 .stx-h b{font-size:var(--fs-4);font-weight:700;color:var(--brand-ink)}
 .stx-h small{font-size:var(--fs-1);color:var(--text-3);font-weight:500}
-.stx-b{padding:var(--sp-6);flex:1}
-.stx-empty{color:var(--text-3);text-align:center;font-size:var(--fs-3);padding:var(--sp-6) 0;height:100%;display:flex;align-items:center;justify-content:center}
+/* הפס שמעל ההשוואות — בתחתית הכרטיס, כך שהוא באותו גובה בשני כרטיסים שזה לצד זה */
+.stx-b{padding:var(--sp-6);flex:1;display:flex;flex-direction:column}
+.stx-b > :is(.stx-big,.stx-duo){flex:1}
+.stx-empty{color:var(--text-3);text-align:center;font-size:var(--fs-3);padding:var(--sp-6) 0;flex:1;display:flex;align-items:center;justify-content:center}
 .stx-note{font-size:var(--fs-2);color:var(--text-2);margin-top:var(--sp-5);text-align:center}
 
 /* מספר גדול ומתחתיו ההשוואות */
 .stx-big{display:flex;flex-direction:column;align-items:center;gap:var(--sp-2);text-align:center}
 .stx-big-n{font-size:calc(var(--fs-6) * 1.6);font-weight:800;color:var(--brand-ink);line-height:var(--lh-1);font-variant-numeric:tabular-nums}
-.stx-big-l{font-size:var(--fs-2);color:var(--text-3)}
-.stx-ds{display:flex;justify-content:center;align-self:stretch;margin-top:var(--sp-5);padding-top:var(--sp-5);border-top:1px solid var(--border)}
+.stx-big-l{font-size:var(--fs-2);color:var(--text-3);margin-bottom:var(--sp-3)}
+.stx-ds{display:flex;justify-content:center;align-self:stretch;margin-top:auto;padding-top:var(--sp-5);border-top:1px solid var(--border)}
 .stx-d{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:var(--sp-1);padding:0 var(--sp-4);text-align:center}
 .stx-d + .stx-d{border-inline-start:1px solid var(--border)}
 .stx-d em{font-style:normal;font-size:var(--fs-1);font-weight:500;color:var(--text-3)}
-.stx-d b{display:inline-flex;align-items:center;gap:var(--sp-1);font-size:var(--fs-4);font-weight:800;color:var(--text-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.stx-d b{min-height:calc(var(--fs-4) * 1.6);display:inline-flex;align-items:center;gap:var(--sp-1);font-size:var(--fs-4);font-weight:800;color:var(--text-2);font-variant-numeric:tabular-nums;white-space:nowrap}
 .stx-d-good b{color:var(--ok)}
 .stx-d-bad b{color:var(--bad)}
 .stx-d-na b{font-size:var(--fs-2);font-weight:600;color:var(--text-3)}
@@ -307,8 +309,8 @@
 .stx-arr.up .ico{transform:rotate(180deg)}
 
 /* השנה מול אשתקד */
-.stx-duo{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-4)}
-.stx-duo-c{display:flex;flex-direction:column;align-items:center;gap:var(--sp-2);padding:var(--sp-5);border-radius:var(--r-4);background:var(--brand-soft)}
+.stx-duo{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-4);margin-bottom:var(--sp-5)}
+.stx-duo-c{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--sp-2);padding:var(--sp-5);border-radius:var(--r-4);background:var(--brand-soft)}
 .stx-duo-c span{font-size:var(--fs-2);color:var(--text-2);font-weight:600}
 .stx-duo-c b{font-size:var(--fs-6);font-weight:800;color:var(--brand-ink);font-variant-numeric:tabular-nums}
 .stx-duo-ly{background:var(--card-2)}
