@@ -876,7 +876,16 @@ function hrFilterChips(items, cur, act) {
   }).join('');
 }
 
-export { hrFilterChips, hrScopeMirror, HR_MIRROR_STREAMS, _hrCleanCfg, hrStudentCloudGet,
+// הניווט בין החודשים — בהשגחה, בסטטיסטיקה ובדוחות: אייקון בעיגול · החודש ומתחתיו השנה · ושני החצים בכפתור אחד.
+function hrMonthNav(act, name, year, hasPrev, hasNext) {
+  var b = function (dir, on, ico, lbl) {
+    return '<button type="button" data-act="' + act + '" data-dir="' + dir + '"' + (on ? '' : ' disabled') + ' aria-label="' + lbl + '">' + icon(ico) + '</button>';
+  };
+  return '<div class="mnav"><span class="at-ic">' + icon('calendar') + '</span><span class="mnav-t"><b>' + esc(name) + '</b><small>' + esc(year) + '</small></span>' +
+    '<span class="mnav-a">' + b(-1, hasPrev, 'prev', 'החודש הקודם') + b(1, hasNext, 'next', 'החודש הבא') + '</span></div>';
+}
+
+export { hrFilterChips, hrMonthNav, hrScopeMirror, HR_MIRROR_STREAMS, _hrCleanCfg, hrStudentCloudGet,
          _hrMarkSynced, _hrStudentsRaw, _hrStudentsSaveRaw,
          atDefaultCfg, atvCls, canAccess, canEdit, getAbsenceReasons, getActiveAbsences, hrAwayAbsences,
          getStudents, hrApplyPerms, hrAtOfLocal, hrLocalOfAt, hrCfgGet, hrCfgLocalGet,

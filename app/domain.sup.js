@@ -5,7 +5,7 @@ import { sessUserId, usersNameOf } from '../core/auth.js';
 import { ask, closeModal, esc, openModal, toast } from '../core/ui.js';
 import { ABS_TYPE_ICON, HR_ALERT_ABS, HR_ALERT_LATE, HR_CLS_CHIP, MSG_CARE_MISSING, MSG_CARE_SAVED, MSG_DELETED_MARK, MSG_DEL_CARE_BODY, MSG_EDIT_MARK, MSG_LATE_OVER_30, MSG_MARK_UPDATED, MSG_MONTH_DETAIL, MSG_NEED_MINUTES, MSG_ROW_MISSING } from './constants.js';
 import { S } from './state.js';
-import { atvCls, getActiveAbsences, getStudents, hrDayWin, hrFilterChips, hrMarks, hrSortStudents, hrSupervisionAccess } from './domain.js';
+import { atvCls, getActiveAbsences, getStudents, hrDayWin, hrFilterChips, hrMonthNav, hrMarks, hrSortStudents, hrSupervisionAccess } from './domain.js';
 import { _hcMN, _hcYL, hrDayHeb, hrDayHebFmt, hrHebMonthWin, hrSessHeb } from './domain.hebdate.js';
 import { hebDayLabel } from '../core/hebrew.js';
 import { hrCachedArr, hrCachedCfg, hrCfgOf, hrDow, hrIsPrayer, hrLiveTreats, hrLoadData, hrLoadTreats, hrMarkLabels, hrPullCfg, hrPullSessions, hrPullTreats, hrRenderTodaySessions, hrSaveCfg, hrSaveData, hrSaveTreats, hrSortAbsenceRows, hrSortSupRecords, hrSupMonth } from './domain.sessions.js';
@@ -55,12 +55,7 @@ function _hrSupPaint(st, el, rawData, rawTreats) {
   var hasPrev=!!pk&&pk>=hrFirstMonthKey();
   var hasNext=!!nk&&nk<=hrMonthKeyNow();
 
-  var navStyle='sup-nav';
-  document.getElementById(p+'-top-month').innerHTML='<div class="sup-nav-bar">'+
-    '<button data-act="'+p+'-sup-nav" data-dir="-1" class="'+navStyle+(hasPrev?'':' sup-nav-off')+'"'+(hasPrev?'':' disabled')+' aria-label="החודש הקודם">'+icon('prev')+'</button>'+
-    '<span class="sup-nav-label">'+mLabel+'</span>'+
-    '<button data-act="'+p+'-sup-nav" data-dir="1" class="'+navStyle+(hasNext?'':' sup-nav-off')+'"'+(hasNext?'':' disabled')+' aria-label="החודש הבא">'+icon('next')+'</button>'+
-  '</div>';
+  document.getElementById(p+'-top-month').innerHTML=hrMonthNav(p+'-sup-nav', _hcMN(hy)[mi], _hcYL(hy), hasPrev, hasNext);
   var sortBy=S[st.v+'SupSort']||'abs';
 
   if(!data||!data.length){

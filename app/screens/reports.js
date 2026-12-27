@@ -12,7 +12,7 @@ import { hebDayLabel, hebYearLabelFull } from '../../core/hebrew.js';
 import { HR_CLS_CHIP, HR_CLS_LIST, HR_CLS_NAME, HR_CLS_SHORT, HR_EXAM_SUBJECTS, MSG_PDF_BUILDING,
          MSG_PDF_FAIL, PK_RP_VAL, RP_ROLES, MSG_RP_EXAMS_PART } from '../constants.js';
 import { S } from '../state.js';
-import { canEdit, getStudents, hrFilterChips, hrMarks, hrMirrorRecs, hrSortStudents } from '../domain.js';
+import { canEdit, getStudents, hrFilterChips, hrMarks, hrMirrorRecs, hrMonthNav, hrSortStudents } from '../domain.js';
 import { _hcH, _hcMN, hrDayHeb, hrHebMonthWin } from '../domain.hebdate.js';
 import { contactsStaff } from './contacts.js';
 import { icon } from '../icons.js';
@@ -156,11 +156,7 @@ function screenReportsHTML() {
   <div class="inner">
     <div class="at-top">
     <div class="fchips" id="rp-cls" role="tablist" aria-label="סינון לפי שיעור"></div>
-    <div class="sup-nav-bar">
-      <button class="sup-nav" id="rp-prev" data-act="rp-nav" data-dir="-1" aria-label="החודש הקודם">${icon('prev')}</button>
-      <span class="sup-nav-label" id="rp-month-lbl"></span>
-      <button class="sup-nav" id="rp-next" data-act="rp-nav" data-dir="1" aria-label="החודש הבא">${icon('next')}</button>
-    </div>
+    <div class="at-top-e" id="rp-month"></div>
     </div>
     <div id="rp-fill"></div>
     <div id="rp-list"></div>
@@ -183,12 +179,8 @@ function renderReports() {
   var m = rpMonth(), mk = rpMonthKey(m);
   // החצים — כבויים בגבולות, כמו בהשגחה
   var vk = hrMonthKey(m.hy, m.mi), pk = hrMonthKeyAdd(vk, -1), nk = hrMonthKeyAdd(vk, 1);
-  [['rp-prev', !!pk && pk >= hrFirstMonthKey()], ['rp-next', !!nk && nk <= hrMonthKeyNow()]].forEach(function (x) {
-    var b = document.getElementById(x[0]); if (!b) return;
-    b.disabled = !x[1]; b.classList.toggle('sup-nav-off', !x[1]);
-  });
-  var lbl = document.getElementById('rp-month-lbl');
-  if (lbl) lbl.textContent = rpMonthLabel(m);
+  var nav = document.getElementById('rp-month');
+  if (nav) nav.innerHTML = hrMonthNav('rp-nav', rpMonthName(m), hebYearLabelFull(m.hy) || m.hy, !!pk && pk >= hrFirstMonthKey(), !!nk && nk <= hrMonthKeyNow());
   var c = S._rpCls || 'all';
   var ct = document.getElementById('rp-cls');
   if (ct) {

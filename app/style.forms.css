@@ -70,10 +70,20 @@
 .at-top-reg .hc-trigger{flex-direction:row-reverse;gap:var(--sp-4);padding:0;border:0;background:none;font-size:var(--fs-4);font-weight:700;white-space:nowrap}
 .at-top-reg .hc-trigger-ico{flex:none;width:42px;height:42px;margin:0;opacity:1;border-radius:50%;background:var(--card);box-shadow:0 1px 3px rgba(20,40,80,.08);color:var(--brand-ink);display:grid;place-items:center}
 .at-top-reg .hc-trigger-ico .ico{width:19px;height:19px;margin:0}
-.at-top .sup-nav-bar{margin:0;border:0;background:none;padding:0;justify-content:center;gap:var(--sp-5)}
-.at-top .sup-nav-label{flex:none;min-width:130px;font-size:var(--fs-5);font-weight:800;white-space:nowrap}
-.at-top .sup-nav{flex:none;width:36px;height:36px;padding:0;border-radius:50%;background:var(--bar);display:grid;place-items:center}
-.at-top .sup-nav .ico{width:18px;height:18px;margin:0}
+.at-ic{flex:none;width:42px;height:42px;border-radius:50%;background:var(--card);box-shadow:0 1px 3px rgba(20,40,80,.08);color:var(--brand-ink);display:grid;place-items:center}
+.at-ic .ico{width:19px;height:19px;margin:0}
+/* הניווט בין החודשים — החודש ומתחתיו השנה, ושני החצים בכפתור לבן אחד; הרוחב קבוע, והחצים אינם זזים בין חודש לחודש */
+.mnav{display:flex;align-items:center;gap:var(--sp-4)}
+.mnav-t{display:flex;flex-direction:column;min-width:78px;line-height:1.15}
+.mnav-t b{font-size:var(--fs-5);font-weight:800;color:var(--brand-ink);white-space:nowrap}
+.mnav-t small{font-size:var(--fs-2);color:var(--text-3)}
+.mnav-a{display:flex;background:var(--card);border-radius:var(--r-7);box-shadow:0 1px 3px rgba(20,40,80,.08);overflow:hidden}
+.mnav-a button{width:46px;height:40px;padding:0;border:0;background:none;color:var(--brand-ink);cursor:pointer;display:grid;place-items:center}
+.mnav-a button+button{border-inline-start:1px solid var(--border)}
+.mnav-a button:disabled{cursor:default}
+.mnav-a button:disabled .ico{opacity:.3}
+.mnav-a .ico{width:17px;height:17px;margin:0}
+@media (hover:hover){.mnav-a button:not(:disabled):hover{background:var(--brand-soft)}}
 .at-top :is(.export-xls-btn,.export-pdf-btn){height:40px;padding:0 var(--sp-6);display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-3);border-width:1.5px;border-radius:var(--r-7);font-weight:700}
 .at-top > .fchips{padding:2px}
 @media (min-width:1000px){

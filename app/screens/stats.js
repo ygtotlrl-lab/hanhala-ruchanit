@@ -6,7 +6,7 @@ import { esc } from '../../core/ui.js';
 import { dayDiff, dayIso, dayNoon, dayToday } from '../../core/util.js';
 import { HR_ALERT_ABS, HR_ALERT_LATE, HR_CLS_LIST, HR_CLS_NAME, HR_EXAM_SUBJECTS } from '../constants.js';
 import { S } from '../state.js';
-import { getActiveAbsences, getStudents, hrMarks, hrMirrorRecs } from '../domain.js';
+import { getActiveAbsences, getStudents, hrMarks, hrMonthNav, hrMirrorRecs } from '../domain.js';
 import { HR_STREAMS, hrExamGrp, hrIsLate, hrIsPrayer } from '../domain.sessions.js';
 import { HR_PER, hrFirstMonthKey, hrKeyParts, hrMonthKey, hrMonthKeyAdd, hrMonthKeyNow, hrMonthKeyOfIso, hrStudentOn } from '../domain.periods.js';
 import { _hcMN, _hcYL } from '../domain.hebdate.js';
@@ -49,12 +49,7 @@ function statsNav(dir) {
 function navBarHTML() {
   var vk = stxNow(), pk = hrMonthKeyAdd(vk, -1), nk = hrMonthKeyAdd(vk, 1);
   var hasPrev = !!pk && pk >= stxFirst(), hasNext = !!nk && nk <= hrMonthKeyNow();
-  var b = function (dir, on, ico, lbl) {
-    return '<button data-act="stats-nav" data-dir="' + dir + '" class="sup-nav' + (on ? '' : ' sup-nav-off') + '"' + (on ? '' : ' disabled') +
-      ' aria-label="' + lbl + '">' + icon(ico) + '</button>';
-  };
-  return '<div class="sup-nav-bar">' + b(-1, hasPrev, 'prev', 'החודש הקודם') + '<span class="sup-nav-label">' + esc(mLabel(vk)) + '</span>' +
-    b(1, hasNext, 'next', 'החודש הבא') + '</div>';
+  return hrMonthNav('stats-nav', mName(vk), _hcYL(hrKeyParts(vk).hy), hasPrev, hasNext);
 }
 
 function renderStats() {

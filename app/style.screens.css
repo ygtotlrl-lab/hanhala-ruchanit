@@ -255,8 +255,6 @@
 .arc-sess-del{border:none;background:none;color:var(--bad);cursor:pointer;padding:0;width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center}
 .arc-sess-body{background:var(--card);border-top:1px solid var(--border);padding:var(--sp-5) var(--sp-6)}
 .arc-mark-row{display:flex;font-size:var(--fs-3);border-bottom:1px solid var(--border);justify-content:space-between;padding:var(--sp-2) 0}
-.sup-nav-bar{align-items:center;display:flex;border:1.5px solid var(--border);background:var(--card);gap:var(--sp-3);margin-bottom:var(--sp-6);padding:var(--sp-5) var(--sp-6);border-radius:var(--radius)}
-.sup-nav-label{font-weight:700;flex:1;color:var(--brand-ink);font-size:var(--fs-4);text-align:center}
 .sup-card-pane{border:1.5px solid var(--border);background:var(--card);overflow:hidden;border-radius:var(--radius)}
 .sup-card-head{align-items:center;display:flex;gap:var(--sp-5);cursor:pointer;padding:var(--sp-5) var(--sp-6)}
 .sup-detail-btn{font-size:var(--fs-2);font-weight:700;border:1.5px solid var(--border);background:var(--bg);color:var(--brand-ink);cursor:pointer;font-family:Heebo;padding:var(--sp-2) var(--sp-4);border-radius:var(--r-3)}
