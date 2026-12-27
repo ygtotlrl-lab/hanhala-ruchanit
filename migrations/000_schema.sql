@@ -1239,10 +1239,10 @@ drop trigger if exists hr_login_alert on public.sh_sync_log;
 create trigger hr_login_alert AFTER INSERT ON public.sh_sync_log FOR EACH ROW WHEN ((new.action = ANY (ARRAY['login_ok'::text, 'login_fail'::text]))) EXECUTE FUNCTION hr_login_alert();
 
 -- הדלי הציבורי hr-public — מה שהדפים הציבוריים מציגים: מודעת האסיפה, תמונות המצגת והמסמכים לצפייה; לא מסמך רגיש (אלה — במאגר הפרטי, דרך השער).
--- הקריאה — בכתובת הציבורית, בלי מדיניות קריאה ולכן בלי רשימת קבצים; ההעלאה — למשתמש מחובר שברשימה בלבד, עד 15MB, תמונה או PDF.
+-- הקריאה — בכתובת הציבורית, בלי מדיניות קריאה ולכן בלי רשימת קבצים; ההעלאה — רק למי שרשאי לערוך את הטפסים, כמו בממשק, עד 15MB, תמונה או PDF.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
   values ('hr-public', 'hr-public', true, 15728640, array['image/*','application/pdf'])
   on conflict (id) do update set public = true, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
 drop policy if exists hr_public_insert on storage.objects;
 create policy hr_public_insert on storage.objects for insert to authenticated
-  with check (bucket_id = 'hr-public' and (select public.hr_is_user()));
+  with check (bucket_id = 'hr-public' and (select public.hr_can_edit('forms')));
