@@ -379,4 +379,6 @@
 .wl-blk{margin-top:var(--sp-4);font-size:var(--fs-2)}
 .wl-blk summary{cursor:pointer;color:var(--text-3);padding:var(--sp-2) 0}
 /* הפעמון בשורת המשתמש — מרווח מכפתור המכשירים, כדי שתג המספר יישב על הפעמון ולא על הכפתור */
-.ur .ga-bell{margin-inline-end:var(--sp-4)}
+/* עמודה קבועה: צמודה לכפתורים, באותו רווח שביניהם */
+.ur .ga-bell{width:12px;margin-inline-end:calc(var(--sp-3) - var(--sp-4))}
+.ur .ga-bell svg{flex:none;margin:0}
