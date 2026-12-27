@@ -223,6 +223,7 @@
 .arc-day{margin:0;background:var(--card);border-radius:var(--r-6);box-shadow:0 1px 3px rgba(20,40,80,.08);overflow:hidden;min-width:0}
 .arc-day:has(.arc-day-body:not(.hidden)){grid-column:1/-1}
 .arc-day-head{margin:0;padding:var(--sp-4);border:0;border-radius:0;background:none;color:var(--text);gap:var(--sp-4)}
+[id$="-today-sessions"] .arc-day{margin-top:var(--sp-6)}
 .arc-day-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--sp-1)}
 .arc-day-t b{font-size:var(--fs-3);font-weight:700}
 .arc-day-t small{font-size:var(--fs-2);font-weight:500;color:var(--text-3)}
@@ -274,9 +275,9 @@
 
 /* ── סטטיסטיקה ──
    בראשי — כפתור בשורת התאריך, מולו; במסך — לשוניות הסוג, ורשת כרטיסים: עמודה אחת בטלפון, שתיים מ-900px */
-.stx-btn{margin-inline-start:auto;flex:none;display:inline-flex;align-items:center;gap:var(--sp-3);height:46px;padding:0 var(--sp-6);border:0;border-radius:var(--r-7);background:var(--brand-fill);color:var(--on-brand);cursor:pointer;font-family:Heebo;font-size:var(--fs-3);font-weight:700}
+.stx-btn{margin-inline-start:auto;flex:none;display:inline-flex;align-items:center;gap:var(--sp-3);height:46px;padding:0 var(--sp-6);border:0;border-radius:var(--r-7);background:var(--card);color:var(--brand-ink);box-shadow:0 1px 3px rgba(20,40,80,.08);cursor:pointer;font-family:Heebo;font-size:var(--fs-3);font-weight:700}
 .stx-btn .ico{width:18px;height:18px;margin:0}
-@media (hover:hover){ .stx-btn:hover{filter:brightness(1.12)} }
+@media (hover:hover){ .stx-btn:hover{box-shadow:0 2px 8px rgba(20,40,80,.14)} }
 @media not all and (min-width:400px){ .stx-btn{padding:0 var(--sp-5);gap:var(--sp-2);font-size:var(--fs-2)} }
 
 .stx-grid{display:grid;grid-template-columns:1fr;gap:var(--sp-6)}
@@ -387,6 +388,8 @@
   .kpi{border-bottom:0 !important;border-left:1px solid var(--border)}
   .kpi:last-child{border-left:0}
 }
+/* ברוחב של כל המסכים (.inner) */
+.pg-home > *{max-width:var(--col);margin-inline:auto;box-sizing:border-box}
 .kpi-wrap{padding:var(--sp-7) var(--sp-6) var(--sp-5)}
 .mods-lbl{margin-bottom:var(--sp-5);font-size:1.05rem;font-weight:700;color:var(--text);text-transform:none;letter-spacing:0}
 .mods-lbl::before{display:none}
@@ -402,13 +405,12 @@
 @media (min-width:900px){ .kpi-wrap{padding:var(--sp-7) var(--sp-7) var(--sp-5)} }
 
 /* ── מסכי הבחירה — הסדרים, השינה והמבחנים ──
-   «בחר … לפתיחה» ואריח לכל בחירה, ברשת של אריחי ההשגחה והארכיון: תג ובו השעה (ובמבחנים — אייקון) · השם · חץ ·
+   «בחר … לפתיחה» ואריח לכל בחירה, ברשת של אריחי ההשגחה והארכיון: תג ובו אייקון · השם · חץ ·
    במבחנים — הלימוד שנבחר נפרש, ולוח השיעורים צמוד מתחתיו · ומתחת — «…שמולאו» בכרטיס אחד, והסיכום בתגיות. */
 [id$="-reg-picker"] .picker-label{font-size:1.05rem;font-weight:700;color:var(--text);margin:0 var(--sp-2) var(--sp-4)}
 .sess-grid .sess-pick-btn{justify-content:flex-start;text-align:right;gap:var(--sp-4);min-height:58px;padding:var(--sp-4);background:var(--card);border:1.5px solid transparent;border-radius:var(--r-6);box-shadow:0 1px 3px rgba(20,40,80,.08);font-size:var(--fs-3);font-weight:700;color:var(--text)}
 .sess-grid .mh-cal{flex:none;min-height:54px;box-sizing:border-box;justify-content:center;gap:var(--sp-1);color:var(--brand-ink)}
-.sess-grid .mh-cal .ico{width:18px;height:18px;margin:0}
-.sess-grid .mh-cal b{font-size:var(--fs-3);font-variant-numeric:tabular-nums}
+.sess-grid .mh-cal .ico{width:20px;height:20px;margin:0}
 .sp-name{flex:1;min-width:0}
 .sp-go{flex:none;display:flex;color:var(--text-3)}
 .sp-go .ico{width:18px;height:18px;margin:0}

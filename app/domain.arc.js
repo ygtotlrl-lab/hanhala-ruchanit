@@ -1,6 +1,6 @@
 // app/domain.arc.js — סדרים ושינה: הארכיון והייצוא, לשני הזרמים
 import { richPlain, richShow } from '../core/rich.js';
-import { MSG_DELETE, dayToday, errMsg } from '../core/util.js';
+import { MSG_DELETE, errMsg } from '../core/util.js';
 import { idEq, pullStale, tombKill } from '../core/sync.js';
 import { ask, closeModal, esc, openModal, toast } from '../core/ui.js';
 import { exportPdf, exportXlsx } from '../core/export.js';
@@ -9,9 +9,7 @@ import { HR_CLS_NAME, HR_EXAM_SUBJECTS, HR_ORG, MSG_EXPORT_FAIL, MSG_EXPORT_PDF,
 import { atvCls, getStudents, hrDayWin, hrMarks, hrSortRecs, hrSortStudents } from './domain.js';
 import { _hcBuild, _hcH, _hcMN, _hcYL, hrDayHebFmt, hrHebYearWin, hrSessHeb,
          hrSessHebFmt, hrTodayHebFmt } from './domain.hebdate.js';
-import { hrCachedArr, hrDow, hrIsLate, hrLoadData, hrMarkLabels, hrPullSessions, hrRenderTodaySessions, hrSaveData,
-         hrSessionDefs, hrSortDayRecs, hrSortDays, hrSortHebMonths, hrSortHebYears,
-         hrExamGrp, hrExamSummaryHTML, hrRecLabel, hrSummaryHTML } from './domain.sessions.js';
+import { hrCachedArr, hrDayHTML, hrIsLate, hrLoadData, hrMarkLabels, hrPullSessions, hrRenderTodaySessions, hrSaveData, hrSortDays, hrSortHebMonths, hrSortHebYears, hrExamGrp, hrExamSummaryHTML, hrRecLabel } from './domain.sessions.js';
 import { hrEditSession, hrShowTab } from './domain.reg.js';
 import { hrStudentOn } from './domain.periods.js';
 import { S } from './state.js';
@@ -37,16 +35,15 @@ function _hrPaintArchive(st, el, records) {
     var b=document.getElementById(h.getAttribute('data-panel'));
     if(b) shown[b.id]=!b.classList.contains('hidden');
   });
-  if(records) records=records.filter(function(r){return !(r&&r.deleted);});
+  // היום (בשינה — היום הלוגי) אינו בארכיון — הוא ברישום, באותה צורה; במבחנים הארכיון מלא
+  var nowIso=st.exam?'':st.day();
+  if(records) records=records.filter(function(r){return !(r&&r.deleted)&&r.session_date!==nowIso;});
   if(!records||!records.length){
     el.innerHTML='<div class="empty-note">אין רשומות</div>';return;
   }
   var students=getStudents();
-  function nameById(id){var s=students.find(function(x){return String(x.client_id)===String(id);});return s?s.name:'?';}
-  var LBL=hrMarkLabels(st);
 
   var todG=new Date();
-  var todayIso=dayToday();
   var todH=_hcH(todG);
   var curHY=todH.hy, curMI=todH.mi;
 
@@ -88,51 +85,10 @@ function _hrPaintArchive(st, el, records) {
 
       // מבחנים — כמו בחודש עצמו: לימוד ככותרת, ושורה לכל שיעור, ולא לפי ימים
       if(st.exam){ html+=_hrExamMonthHTML(st, byYear[hy][mi], uid, students)+'</div></div>'; return; }
-      var defs=hrSessionDefs(st);
       var days=hrSortDays(Object.keys(byYear[hy][mi]));
       html+='<div class="arc-days">';
       days.forEach(function(iso){
-        var dId=uid('d'+iso);
-        var entries=hrSortDayRecs(byYear[hy][mi][iso], defs, function(e){return e.rec;});
-        var hd0=entries[0].hd;
-        var isToday=iso===todayIso;
-        html+='<div class="arc-day">';
-        html+='<div data-act="toggle-panel" data-panel="'+esc(dId)+'" '+
-          'class="arc-day-head'+(isToday?' arc-day-today':'')+'">'+
-          '<span class="mh-cal"><small>'+esc(hrDow(iso))+'</small><b>'+esc(hebDayLabel(hd0.day))+'</b><small>'+esc(mName)+'</small></span>'+
-          '<span class="arc-day-t"><b>'+(entries.length===1?st.one+' אחד':entries.length+' '+st.many)+'</b>'+(isToday?'<small>היום</small>':'')+'</span>'+
-          '<span class="arc-day-chev">'+icon('down')+'</span>'+
-        '</div>';
-        html+='<div id="'+dId+'" class="'+(isToday?'':'hidden')+' arc-day-body">';
-
-        entries.forEach(function(entry){
-          var rec=entry.rec;
-          var cnts={};
-          Object.values(hrMarks(rec)).forEach(function(m){var c=m.status||'u';cnts[c]=(cnts[c]||0)+1;});
-          var sId=uid('s'+rec.client_id);
-          html+='<div class="arc-sess-card">';
-          html+='<div class="arc-sess-head" data-act="toggle-panel" data-panel="'+esc(sId)+'">';
-          html+='<span class="arc-sess-name">'+esc(hrRecLabel(rec))+'</span>';
-          html+='<div class="arc-sess-summary">'+(st.exam?hrExamSummaryHTML(rec):hrSummaryHTML(st, cnts))+'</div>';
-          html+='<button data-act="'+st.p+'-del-session" data-id="'+esc(rec.client_id)+'" aria-label="מחיקה" title="מחיקה" class="arc-sess-del">'+icon('del')+'</button>';
-          html+='</div>';
-          html+='<div id="'+sId+'" class="arc-sess-body hidden">';
-          var mk=hrMarks(rec);
-          var rows=hrSortStudents(Object.keys(mk).map(function(sid2){
-            var st2=students.find(function(x){return String(x.client_id)===String(sid2);});
-            // תלמיד שנמחק אחרי הסדר נשאר בשורה — הסדר שנרשם הוא עובדה, והיעדרו נקרא כמי שלא סומן
-            return st2||{client_id:sid2,name:nameById(sid2),cls:''};
-          })).map(function(s2){
-            var m2=mk[String(s2.client_id)]||{};
-            var lbl=st.exam?(m2.grade!=null&&m2.grade!==''?('ציון '+m2.grade):'לא נבחן'):
-              m2.status==='l'?('איחור — '+(m2.minutes||0)+' ד׳'):(LBL[m2.status]||'לא סומן');
-            var noteStr=m2.note?(' — '+m2.note):'';
-            return '<div class="arc-mark-row">'+
-              '<span>'+esc(s2.name)+'</span><span class="'+atvCls(m2.status)+' arc-mark">'+esc(lbl)+esc(noteStr)+'</span></div>';
-          });
-          html+=rows.join('')+'</div></div>';
-        });
-        html+='</div></div>';
+        html+='<div class="arc-day">'+hrDayHTML(st, iso, byYear[hy][mi][iso].map(function(e){return e.rec;}), students, uid)+'</div>';
       });
       html+='</div></div></div>';
     });

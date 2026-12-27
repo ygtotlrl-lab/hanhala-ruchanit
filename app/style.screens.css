@@ -335,7 +335,7 @@
 .set-tiles{display:grid;gap:var(--sp-6);grid-template-columns:repeat(auto-fill,minmax(140px,1fr));margin-top:var(--sp-4)}
 /* במסך רחב — שלושה בשורה, ברוחב קריא וממורכז: שישה אריחים בשתי שורות שוות */
 @media (min-width:640px){
-  .set-tiles{grid-template-columns:repeat(3,1fr);max-width:760px;margin-inline:auto}
+  .set-tiles{grid-template-columns:repeat(3,1fr)}
 }
 .um-edit{color:var(--brand-ink);font-weight:600}
 .um-pass-hint{font-size:var(--fs-2);color:var(--text-3);margin-top:calc(-1 * var(--sp-4))}

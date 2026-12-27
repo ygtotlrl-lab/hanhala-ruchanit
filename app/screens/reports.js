@@ -154,7 +154,7 @@ function screenReportsHTML() {
   return `
 <div class="pg" id="pg-reports">
   <div class="inner">
-    <div class="at-top at-top-2">
+    <div class="at-top">
     <div class="sup-nav-bar">
       <button class="sup-nav" id="rp-prev" data-act="rp-nav" data-dir="-1" aria-label="החודש הקודם">${icon('prev')}</button>
       <span class="sup-nav-label" id="rp-month-lbl"></span>

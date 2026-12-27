@@ -56,34 +56,38 @@
 .rp-fill-cls{font-size:var(--fs-2);font-weight:700;color:var(--text-3);text-align:center}
 .rp-fill-name{font-size:var(--fs-3);font-weight:600}
 
-/* השורה העליונה של המסך — כרטיס לבן אחד: הלשוניות במרכז, ומצדיהן מה ששייך ללשונית; בטלפון — הלשוניות, והשאר מתחתיהן */
-.at-top{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3) var(--sp-5);margin-bottom:var(--sp-6);padding:var(--sp-3);background:var(--card);border-radius:var(--r-6);box-shadow:0 1px 3px rgba(20,40,80,.08)}
-.at-tabs{order:-1;flex:1 0 100%;display:flex;gap:var(--sp-1)}
-.at-top-s,.at-top-e{flex:1 0 100%;min-width:0;display:flex;align-items:center;justify-content:center;gap:var(--sp-3);box-sizing:border-box;border-top:1px solid var(--border);padding-top:var(--sp-3)}
-.at-top :is(.at-top-s,.at-top-e).hidden,.inner:has(> div > [id$="-reg-list"]:not(.hidden)) .at-top-reg{display:none}
-.at-top-reg > div{flex:1.7;min-width:0}
-.at-top-reg .hc-trigger{font-size:var(--fs-3);padding:0 var(--sp-4);height:42px;white-space:nowrap}
-.at-top-reg .input-full{flex:1;min-width:0;height:42px;box-sizing:border-box;padding:0 var(--sp-4);background:var(--card);color:var(--text)}
-.at-top .sup-nav-bar{flex:1;border:0;background:none;padding:0;margin:0}
+/* השורה העליונה של המסך — כרטיס לבן לכל רכיב, באותה מסגרת ובאותו גובה: הלשוניות במרכז, ומצדיהן מה ששייך ללשונית;
+   כשיש מקום לכולם — בשורה אחת, ובלעדיו — שורה לכל רכיב, הלשוניות ראשונות */
+.at-top{display:flex;flex-wrap:wrap;gap:var(--sp-4);margin-bottom:var(--sp-6)}
+.at-top > *{flex:1 0 100%;min-width:0;min-height:54px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:var(--sp-3);margin:0;padding:var(--sp-2);background:var(--card);border:0;border-radius:var(--r-6);box-shadow:0 1px 3px rgba(20,40,80,.08)}
+.at-tabs{order:-1;gap:var(--sp-1)}
+.at-top > .hidden,.inner:has(> div > [id$="-reg-list"]:not(.hidden)) .at-top-reg{display:none}
+.at-top .hc-wrap{flex:1;min-width:0}
+.at-top .hc-trigger{height:42px;padding:0 var(--sp-5);border:0;background:none;font-size:var(--fs-4);font-weight:700;white-space:nowrap}
+label.at-top-reg{padding-inline:var(--sp-6)}
+label.at-top-reg span{font-size:var(--fs-2);font-weight:700;color:var(--text-3)}
+label.at-top-reg input{flex:1;min-width:0;height:42px;padding:0;border:0;background:none;font-family:Heebo;font-size:var(--fs-4);font-weight:700;color:var(--brand-ink)}
+label.at-top-reg input:focus{outline:none}
+label.at-top-reg:focus-within{box-shadow:0 0 0 2px var(--brand-ink)}
+.at-top > * > .sup-nav-bar{flex:1;border:0;background:none;padding:0;margin:0}
+.at-top :is(.export-xls-btn,.export-pdf-btn){flex:1;max-width:160px;height:42px;padding:0 var(--sp-5);display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-2);border:0;border-radius:var(--r-7);font-weight:700}
 @media (min-width:1000px){
-  .at-top{flex-wrap:nowrap;padding:var(--sp-3) var(--sp-5)}
-  .at-tabs{order:0;flex:0 0 370px;margin-inline:auto}
-  .at-top-s,.at-top-e{flex:1 1 0;border-top:0;padding-top:0}
-  .at-top-s{justify-content:flex-start}
-  .at-top-e{justify-content:flex-end}
+  .at-top{flex-wrap:nowrap;gap:var(--sp-5)}
+  .at-top > *{flex:1 1 0}
+  .at-top > .at-tabs{order:0;flex:0 0 380px}
   /* מה שאין לו צד שני — מקום שמור, כדי שהלשוניות נשארות באמצע בכל לשונית */
   .at-top:has(.at-tabs):not(:has(.at-top-s:not(.hidden)))::before,.at-top:has(.at-tabs):not(:has(.at-top-e:not(.hidden)))::after{content:"";flex:1 1 0}
+  .at-top > .sup-nav-bar{flex:0 0 380px}
 }
-.at-top-2 .sup-nav-bar{flex:1 1 260px}
-.at-top-2 .fchips{flex:1 1 420px;min-width:0;margin:0}
+.at-top > .fchips{justify-content:flex-start;padding:var(--sp-3)}
+@media (min-width:1000px){ .at-top > .fchips{justify-content:center} }
 .at-tab-btn,.at-tab-btn-on{flex:1;min-width:0;min-height:42px;display:inline-flex;align-items:center;justify-content:center;border:none;cursor:pointer;font-family:Heebo;font-size:var(--fs-4);white-space:nowrap;padding:0 var(--sp-3);border-radius:var(--r-7);transition:background var(--dur-3),color var(--dur-3)}
 .at-tab-btn{background:none;color:var(--text-2);font-weight:600}
 .at-tab-btn-on{background:var(--bar);color:var(--brand-ink);font-weight:700}
 /* טלפון צר — הכל נשאר בשורה אחת, בלי גלישה */
 @media not all and (min-width:400px){
   .at-tab-btn,.at-tab-btn-on{font-size:var(--fs-3);padding:0 var(--sp-2)}
-  .at-top-reg .hc-trigger{font-size:var(--fs-2);padding:0 var(--sp-3);justify-content:center}
-  .at-top-reg .hc-trigger-ico,.sess-grid .sess-pick-btn:not(.on) .sp-go{display:none}
+  .sess-grid .sess-pick-btn:not(.on) .sp-go{display:none}
   .home-date{gap:var(--sp-3)}
   .home-date .stx-btn{height:40px;padding:0 var(--sp-4)}
   .home-date .stx-btn .ico{display:none}

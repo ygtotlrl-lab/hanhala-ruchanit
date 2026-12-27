@@ -21,21 +21,20 @@ import { hrStudentOn } from './domain.periods.js';
 
 function hrRegHTML(st) {
   var p=st.p;
+  var filler=`<label class="${st.exam?'at-top-s':'at-top-e'} at-top-reg" data-slot="reg"><span>ממלא</span><input id="${p}-filler" placeholder="שם הממלא"></label>`;
   return `
 <div class="pg" id="pg-${st.kind}">
   <div class="inner">
-    <!-- השורה העליונה — הלשוניות במרכז, ומצדיהן מה ששייך ללשונית: ברישום התאריך והממלא, בארכיון הייצוא, ובהשגחה החודש והמיון -->
+    <!-- השורה העליונה — כרטיס לכל רכיב: הלשוניות במרכז, ומצדיהן מה ששייך ללשונית: ברישום התאריך והממלא, בארכיון הייצוא, ובהשגחה החודש והמיון -->
     <div class="at-top">
-      <div class="at-top-s at-top-reg" data-slot="reg">
-        ${st.exam?'':`<div id="${p}-date-wrap"></div>`}
-        <input aria-label="שם הממלא" id="${p}-filler" class="input-full" placeholder="שם הממלא">
-      </div>
+      ${st.exam?filler:`<div class="at-top-s at-top-reg" data-slot="reg" id="${p}-date-wrap"></div>`}
       ${st.sup===false?'':`<div class="at-top-s hidden" data-slot="sup" id="${p}-top-month"></div>`}
       <div class="at-tabs">
       <button id="${p}-tab-reg" data-act="${p}-tab" data-tab="reg" class="at-tab-btn-on">רישום</button>
       <button id="${p}-tab-arc" data-act="${p}-tab" data-tab="arc" class="at-tab-btn">ארכיון</button>
       ${st.sup===false?'':`<button id="${p}-tab-sup" data-act="${p}-tab" data-tab="sup" class="at-tab-btn">השגחה</button>`}
       </div>
+      ${st.exam?'':filler}
       <div class="at-top-e hidden" data-slot="arc">
         <button data-act="${p}-export" data-fmt="excel" class="export-xls-btn">${icon('table')}Excel</button>
         <button data-act="${p}-export" data-fmt="pdf" class="export-pdf-btn">${icon('pdf')}PDF</button>
@@ -147,7 +146,7 @@ function hrFillSessionBtns(st) {
   hrSessionDefs(st).forEach(function(s){
     var btn=document.createElement('button');
     var open=st.exam&&S[st.v+'Subj']===s.name;
-    btn.innerHTML='<span class="mh-cal" aria-hidden="true">'+icon(st.exam?'exams':'clock')+(s.start_time?'<b>'+esc(s.start_time)+'</b>':'')+'</span><span class="sp-name">'+esc(s.name)+'</span><span class="sp-go" aria-hidden="true">'+icon(open?'down':'prev')+'</span>';
+    btn.innerHTML='<span class="mh-cal" aria-hidden="true">'+icon(st.exam?'exams':'clock')+'</span><span class="sp-name">'+esc(s.name)+'</span><span class="sp-go" aria-hidden="true">'+icon(open?'down':'prev')+'</span>';
     btn.className='sess-pick-btn';
     btn.dataset.act=st.p+'-open-session';btn.dataset.busy=MSG_BUSY_CHECK;btn.dataset.sid=s.id;btn.dataset.sname=s.name;
     if(st.exam&&S[st.v+'Subj']===s.name) btn.classList.add('on');

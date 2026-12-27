@@ -5,10 +5,10 @@ import { ctxEpoch, ctxStale, idEq, pendConfirmPush, pendMarkMany, pendTag,
 import { lsGet, lsSet } from '../core/storage.js';
 import { MIRROR } from '../core/mirror.js';
 import { esc } from '../core/ui.js';
-import { HEB_DOW } from '../core/hebrew.js';
+import { HEB_DOW, hebDayLabel } from '../core/hebrew.js';
 import { HR_CLS_NAME, HR_DORM_SESSIONS, HR_EXAM_SUBJECTS, HR_PRAYER_NAMES, MSG_CLOSE_REPORT_FIRST, MSG_CLOSE_SESSION_FIRST, MSG_DEL_ROW_BODY, MSG_DEL_SESSION_BODY, MSG_REPORT_DONE, MSG_REPORT_OPEN_ELSEWHERE, MSG_SESSION_DONE, MSG_SESSION_OPEN_ELSEWHERE, MSG_SESSION_OPEN_TODAY, MSG_SLEEP_OPEN, PK_AT_MARK, PK_AT_SESS, PK_EX_MARK, PK_EX_SESS, PK_SL_MARK, PK_SL_SESS } from './constants.js';
 import { S, shell } from './state.js';
-import { HR_MIRROR_STREAMS, _hrCleanCfg, atDefaultCfg, atvCls, getActiveAbsences, getStudents,
+import { HR_MIRROR_STREAMS, _hrCleanCfg, hrSortStudents, atDefaultCfg, atvCls, getActiveAbsences, getStudents,
          hrCfgGet, hrCfgLocalGet, hrDayWin, hrCfgLocalSet, hrCfgSet, hrCount, hrDefaultCfg, hrLocalOfAt,
          hrMarks, hrMirrorPutRecs, hrMirrorRecs, hrSessionsPull, hrSetPending, hrSyncLog,
          hrTouchLastChanged, hrTreatsMerge, hrWriteFail } from './domain.js';
@@ -440,59 +440,75 @@ function hrSessionDefs(st, cfg) {
   return hrSortSessionDefs((cfg||hrCfgOf(st)).sessions||[]);
 }
 
-// ברשימת היום: היום — «היום», והיום הלוגי שאינו היום (השינה לפני הצהריים) — «אמש»; במבחנים — כל החודש העברי.
+// יום אחד — אריח ובו תג לוח ומספר הסדרים, ומתחתיו שורה לכל סדר; אחד לארכיון ולרישום.
+// live — היום שברישום: פתוח תמיד, ובכל שורה מי מילא, הממתין לסנכרון ועריכה.
+function hrDayHTML(st, iso, recs, students, uid, live) {
+  var h=_hcH(dayNoon(iso)), LBL=hrMarkLabels(st), dId=uid('d'+iso);
+  var when=!live?'':iso===dayToday()?'היום':iso===st.day()?'אמש':'';
+  var html='<div class="arc-day-head'+(when?' arc-day-today':'')+'"'+(live?'':' data-act="toggle-panel" data-panel="'+esc(dId)+'"')+'>'+
+    '<span class="mh-cal"><small>'+esc(hrDow(iso))+'</small><b>'+esc(hebDayLabel(h.day))+'</b><small>'+esc(_hcMN(h.hy)[h.mi]||'')+'</small></span>'+
+    '<span class="arc-day-t"><b>'+(recs.length===1?st.one+' אחד':recs.length+' '+st.many)+'</b>'+(when?'<small>'+when+'</small>':'')+'</span>'+
+    (live?'':'<span class="arc-day-chev">'+icon('down')+'</span>')+'</div>'+
+    '<div id="'+dId+'" class="arc-day-body'+(live?'':' hidden')+'">';
+  hrSortDayRecs(recs, hrSessionDefs(st)).forEach(function(rec){
+    var cnts={}, mk=hrMarks(rec), sId=uid('s'+rec.client_id);
+    Object.values(mk).forEach(function(m){var c=m.status||'u';cnts[c]=(cnts[c]||0)+1;});
+    html+='<div class="arc-sess-card"><div class="arc-sess-head" data-act="toggle-panel" data-panel="'+esc(sId)+'">'+
+      '<span class="arc-sess-name">'+esc(hrRecLabel(rec))+(live?pendTag(st.pkSess+rec.client_id)+(rec.filled_by_name?'<small>'+esc(rec.filled_by_name)+'</small>':''):'')+'</span>'+
+      '<div class="arc-sess-summary">'+hrSummaryHTML(st, cnts)+'</div>'+
+      (live?'<button data-act="'+st.p+'-edit-session" data-id="'+esc(rec.client_id)+'" aria-label="עריכה" title="עריכה" class="arc-sess-edit">'+icon('edit')+'</button>':'')+
+      '<button data-act="'+st.p+'-del-session" data-id="'+esc(rec.client_id)+'" aria-label="מחיקה" title="מחיקה" class="arc-sess-del">'+icon('del')+'</button></div>'+
+      '<div id="'+sId+'" class="arc-sess-body hidden">'+
+      hrSortStudents(Object.keys(mk).map(function(sid){
+        // תלמיד שנמחק אחרי הסדר נשאר בשורה — הסדר שנרשם הוא עובדה
+        return students.find(function(x){return String(x.client_id)===String(sid);})||{client_id:sid,name:'?',cls:''};
+      })).map(function(s){
+        var m=mk[String(s.client_id)]||{};
+        var lbl=m.status==='l'?('איחור — '+(m.minutes||0)+' ד׳'):(LBL[m.status]||'לא סומן');
+        return '<div class="arc-mark-row"><span>'+esc(s.name)+'</span><span class="'+atvCls(m.status)+' arc-mark">'+esc(lbl)+esc(m.note?' — '+m.note:'')+'</span></div>';
+      }).join('')+'</div></div>';
+  });
+  return html+'</div>';
+}
+
+// מה שמולא — בסדרים ובשינה: היום שנבחר, באריח של הארכיון; במבחנים — כל מבחני החודש העברי, לפי הלימוד ואחריו השיעור.
 function hrRenderTodaySessions(st) {
   var el=document.getElementById(st.p+'-today-sessions');
   if(!el) return;
-  var data=S[st.v+'Data']||[];
-  var selIso=(document.getElementById(st.p+'_date_iso')||{}).value;
-  var logIso=st.day();
-  var filterIso=selIso||logIso;
-  var isToday=filterIso===dayToday();
-  var isLogical=filterIso===logIso;
-  // במבחנים — כל מבחני החודש העברי של התאריך, לפי הלימוד ואחריו השיעור; בסדרים ובשינה — היום.
-  var daySess, title;
-  if(st.exam){
-    var fh=_hcH(dayNoon(filterIso)), curH=_hcH(new Date());
-    daySess=data.filter(function(r){
-      if(r.deleted||!r.session_date) return false;
-      var h=_hcH(dayNoon(r.session_date)); return h.hy===fh.hy&&h.mi===fh.mi;
-    }).sort(function(a,b){
-      // לפי הלימוד (בסדר הגיליון), ואחריו השיעור (א׳ ⟵ ב׳ ⟵ ג׳), המבחן של הקובייה לפני מבחן נוסף, ואז התאריך
-      var ia=HR_EXAM_SUBJECTS.indexOf(a.session), ib=HR_EXAM_SUBJECTS.indexOf(b.session), co='abgz';
-      return ((ia<0?99:ia)-(ib<0?99:ib))||(co.indexOf(a.cls||'z')-co.indexOf(b.cls||'z'))||((a.extra?1:0)-(b.extra?1:0))||
-        sortCompare(a.session_date,b.session_date)||sortCompare(a.session,b.session);
-    });
-    title=st.many+' שמולאו '+((fh.hy===curH.hy&&fh.mi===curH.mi)?'החודש':'ב'+(_hcMN(fh.hy)[fh.mi]||''));
-  } else {
-    daySess=hrSortDayRecs(data.filter(function(r){return !r.deleted&&r.session_date===filterIso;}),
-      hrSessionDefs(st));
-    title=st.many+' שמולאו '+(isToday?'היום':(isLogical?'אמש':'יום '+hrDow(filterIso)));
-  }
-  if(!daySess.length){el.innerHTML='';return;}
-  // כרטיס אחד: כותרת בפס רך ומונה, ושורה לכל סדר — השם, ומתחתיו מי מילא (במבחנים — התאריך), כפתור עריכה עגול,
-  // והסיכום בתגיות בגוון הקוד (.day-row-sum). במבחנים — כותרת קטנה לכל לימוד.
-  var html='<div class="day-card"><div class="day-card-hd"><span>'+esc(title)+'</span><span class="day-card-n"><b class="nc">'+daySess.length+'</b></span></div>';
-  var lastSubj=null;
-  daySess.forEach(function(rec){
-    if(st.exam&&rec.session!==lastSubj){lastSubj=rec.session;html+='<div class="day-card-tag">'+esc(rec.session||'')+'</div>';}
-    var cnts={};
-    Object.values(hrMarks(rec)).forEach(function(m){var c=m.status||'u';cnts[c]=(cnts[c]||0)+1;});
-    var name=st.exam?(rec.cls?(HR_CLS_NAME[rec.cls]||rec.cls)+(rec.extra?' · מבחן נוסף':''):hrRecLabel(rec)):hrRecLabel(rec);
-    var meta=st.exam?hrSessHebFmt(rec):(rec.filled_by_name||'');
-    html+='<div data-act="'+st.p+'-edit-session" data-id="'+esc(rec.client_id)+'" class="day-row">'+
-      '<div class="day-row-top"><span class="day-row-txt"><b>'+esc(name)+pendTag(st.pkSess+rec.client_id)+'</b>'+
-        (meta?'<small>'+esc(meta)+'</small>':'')+'</span>'+
-        '<span class="day-row-edit" role="button" aria-label="עריכה">'+icon('edit')+'</span></div>'+
-      '<div class="day-row-sum">'+(st.exam?hrExamSummaryHTML(rec):hrSummaryHTML(st, cnts))+'</div>'+
-    '</div>';
+  var data=(S[st.v+'Data']||[]).filter(function(r){return r&&!r.deleted&&r.session_date;});
+  if(st.exam){ _hrMonthExams(st, el, data); return; }
+  var iso=(document.getElementById(st.p+'_date_iso')||{}).value||st.day();
+  var recs=data.filter(function(r){return r.session_date===iso;});
+  // ציור חוזר אינו סוגר סדר שנפרש
+  var open=[].slice.call(el.querySelectorAll('.arc-sess-body:not(.hidden)')).map(function(e){return e.id;});
+  el.innerHTML=recs.length?'<div class="arc-day">'+hrDayHTML(st, iso, recs, getStudents(), function(k){return st.p+'-day-'+String(k).replace(/[^A-Za-z0-9_-]/g,'_');}, true)+'</div>':'';
+  open.forEach(function(id){ var b=document.getElementById(id); if(b) b.classList.remove('hidden'); });
+}
+
+function _hrMonthExams(st, el, data) {
+  var fh=_hcH(dayNoon(st.day()));
+  var recs=data.filter(function(r){var h=_hcH(dayNoon(r.session_date)); return h.hy===fh.hy&&h.mi===fh.mi;}).sort(function(a,b){
+    // לפי הלימוד (בסדר הגיליון), ואחריו השיעור (א׳ ⟵ ב׳ ⟵ ג׳), המבחן של הקובייה לפני מבחן נוסף, ואז התאריך
+    var ia=HR_EXAM_SUBJECTS.indexOf(a.session), ib=HR_EXAM_SUBJECTS.indexOf(b.session), co='abgz';
+    return ((ia<0?99:ia)-(ib<0?99:ib))||(co.indexOf(a.cls||'z')-co.indexOf(b.cls||'z'))||((a.extra?1:0)-(b.extra?1:0))||
+      sortCompare(a.session_date,b.session_date)||sortCompare(a.session,b.session);
   });
-  html+='</div>';
-  el.innerHTML=html;
+  if(!recs.length){el.innerHTML='';return;}
+  // כרטיס אחד: כותרת בפס רך ומונה, כותרת קטנה לכל לימוד, ושורה לכל מבחן — השיעור, ומתחתיו התאריך, עריכה והסיכום בתגיות
+  var html='<div class="day-card"><div class="day-card-hd"><span>מבחנים שמולאו החודש</span><span class="day-card-n"><b class="nc">'+recs.length+'</b></span></div>', last=null;
+  recs.forEach(function(rec){
+    if(rec.session!==last){last=rec.session;html+='<div class="day-card-tag">'+esc(rec.session||'')+'</div>';}
+    var name=rec.cls?(HR_CLS_NAME[rec.cls]||rec.cls)+(rec.extra?' · מבחן נוסף':''):hrRecLabel(rec);
+    html+='<div data-act="'+st.p+'-edit-session" data-id="'+esc(rec.client_id)+'" class="day-row">'+
+      '<div class="day-row-top"><span class="day-row-txt"><b>'+esc(name)+pendTag(st.pkSess+rec.client_id)+'</b><small>'+esc(hrSessHebFmt(rec))+'</small></span>'+
+        '<span class="day-row-edit" role="button" aria-label="עריכה">'+icon('edit')+'</span></div>'+
+      '<div class="day-row-sum">'+hrExamSummaryHTML(rec)+'</div></div>';
+  });
+  el.innerHTML=html+'</div>';
 }
 
 export { HR_STREAMS, _hrDiskArr, hrAdoptSession, hrAutoMark, hrCachedArr, hrCachedCfg,
-         hrCfgOf, hrDow, hrExamGrp, hrExamSummaryHTML, hrRecLabel, hrFindLiveSession, hrIsLate, hrIsPrayer, hrGetLogicalDate, hrLiveTreats, hrLoadData, hrLoadTreats,
+         hrCfgOf, hrDayHTML, hrDow, hrExamGrp, hrExamSummaryHTML, hrRecLabel, hrFindLiveSession, hrIsLate, hrIsPrayer, hrGetLogicalDate, hrLiveTreats, hrLoadData, hrLoadTreats,
          hrMarkLabels, hrMarkOf, hrPullCfg, hrPullSessions, hrPullTreats, hrRefreshApprovalMarks,
          hrRenderTodaySessions, hrSaveCfg, hrSaveData, hrSaveTreats, hrSessionDefs, hrSortAbsenceRows,
          hrSortDayRecs, hrSortDays, hrSortHebMonths, hrSortHebYears, hrSortSessionDefs,
