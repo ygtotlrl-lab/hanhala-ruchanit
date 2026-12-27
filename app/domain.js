@@ -876,13 +876,12 @@ function hrFilterChips(items, cur, act) {
   }).join('');
 }
 
-// הניווט בין החודשים — בהשגחה, בסטטיסטיקה ובדוחות: אייקון בעיגול · החודש ומתחתיו השנה · ושני החצים בכפתור אחד.
+// הניווט בין החודשים — בהשגחה, בסטטיסטיקה ובדוחות: כרטיס לבן כמו של הלשוניות, החודש והשנה באמצע וחץ בכל צד.
 function hrMonthNav(act, name, year, hasPrev, hasNext) {
   var b = function (dir, on, ico, lbl) {
     return '<button type="button" data-act="' + act + '" data-dir="' + dir + '"' + (on ? '' : ' disabled') + ' aria-label="' + lbl + '">' + icon(ico) + '</button>';
   };
-  return '<div class="mnav"><span class="at-ic">' + icon('calendar') + '</span><span class="mnav-t"><b>' + esc(name) + '</b><small>' + esc(year) + '</small></span>' +
-    '<span class="mnav-a">' + b(-1, hasPrev, 'prev', 'החודש הקודם') + b(1, hasNext, 'next', 'החודש הבא') + '</span></div>';
+  return '<div class="mnav">' + b(-1, hasPrev, 'prev', 'החודש הקודם') + '<b>' + esc(name + ' ' + year) + '</b>' + b(1, hasNext, 'next', 'החודש הבא') + '</div>';
 }
 
 export { hrFilterChips, hrMonthNav, hrScopeMirror, HR_MIRROR_STREAMS, _hrCleanCfg, hrStudentCloudGet,
