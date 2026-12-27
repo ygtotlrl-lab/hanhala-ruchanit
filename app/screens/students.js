@@ -190,10 +190,10 @@ function renderStudents(){
     else if(act.some(function(a){return a.type==='suspended';}))susp++;
     else absent++;
   });
-  // הסיכום — טבעת הנוכחות בפועל, ולצדה המקרא: שורה לכל מספר, האייקון בגוון של החלק שלו בטבעת.
+  // הסיכום — טבעת הנוכחות בפועל, ובאמצעה מספר התלמידים; ולצדה המקרא: שורה לכל חלק, והאייקון בגוון שלו בטבעת — מהכהה לבהיר.
   var nAll=activeSts.length||1,row=function(ico,cls,lbl,n){return '<div class="sum-r"><span class="sum-ic '+cls+'">'+icon(ico)+'</span><span>'+lbl+'</span><b>'+n+'</b></div>';};
-  if(sumEl)sumEl.innerHTML=hrRingHTML(present,'נוכחים',[{p:present/nAll*100,c:'var(--brand-ink)'},{p:absent/nAll*100,c:'var(--sum-2)'},{p:susp/nAll*100,c:'var(--sum-3)'}])+
-    '<div class="sum-l">'+row('students','','סה״כ תלמידים',activeSts.length)+row('home','c2','אינם נוכחים',absent)+row('suspended','c3','השעיה',susp)+'</div>';
+  if(sumEl)sumEl.innerHTML=hrRingHTML(activeSts.length,'תלמידים',[{p:present/nAll*100,c:'var(--brand-ink)'},{p:absent/nAll*100,c:'var(--sum-2)'},{p:susp/nAll*100,c:'var(--sum-3)'}])+
+    '<div class="sum-l">'+row('students','','נוכחים',present)+row('home','c2','אינם נוכחים',absent)+row('suspended','c3','השעיה',susp)+'</div>';
   var tbody=document.getElementById('students-tbody');
   if(!tbody)return;
   var html='';

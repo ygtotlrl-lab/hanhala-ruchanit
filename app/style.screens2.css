@@ -130,7 +130,7 @@
 .sum-l{flex:0 1 210px;min-width:0;display:grid;gap:var(--sp-3)}
 .sum-r{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:var(--sp-3);font-size:var(--fs-3);color:var(--text-2)}
 .sum-r b{font-size:var(--fs-5);font-weight:800;color:var(--brand-ink);font-variant-numeric:tabular-nums}
-.sum-ic{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--brand-soft);color:var(--brand-ink)}
+.sum-ic{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--brand-ink);color:var(--bg)}
 .sum-ic .ico{width:17px;height:17px;margin:0}
 .sum-ic.c2{background:var(--sum-2);color:var(--bg)}.sum-ic.c3{background:var(--sum-3);color:var(--brand-ink)}
 /* טבעת הנוכחות — בראשי ובמצבה (hrRingHTML) */
@@ -394,7 +394,8 @@
 .kpi-wrap{padding:var(--sp-7) var(--sp-6) 0}
 .mods-lbl{margin-bottom:var(--sp-5);font-size:1.05rem;font-weight:700;color:var(--text);text-transform:none;letter-spacing:0}
 .mods-lbl::before{display:none}
-.mods{gap:var(--sp-5)}
+/* כל האריחים בגובה אחד, גם כשתיאור אחד נשבר לשתי שורות */
+.mods{gap:var(--sp-5);grid-auto-rows:1fr}
 .mod{border:0;border-radius:var(--r-6);box-shadow:0 1px 3px rgba(20,40,80,.06);align-items:center;padding:var(--sp-6)}
 .mod::before{display:none}
 .mod .mod-ic{width:44px;height:44px;border-radius:50%;background:var(--brand-fill);color:var(--on-brand)}
