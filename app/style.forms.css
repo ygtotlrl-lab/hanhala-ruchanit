@@ -38,6 +38,10 @@
 .rp-fill-lbl{line-height:var(--lh-2)}
 .rp-fill-n{font-size:var(--fs-1);font-weight:700;color:var(--text-3);background:var(--card-2);border-radius:var(--r-5);padding:var(--sp-1) var(--sp-3);white-space:nowrap}
 .rp-full{border-color:var(--ok-line)}.rp-full .rp-fill-n{color:var(--ok);background:var(--ok-soft)}
+/* כותרת רשימה — כמה תלמידים, ומולה הפעולה: כל הגיליונות בדוחות, והמיון בהשגחה */
+.rp-list-head .fchips{margin:0}
+.rp-list-head .fchip{flex-basis:auto;min-width:72px;padding:0 var(--sp-5)}
+[id$="-sup-content"]>.rp-list-head{margin-top:0}
 .rp-list-head{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-4);margin:var(--sp-7) 0 var(--sp-4);font-size:var(--fs-3);font-weight:600;color:var(--text-2)}
 .rp-row{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:var(--sp-4);padding:var(--sp-4) var(--sp-5);border-bottom:1px solid var(--border)}
 .rp-row:last-child{border-bottom:none}
@@ -108,12 +112,6 @@
 .mh-day-rows{display:flex;flex-direction:column;min-width:0}
 .mh-day-rows .mark-hist-row{grid-template-columns:minmax(0,1fr) 78px;padding:var(--sp-2) 0;border-bottom:1px dashed var(--border)}
 .mh-day-rows .mark-hist-row:last-child{border-bottom:none}
-/* מיון ההשגחה — מתחת לחודש, בשבבים */
-/* המיון — בשורה העליונה */
-.sup-sort{display:flex;align-items:center;gap:var(--sp-2);margin-bottom:var(--sp-4)}
-.sup-sort span{font-size:var(--fs-2);font-weight:700;color:var(--text-3)}
-.sup-sort button{border:0;background:none;cursor:pointer;border-radius:var(--r-7);padding:var(--sp-3) var(--sp-5);font-family:Heebo;font-size:var(--fs-3);font-weight:600;color:var(--text-2)}
-.sup-sort button.on{background:var(--bar);color:var(--brand-ink);font-weight:800}
 
 
 /* ── טופס הרישום: הדיאלוג שמהמצבה, התגובות וההגדרות ── */

@@ -64,7 +64,6 @@ function hrRegHTML(st) {
     </div>
     <!-- תצוגת השגחה -->
     ${st.sup===false?'':`<div id="${p}-view-sup" class="hidden">
-      <div id="${p}-sup-sort"></div>
       <div id="${p}-sup-content"></div>
     </div>`}
   </div>

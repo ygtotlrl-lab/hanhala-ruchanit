@@ -5,7 +5,7 @@ import { sessUserId, usersNameOf } from '../core/auth.js';
 import { ask, closeModal, esc, openModal, toast } from '../core/ui.js';
 import { ABS_TYPE_ICON, HR_ALERT_ABS, HR_ALERT_LATE, HR_CLS_CHIP, MSG_CARE_MISSING, MSG_CARE_SAVED, MSG_DELETED_MARK, MSG_DEL_CARE_BODY, MSG_EDIT_MARK, MSG_LATE_OVER_30, MSG_MARK_UPDATED, MSG_MONTH_DETAIL, MSG_NEED_MINUTES, MSG_ROW_MISSING } from './constants.js';
 import { S } from './state.js';
-import { atvCls, getActiveAbsences, getStudents, hrDayWin, hrMarks, hrSortStudents, hrSupervisionAccess } from './domain.js';
+import { atvCls, getActiveAbsences, getStudents, hrDayWin, hrFilterChips, hrMarks, hrSortStudents, hrSupervisionAccess } from './domain.js';
 import { _hcMN, _hcYL, hrDayHeb, hrDayHebFmt, hrHebMonthWin, hrSessHeb } from './domain.hebdate.js';
 import { hebDayLabel } from '../core/hebrew.js';
 import { hrCachedArr, hrCachedCfg, hrCfgOf, hrDow, hrIsPrayer, hrLiveTreats, hrLoadData, hrLoadTreats, hrMarkLabels, hrPullCfg, hrPullSessions, hrPullTreats, hrRenderTodaySessions, hrSaveCfg, hrSaveData, hrSaveTreats, hrSortAbsenceRows, hrSortSupRecords, hrSupMonth } from './domain.sessions.js';
@@ -61,13 +61,7 @@ function _hrSupPaint(st, el, rawData, rawTreats) {
     '<span class="sup-nav-label">'+mLabel+'</span>'+
     '<button data-act="'+p+'-sup-nav" data-dir="1" class="'+navStyle+(hasNext?'':' sup-nav-off')+'"'+(hasNext?'':' disabled')+' aria-label="החודש הבא">'+icon('next')+'</button>'+
   '</div>';
-  // המיון (חיסורים · שם · שיעור) — מעל האריחים
   var sortBy=S[st.v+'SupSort']||'abs';
-  document.getElementById(p+'-sup-sort').innerHTML='<div class="sup-sort"><span>מיון</span>'+
-    [['abs','חיסורים'],['name','שם'],['cls','שיעור']].map(function(x){
-      var on=x[0]===sortBy;
-      return '<button type="button" class="'+(on?'on':'')+'" aria-pressed="'+on+'" data-act="'+p+'-sup-sort" data-id="'+x[0]+'">'+x[1]+'</button>';
-    }).join('')+'</div>';
 
   if(!data||!data.length){
     el.innerHTML='<div class="empty-note">אין נתונים עדיין</div>';return;
@@ -124,7 +118,9 @@ function _hrSupPaint(st, el, rawData, rawTreats) {
   rows.forEach(function(e){S[st.v+'SupRecords'][e[0]]=e[1].records||[];S[st.v+'SupStats'][e[0]]=e[1];});
 
   var cfg=hrCfgOf(st);
-  var html='<div class="sup-tiles">';
+  // הכותרת — כמה תלמידים ברשימה, ומולה המיון, בכפתורים של הסינון לפי שיעור
+  var html='<div class="rp-list-head"><span>'+rows.length+' תלמידים</span><div class="fchips" role="tablist" aria-label="מיון">'+
+    hrFilterChips([['abs','חיסורים'],['name','שם'],['cls','שיעור']],sortBy,p+'-sup-sort')+'</div></div><div class="sup-tiles">';
   rows.forEach(function(e){
     var sid=e[0],sr=e[1];
     var stuTreats=treats.filter(function(t){return String(t.student_client_id)===String(sid);});
