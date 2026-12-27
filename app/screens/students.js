@@ -23,12 +23,11 @@ function screenStudentsHTML() {
 <!-- Summary Bar -->
 <div id="st-summary" class="st-summary"></div>
 
-<!-- Filter Tabs -->
-<div id="class-tabs-row" class="fchips" role="tablist" aria-label="סינון לפי שיעור"></div>
-<!-- חיפוש, ולצדו הכלים: ניהול רשימה · הדפסה -->
+<!-- הסינון, ולצדו הכלים: ניהול רשימה · הדפסה; והחיפוש — בשורה משלו בטלפון, ובאותה שורה במסך רחב -->
 <div class="st-add-row">
-<div class="sw" id="sw-inner">${comboHTML('student', { id: 'st-search', qid: 'search-st', label: 'חיפוש תלמיד', placeholder: 'חיפוש תלמיד...' })}</div>
+<div id="class-tabs-row" class="fchips" role="tablist" aria-label="סינון לפי שיעור"></div>
 <button id="btn-manage-list" class="hidden st-tool" data-act="manage-list-open" aria-label="ניהול רשימה" title="ניהול רשימה">${icon('settings')}</button><button class="st-tool" data-act="students-print" aria-label="הדפסה" title="הדפסה">${icon('print')}</button><input type="file" aria-label="קובץ ייבוא תלמידים" id="import-file-input" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" class="import-file" data-chg="import-students">
+<div class="sw" id="sw-inner">${comboHTML('student', { id: 'st-search', qid: 'search-st', label: 'חיפוש תלמיד', placeholder: 'חיפוש תלמיד...' })}</div>
 </div>
 
 
@@ -193,10 +192,10 @@ function renderStudents(){
   // הסיכום — ארבעה תאים: סה״כ · נוכחים · אינם נוכחים · השעיה.
   if(sumEl){sumEl.classList.add('st-summary-on');sumEl.innerHTML=
     '<div class="sum-cells">'+
-      '<div class="sum-cell sum-tot"><span class="sum-n">'+activeSts.length+'</span><span class="sum-l">סה״כ תלמידים</span></div>'+
-      '<div class="sum-cell sum-ok"><span class="sum-n">'+present+'</span><span class="sum-l">נוכחים</span></div>'+
-      '<div class="sum-cell sum-warn"><span class="sum-n">'+absent+'</span><span class="sum-l">אינם נוכחים</span></div>'+
-      '<div class="sum-cell sum-bad"><span class="sum-n">'+susp+'</span><span class="sum-l">השעיה</span></div>'+
+      '<div class="sum-cell"><span class="sum-n">'+activeSts.length+'</span><span class="sum-l">סה״כ תלמידים</span></div>'+
+      '<div class="sum-cell"><span class="sum-n">'+present+'</span><span class="sum-l">נוכחים</span></div>'+
+      '<div class="sum-cell"><span class="sum-n">'+absent+'</span><span class="sum-l">אינם נוכחים</span></div>'+
+      '<div class="sum-cell"><span class="sum-n">'+susp+'</span><span class="sum-l">השעיה</span></div>'+
     '</div>';}
   var tbody=document.getElementById('students-tbody');
   if(!tbody)return;

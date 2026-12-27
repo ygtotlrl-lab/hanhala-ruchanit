@@ -24,28 +24,28 @@ function hrRegHTML(st) {
   return `
 <div class="pg" id="pg-${st.kind}">
   <div class="inner">
-    <!-- לשוניות -->
-    <div class="at-tab-bar">
+    <!-- השורה העליונה — הלשוניות במרכז, ומצדיהן מה ששייך ללשונית: ברישום התאריך והממלא, בארכיון הייצוא, ובהשגחה החודש והמיון -->
+    <div class="at-top">
+      <div class="at-top-s at-top-reg" data-slot="reg">
+        ${st.exam?'':`<div id="${p}-date-wrap"></div>`}
+        <input aria-label="שם הממלא" id="${p}-filler" class="input-full" placeholder="שם הממלא">
+      </div>
+      ${st.sup===false?'':`<div class="at-top-s hidden" data-slot="sup" id="${p}-top-month"></div>`}
+      <div class="at-tabs">
       <button id="${p}-tab-reg" data-act="${p}-tab" data-tab="reg" class="at-tab-btn-on">רישום</button>
       <button id="${p}-tab-arc" data-act="${p}-tab" data-tab="arc" class="at-tab-btn">ארכיון</button>
       ${st.sup===false?'':`<button id="${p}-tab-sup" data-act="${p}-tab" data-tab="sup" class="at-tab-btn">השגחה</button>`}
+      </div>
+      <div class="at-top-e hidden" data-slot="arc">
+        <button data-act="${p}-export" data-fmt="excel" class="export-xls-btn">${icon('table')}Excel</button>
+        <button data-act="${p}-export" data-fmt="pdf" class="export-pdf-btn">${icon('pdf')}PDF</button>
+      </div>
+      ${st.sup===false?'':`<div class="at-top-e hidden" data-slot="sup" id="${p}-top-sort"></div>`}
     </div>
     <!-- תצוגת רישום -->
     <div id="${p}-view-reg" class="hidden">
-      <!-- שלב א׳: בחירת תאריך + ממלא + ${st.one} -->
+      <!-- שלב א׳: בחירת ${st.one} -->
       <div id="${p}-reg-picker">
-        <div class="card-pane">
-          <div class="filter-row">
-            ${st.exam?'':`<div class="field-wide">
-              <label class="field-label">תאריך</label>
-              <div id="${p}-date-wrap"></div>
-            </div>`}
-            <div class="field-narrow">
-              <label class="field-label" for="${p}-filler">ממלא</label>
-              <input aria-label="שם הממלא" id="${p}-filler" class="input-full" placeholder="שם הממלא">
-            </div>
-          </div>
-        </div>
         <div class="picker-label">בחר ${st.one} לפתיחה</div>
         <div id="${p}-sess-btns" class="sess-grid"></div>
         ${st.exam?`<div id="${p}-cls-panel" class="ex-cls-panel hidden"></div>`:''}
@@ -64,10 +64,6 @@ function hrRegHTML(st) {
     </div>
     <!-- תצוגת ארכיון -->
     <div id="${p}-view-arc" class="hidden">
-      <div class="export-row">
-        <button data-act="${p}-export" data-fmt="excel" class="export-xls-btn">${icon('table')}Excel</button>
-        <button data-act="${p}-export" data-fmt="pdf" class="export-pdf-btn">${icon('pdf')}PDF</button>
-      </div>
       <div id="${p}-arc-list"></div>
     </div>
     <!-- תצוגת השגחה -->
@@ -151,7 +147,7 @@ function hrFillSessionBtns(st) {
   hrSessionDefs(st).forEach(function(s){
     var btn=document.createElement('button');
     var open=st.exam&&S[st.v+'Subj']===s.name;
-    btn.innerHTML='<span class="sp-ring" aria-hidden="true"></span><span class="sp-name">'+esc(s.name)+'</span><span class="sp-go" aria-hidden="true">'+icon(open?'down':'prev')+'</span>';
+    btn.innerHTML='<span class="mh-cal" aria-hidden="true">'+icon(st.exam?'exams':'clock')+(s.start_time?'<b>'+esc(s.start_time)+'</b>':'')+'</span><span class="sp-name">'+esc(s.name)+'</span><span class="sp-go" aria-hidden="true">'+icon(open?'down':'prev')+'</span>';
     btn.className='sess-pick-btn';
     btn.dataset.act=st.p+'-open-session';btn.dataset.busy=MSG_BUSY_CHECK;btn.dataset.sid=s.id;btn.dataset.sname=s.name;
     if(st.exam&&S[st.v+'Subj']===s.name) btn.classList.add('on');
@@ -214,6 +210,7 @@ function hrShowTab(st, tab) {
     if(v) v.classList.toggle('hidden',t!==tab);
     if(b) b.className=(t===tab)?'at-tab-btn-on':'at-tab-btn';
   });
+  document.querySelectorAll('#pg-'+st.kind+' .at-top [data-slot]').forEach(function(e){ e.classList.toggle('hidden', e.getAttribute('data-slot')!==tab); });
   if(tab==='reg' && S[st.v+'CurrentSessionId']) hrRenderStudents(st);
   if(tab==='arc') hrRenderArchive(st);
   if(tab==='sup' && st.sup!==false) hrRenderSupervision(st);
@@ -714,12 +711,11 @@ function hrCheckAlert(st) {
   Object.values(stats).forEach(function(s){
     if(s.absent>=HR_ALERT_ABS||s.lateMin>=HR_ALERT_LATE) alerts.push(s);
   });
-  // מי שמושעה עכשיו — מוקפא ובתחתית, מתחת לקו «בהשעיה», כמו בהשגחה, ואינו נספר; חורגים שכולם מושעים — אין התראה
+  // מי שמושעה עכשיו — מוקפא ובתחתית, מתחת לקו «בהשעיה», כמו בהשגחה
   var susp={};
   students.forEach(function(s){ if(getActiveAbsences(s).some(function(a){return a.type==='suspended';})) susp[s.client_id]=1; });
   var frozen=alerts.filter(function(s){return susp[s.id];});
   alerts=alerts.filter(function(s){return !susp[s.id];});
-  if(!alerts.length) return;
 
   // כל החורגים, מהחמור לקל (היחס לסף); הרשימה נגללת בתוך החלון, והכותרת נשארת.
   var sev=function(s){return Math.max(s.absent/HR_ALERT_ABS, s.lateMin/HR_ALERT_LATE);};
@@ -729,14 +725,14 @@ function hrCheckAlert(st) {
   var pill=function(n,lim,unit,tone){
     return '<span class="stx-pill'+(n>=lim?' stx-pill-'+tone:'')+'">'+n+' '+unit+'</span>';
   };
-  var list=function(rows){return '<ol class="stx-pl">'+rows.map(function(s,i){
-    return '<li><span class="stx-pn"><b class="nc">'+(i+1)+'</b></span><span class="stx-pw"><b>'+esc(s.name)+'</b><small>'+esc(HR_CLS_NAME[s.cls]||'')+'</small></span>'+
+  var list=function(rows,from){return '<ol class="stx-pl">'+rows.map(function(s,i){
+    return '<li><span class="stx-pn"><b class="nc">'+(from+i+1)+'</b></span><span class="stx-pw"><b>'+esc(s.name)+'</b><small>'+esc(HR_CLS_NAME[s.cls]||'')+'</small></span>'+
       '<span class="stx-pills">'+pill(s.absent,HR_ALERT_ABS,'חיסורים','bad')+pill(s.lateMin,HR_ALERT_LATE,'דק׳ איחור','warn')+'</span></li>';
   }).join('')+'</ol>';};
-  openModal(MSG_ABSENCE_ALERT, '<div class="pl-scroll">'+list(alerts)+
-    (frozen.length?'<div class="sup-frz-line"><span>'+icon(ABS_TYPE_ICON.suspended)+'בהשעיה · '+frozen.length+'</span></div><div class="pl-frozen">'+list(frozen)+'</div>':'')+'</div>', '', 'warn');
+  openModal(MSG_ABSENCE_ALERT, '<div class="pl-scroll">'+list(alerts,0)+
+    (frozen.length?'<div class="sup-frz-line"><span>'+icon(ABS_TYPE_ICON.suspended)+'בהשעיה · '+frozen.length+'</span></div><div class="pl-frozen">'+list(frozen,alerts.length)+'</div>':'')+'</div>', '', 'warn');
   // כמה חרגו — מספר בלבד, בקצה הכותרת ליד ה-✕
-  document.getElementById('modal-title').insertAdjacentHTML('beforeend','<span class="pl-n">'+alerts.length+'</span>');
+  document.getElementById('modal-title').insertAdjacentHTML('beforeend','<span class="pl-n">'+(alerts.length+frozen.length)+'</span>');
 }
 
 export { _hrOpenRec, hrExamToSheet, hrMarkDirty, hrCancelStudentStatusFromReg, hrClearMark, hrCloseSession, hrConfirmLate, hrEditSession,

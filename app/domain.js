@@ -867,12 +867,12 @@ function atDefaultCfg() {
 }
 
 // שבבי הסינון לפי שיעור — במצבה ובגיליונות: שורה אחת שנגללת לצד, כל השבבים ברוחב אחד ובצבע האפליקציה,
-// והמספר בתג. items — [[מפתח, שם, מספר]]; המספר null — בלי תג.
+// והמספר לצד השם. items — [[מפתח, שם, מספר]]; המספר null — בלי מספר.
 function hrFilterChips(items, cur, act) {
   return items.map(function (x) {
     var on = x[0] === cur;
     return '<button type="button" role="tab" aria-selected="' + on + '" class="fchip' + (on ? ' on' : '') + '" data-act="' + act + '" data-cls="' + esc(x[0]) + '">' +
-      '<span class="fchip-l">' + esc(x[1]) + '</span>' + (x[2] == null ? '' : '<span class="fchip-n nb">' + x[2] + '</span>') + '</button>';
+      '<span class="fchip-l">' + esc(x[1]) + '</span>' + (x[2] == null ? '' : '<span class="fchip-n">' + x[2] + '</span>') + '</button>';
   }).join('');
 }
 

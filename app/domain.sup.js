@@ -56,21 +56,21 @@ function _hrSupPaint(st, el, rawData, rawTreats) {
   var hasNext=!!nk&&nk<=hrMonthKeyNow();
 
   var navStyle='sup-nav';
-  var navHTML='<div class="sup-bar"><div class="sup-nav-bar">'+
+  document.getElementById(p+'-top-month').innerHTML='<div class="sup-nav-bar">'+
     '<button data-act="'+p+'-sup-nav" data-dir="-1" class="'+navStyle+(hasPrev?'':' sup-nav-off')+'"'+(hasPrev?'':' disabled')+' aria-label="החודש הקודם">'+icon('prev')+'</button>'+
     '<span class="sup-nav-label">'+mLabel+'</span>'+
     '<button data-act="'+p+'-sup-nav" data-dir="1" class="'+navStyle+(hasNext?'':' sup-nav-off')+'"'+(hasNext?'':' disabled')+' aria-label="החודש הבא">'+icon('next')+'</button>'+
   '</div>';
-  // המיון — לצד החודש, באותו כרטיס: חיסורים · שם · שיעור
+  // החודש והמיון (חיסורים · שם · שיעור) — בשורה העליונה, משני צדי הלשוניות
   var sortBy=S[st.v+'SupSort']||'abs';
-  navHTML+='<div class="sup-sort"><span>מיון</span>'+
+  document.getElementById(p+'-top-sort').innerHTML='<div class="sup-sort"><span>מיון</span>'+
     [['abs','חיסורים'],['name','שם'],['cls','שיעור']].map(function(x){
       var on=x[0]===sortBy;
       return '<button type="button" class="'+(on?'on':'')+'" aria-pressed="'+on+'" data-act="'+p+'-sup-sort" data-id="'+x[0]+'">'+x[1]+'</button>';
-    }).join('')+'</div></div>';
+    }).join('')+'</div>';
 
   if(!data||!data.length){
-    el.innerHTML=navHTML+'<div class="empty-note">אין נתונים עדיין</div>';return;
+    el.innerHTML='<div class="empty-note">אין נתונים עדיין</div>';return;
   }
 
   var stats={};
@@ -116,7 +116,7 @@ function _hrSupPaint(st, el, rawData, rawTreats) {
   var nSusp=rows.filter(function(e){return susp[e[0]];}).length, lined=false;
 
   if(!rows.length){
-    el.innerHTML=navHTML+'<div class="empty-note">אין '+st.absMany+' ב'+mLabel+'</div>';return;
+    el.innerHTML='<div class="empty-note">אין '+st.absMany+' ב'+mLabel+'</div>';return;
   }
 
   S[st.v+'SupRecords']={};
@@ -124,7 +124,7 @@ function _hrSupPaint(st, el, rawData, rawTreats) {
   rows.forEach(function(e){S[st.v+'SupRecords'][e[0]]=e[1].records||[];S[st.v+'SupStats'][e[0]]=e[1];});
 
   var cfg=hrCfgOf(st);
-  var html=navHTML+'<div class="sup-tiles">';
+  var html='<div class="sup-tiles">';
   rows.forEach(function(e){
     var sid=e[0],sr=e[1];
     var stuTreats=treats.filter(function(t){return String(t.student_client_id)===String(sid);});

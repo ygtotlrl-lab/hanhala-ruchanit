@@ -11,15 +11,14 @@ function screenHomeHTML() {
   return `
 <div class="pg on pg-home" id="pg-home">
   <div class="kpi-wrap">
-    <div class="home-date"><span class="home-date-ic">${icon('calendar')}</span><div class="home-date-t"><span class="home-dow" id="home-dow"></span><strong class="home-heb" id="home-heb"></strong></div></div>
+    <div class="home-date"><span class="home-date-ic">${icon('calendar')}</span><div class="home-date-t"><span class="home-dow" id="home-dow"></span><strong class="home-heb" id="home-heb"></strong></div>${statsHomeHTML()}</div>
     <div class="kpis">
-      <div class="kpi kpi-brand"><div class="kpi-top"><span class="kpi-l">תלמידים רשומים</span></div><div class="kpi-n" id="s-tot">–</div><div class="kpi-sub">פעילים במצבה</div></div>
-      <div class="kpi kpi-ok"><div class="kpi-top"><span class="kpi-l">נוכחים בישיבה</span></div><div class="kpi-n" id="s-pre">–</div><div class="kpi-sub" id="s-pre-sub">&nbsp;</div></div>
-      <div class="kpi kpi-bad"><div class="kpi-top"><span class="kpi-l">חיסורים בסדרים</span></div><div class="kpi-n" id="s-abs">–</div><div class="kpi-sub" id="s-abs-sub">&nbsp;</div></div>
-      <div class="kpi kpi-info"><div class="kpi-top"><span class="kpi-l">נוכחות בסדרים</span></div><div class="kpi-n" id="s-rate">–</div><div class="kpi-sub">מתוך מי שסומן</div></div>
+      <div class="kpi"><div class="kpi-top"><span class="kpi-l">תלמידים רשומים</span></div><div class="kpi-n" id="s-tot">–</div><div class="kpi-sub">פעילים במצבה</div></div>
+      <div class="kpi"><div class="kpi-top"><span class="kpi-l">נוכחים בישיבה</span></div><div class="kpi-n" id="s-pre">–</div><div class="kpi-sub" id="s-pre-sub">&nbsp;</div></div>
+      <div class="kpi"><div class="kpi-top"><span class="kpi-l">חיסורים בסדרים</span></div><div class="kpi-n" id="s-abs">–</div><div class="kpi-sub" id="s-abs-sub">&nbsp;</div></div>
+      <div class="kpi"><div class="kpi-top"><span class="kpi-l">נוכחות בסדרים</span></div><div class="kpi-n" id="s-rate">–</div><div class="kpi-sub">מתוך מי שסומן</div></div>
     </div>
   </div>
-  ${statsHomeHTML()}
   <div class="mods-wrap">
     <div class="mods-lbl">מודולים</div>
     <div class="mods">

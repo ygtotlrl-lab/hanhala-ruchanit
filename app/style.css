@@ -274,13 +274,8 @@ header{justify-content:space-between;padding:0 var(--sp-6)}
 .panel-head{font-weight:700;color:var(--brand-ink);font-size:var(--fs-4);margin-bottom:var(--sp-5)}
 .add-dashed-btn{font-size:var(--fs-3);border:1.5px dashed var(--border);background:none;color:var(--text-2);cursor:pointer;font-family:Heebo;padding:var(--sp-4);border-radius:var(--r-3);width:100%}
 .user-handle{color:var(--text-3);font-weight:400}
-.card-pane{border:1.5px solid var(--border);background:var(--card);margin-bottom:var(--sp-6);padding:var(--sp-6);border-radius:var(--radius)}
-.filter-row{align-items:center;display:flex;flex-wrap:wrap;gap:var(--sp-6);margin-bottom:var(--sp-6)}
-.field-wide{flex:2;min-width:200px}
-.field-narrow{flex:1;min-width:140px}
 .input-full{font-size:var(--fs-3);border:1.5px solid var(--border);font-family:Heebo;padding:var(--sp-4) var(--sp-5);border-radius:var(--r-3);width:100%}
 .picker-label{font-size:var(--fs-3);color:var(--text-2);font-weight:600;margin-bottom:var(--sp-5)}
-.export-row{display:flex;gap:var(--sp-4);justify-content:flex-end;margin-bottom:var(--sp-6)}
 .export-xls-btn{font-size:var(--fs-3);border:1.5px solid var(--ok-line);background:var(--ok-soft);color:var(--ok);cursor:pointer;font-family:Heebo;padding:var(--sp-4) var(--sp-6);border-radius:var(--r-3)}
 .export-pdf-btn{font-size:var(--fs-3);border:1.5px solid var(--bad-line);background:var(--bad-soft);color:var(--bad);cursor:pointer;font-family:Heebo;padding:var(--sp-4) var(--sp-6);border-radius:var(--r-3)}
 .save-row-start{margin-top:var(--sp-6);text-align:left}

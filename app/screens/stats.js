@@ -22,16 +22,15 @@ var EXAM_GRPS = ['a', 'b', 'g'];   // השלוחים נבחנים עם ג׳ (hrE
 var GRADE_LOW = 70;                 // «צריכים חיזוק» — ממוצע שנתי מתחת לזה
 
 // ── הרכיב בראשי ──
+// הכפתור שבראשי — בשורת התאריך, מולו
 function statsHomeHTML() {
-  return '<div class="stx-home"><button class="stx-btn" data-act="stats" data-k="' + STX_KINDS[0].k + '"><span class="stx-btn-ic">' + icon('reports') + '</span>' +
-    '<span class="stx-btn-t"><b>סטטיסטיקה</b><small>' + STX_KINDS.map(function (t) { return t.name; }).join(' · ') + '</small></span>' +
-    '<span class="stx-btn-go">' + icon('prev') + '</span></button></div>';
+  return '<button class="stx-btn" data-act="stats" data-k="' + STX_KINDS[0].k + '">' + icon('reports') + 'סטטיסטיקה</button>';
 }
 
 // ── המסך ──
 function screenStatsHTML() {
   return '<div class="pg" id="pg-stats"><div class="inner">' +
-    '<div class="at-tab-bar" id="stx-tabs"></div><div id="stx-body"></div></div></div>';
+    '<div class="at-top"><div class="at-top-s" id="stx-month"></div><div class="at-tabs" id="stx-tabs"></div></div><div id="stx-body"></div></div></div>';
 }
 
 function statsKind() { var k = S._stxKind; return STX_KINDS.some(function (t) { return t.k === k; }) ? k : 'attend'; }
@@ -68,7 +67,8 @@ function renderStats() {
   var cards;
   try { cards = k === 'exams' ? examCards() : k === 'susp' ? suspCards() : attendCards(); }
   catch (e) { console.error('[stats]', e); cards = [card('', '', empty('לא ניתן לחשב את הסטטיסטיקה כעת'))]; }
-  body.innerHTML = navBarHTML() + '<div class="stx-grid">' + cards.join('') + '</div>';
+  document.getElementById('stx-month').innerHTML = navBarHTML();
+  body.innerHTML = '<div class="stx-grid">' + cards.join('') + '</div>';
 }
 
 // ── חודשים ושנים ──
