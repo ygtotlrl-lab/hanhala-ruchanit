@@ -62,7 +62,7 @@
 
 /* השורה העליונה של המסך — שני רכיבים לכל היותר: הלשוניות בכרטיס לבן מימין, ומשמאל הרכיב של הלשונית, ישר על הרקע:
    התאריך · החודש בין שני חצים · הייצוא. מ-1000px — בשורה אחת, ובפחות מזה — זה מעל זה, במרכז */
-.at-top{display:flex;flex-direction:column;align-items:stretch;gap:var(--sp-5);margin-bottom:var(--sp-6)}
+.at-top{display:flex;flex-direction:column;align-items:stretch;gap:var(--sp-5);margin-bottom:var(--sp-7);padding-bottom:var(--sp-6);border-bottom:2px solid color-mix(in srgb,var(--brand-ink) 14%,transparent)}
 .at-top > *{min-width:0;box-sizing:border-box;margin:0}
 .at-tabs{display:flex;gap:var(--sp-1);padding:var(--sp-2);background:var(--card);border-radius:var(--r-6);box-shadow:0 1px 3px rgba(20,40,80,.08)}
 .at-top-e{display:flex;align-items:center;justify-content:center;gap:var(--sp-4)}
