@@ -30,7 +30,7 @@ function statsHomeHTML() {
 // ── המסך ──
 function screenStatsHTML() {
   return '<div class="pg" id="pg-stats"><div class="inner">' +
-    '<div class="at-top"><div class="at-top-s" id="stx-month"></div><div class="at-tabs" id="stx-tabs"></div></div><div id="stx-body"></div></div></div>';
+    '<div class="at-top"><div class="at-tabs" id="stx-tabs"></div><div class="at-top-e" id="stx-month"></div></div><div id="stx-body"></div></div></div>';
 }
 
 function statsKind() { var k = S._stxKind; return STX_KINDS.some(function (t) { return t.k === k; }) ? k : 'attend'; }

@@ -155,12 +155,12 @@ function screenReportsHTML() {
 <div class="pg" id="pg-reports">
   <div class="inner">
     <div class="at-top">
+    <div class="fchips" id="rp-cls" role="tablist" aria-label="סינון לפי שיעור"></div>
     <div class="sup-nav-bar">
       <button class="sup-nav" id="rp-prev" data-act="rp-nav" data-dir="-1" aria-label="החודש הקודם">${icon('prev')}</button>
       <span class="sup-nav-label" id="rp-month-lbl"></span>
       <button class="sup-nav" id="rp-next" data-act="rp-nav" data-dir="1" aria-label="החודש הבא">${icon('next')}</button>
     </div>
-    <div class="fchips" id="rp-cls" role="tablist" aria-label="סינון לפי שיעור"></div>
     </div>
     <div id="rp-fill"></div>
     <div id="rp-list"></div>

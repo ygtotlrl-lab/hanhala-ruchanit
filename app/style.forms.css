@@ -56,25 +56,16 @@
 .rp-fill-cls{font-size:var(--fs-2);font-weight:700;color:var(--text-3);text-align:center}
 .rp-fill-name{font-size:var(--fs-3);font-weight:600}
 
-/* השורה העליונה של המסך — הלשוניות בכרטיס לבן במרכז, ומצדיהן מה ששייך ללשונית, ישר על הרקע ובלי כרטיס, כל אחד בצורה שלו:
-   התאריך — אייקון בעיגול לבן והתאריך, כמו בראשי · הממלא — שם מעל קו · החודש — שם גדול בין שני חצים בעיגול · הייצוא — שני כפתורים · המיון — מילים.
-   כשיש מקום לכולם — בשורה אחת, ובלעדיו — מתחת ללשוניות */
-.at-top{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-5);margin-bottom:var(--sp-6)}
-.at-top > *{flex:1 1 100%;min-width:0;box-sizing:border-box;margin:0}
-.at-tabs{order:-1;display:flex;gap:var(--sp-1);padding:var(--sp-2);background:var(--card);border-radius:var(--r-6);box-shadow:0 1px 3px rgba(20,40,80,.08)}
-.at-top-s,.at-top-e{display:flex;align-items:center;justify-content:center;gap:var(--sp-4)}
+/* השורה העליונה של המסך — שני רכיבים לכל היותר: הלשוניות בכרטיס לבן מימין, ומשמאל הרכיב של הלשונית, ישר על הרקע:
+   התאריך · החודש בין שני חצים · הייצוא. מ-1000px — בשורה אחת, ובפחות מזה — זה מעל זה, במרכז */
+.at-top{display:flex;flex-direction:column;align-items:stretch;gap:var(--sp-5);margin-bottom:var(--sp-6)}
+.at-top > *{min-width:0;box-sizing:border-box;margin:0}
+.at-tabs{display:flex;gap:var(--sp-1);padding:var(--sp-2);background:var(--card);border-radius:var(--r-6);box-shadow:0 1px 3px rgba(20,40,80,.08)}
+.at-top-e{display:flex;align-items:center;justify-content:center;gap:var(--sp-4)}
 .at-top > .hidden,.inner:has(> div > [id$="-reg-list"]:not(.hidden)) .at-top-reg{display:none}
-.at-top > .at-top-reg{flex:1 1 auto;justify-content:flex-start}
-.at-top-reg .hc-trigger{flex-direction:row-reverse;justify-content:flex-end;gap:var(--sp-4);padding:0;border:0;background:none;font-size:var(--fs-3);font-weight:700;white-space:nowrap}
+.at-top-reg .hc-trigger{flex-direction:row-reverse;gap:var(--sp-4);padding:0;border:0;background:none;font-size:var(--fs-4);font-weight:700;white-space:nowrap}
+.at-top-reg .hc-trigger-ico{flex:none;width:42px;height:42px;margin:0;opacity:1;border-radius:50%;background:var(--card);box-shadow:0 1px 3px rgba(20,40,80,.08);color:var(--brand-ink);display:grid;place-items:center}
 .at-top-reg .hc-trigger-ico .ico{width:19px;height:19px;margin:0}
-label.at-top-reg{gap:var(--sp-4);cursor:text}
-.at-top-reg .hc-trigger-ico,.at-fill-ic{flex:none;width:42px;height:42px;margin:0;opacity:1;border-radius:50%;background:var(--card);box-shadow:0 1px 3px rgba(20,40,80,.08);color:var(--brand-ink);display:grid;place-items:center}
-.at-fill-ic .ico{width:19px;height:19px;margin:0}
-.at-fill-t{display:flex;flex-direction:column;min-width:0;line-height:var(--lh-2)}
-.at-fill-t small{font-size:var(--fs-1);color:var(--text-3)}
-label.at-top-reg input{field-sizing:content;min-width:0;max-width:100%;height:24px;padding:0;border:0;border-radius:0;background:none;font-family:Heebo;font-size:var(--fs-3);font-weight:700;color:var(--brand-ink)}
-label.at-top-reg input:focus{outline:none}
-label.at-top-reg:focus-within .at-fill-ic{background:var(--brand-fill);color:var(--on-brand)}
 .at-top .sup-nav-bar{margin:0;border:0;background:none;padding:0;justify-content:center;gap:var(--sp-5)}
 .at-top .sup-nav-label{flex:none;min-width:130px;font-size:var(--fs-5);font-weight:800;white-space:nowrap}
 .at-top .sup-nav{flex:none;width:36px;height:36px;padding:0;border-radius:50%;background:var(--bar);display:grid;place-items:center}
@@ -82,16 +73,8 @@ label.at-top-reg:focus-within .at-fill-ic{background:var(--brand-fill);color:var
 .at-top :is(.export-xls-btn,.export-pdf-btn){height:40px;padding:0 var(--sp-6);display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-3);border-width:1.5px;border-radius:var(--r-7);font-weight:700}
 .at-top > .fchips{padding:2px}
 @media (min-width:1000px){
-  .at-top{flex-wrap:nowrap}
-  .at-top-reg .hc-trigger{font-size:var(--fs-4)}
-  .at-top > *,.at-top > .at-top-reg{flex:1 1 0}
-  .at-top > .at-tabs{order:0;flex:0 0 380px}
-  .at-top-s,.at-top-s > .sup-nav-bar,.at-top > .sup-nav-bar{justify-content:flex-start}
-  .at-top > .at-top-e{justify-content:flex-end}
-  .at-top > .sup-nav-bar,.at-top > .fchips{flex:0 0 auto}
-  .at-top > .fchips{margin-inline-start:auto}
-  /* מה שאין לו צד שני — מקום שמור, כדי שהלשוניות נשארות באמצע בכל לשונית */
-  .at-top:has(.at-tabs):not(:has(.at-top-s:not(.hidden)))::before,.at-top:has(.at-tabs):not(:has(.at-top-e:not(.hidden)))::after{content:"";flex:1 1 0}
+  .at-top{flex-direction:row;align-items:center;justify-content:space-between;min-height:58px}
+  .at-tabs{flex:0 0 380px}
 }
 .at-tab-btn,.at-tab-btn-on{flex:1;min-width:0;min-height:42px;display:inline-flex;align-items:center;justify-content:center;border:none;cursor:pointer;font-family:Heebo;font-size:var(--fs-4);white-space:nowrap;padding:0 var(--sp-3);border-radius:var(--r-7);transition:background var(--dur-3),color var(--dur-3)}
 .at-tab-btn{background:none;color:var(--text-2);font-weight:600}
@@ -127,7 +110,7 @@ label.at-top-reg:focus-within .at-fill-ic{background:var(--brand-fill);color:var
 .mh-day-rows .mark-hist-row:last-child{border-bottom:none}
 /* מיון ההשגחה — מתחת לחודש, בשבבים */
 /* המיון — בשורה העליונה */
-.sup-sort{display:flex;align-items:center;justify-content:center;gap:var(--sp-2)}
+.sup-sort{display:flex;align-items:center;gap:var(--sp-2);margin-bottom:var(--sp-4)}
 .sup-sort span{font-size:var(--fs-2);font-weight:700;color:var(--text-3)}
 .sup-sort button{border:0;background:none;cursor:pointer;border-radius:var(--r-7);padding:var(--sp-3) var(--sp-5);font-family:Heebo;font-size:var(--fs-3);font-weight:600;color:var(--text-2)}
 .sup-sort button.on{background:var(--bar);color:var(--brand-ink);font-weight:800}

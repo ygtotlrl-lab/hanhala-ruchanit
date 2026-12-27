@@ -21,25 +21,22 @@ import { hrStudentOn } from './domain.periods.js';
 
 function hrRegHTML(st) {
   var p=st.p;
-  var filler=`<label class="${st.exam?'at-top-s':'at-top-e'} at-top-reg" data-slot="reg"><i class="at-fill-ic">${icon('user')}</i><span class="at-fill-t"><small>ממלא</small><input id="${p}-filler" placeholder="שם הממלא"></span></label>`;
   return `
 <div class="pg" id="pg-${st.kind}">
   <div class="inner">
-    <!-- השורה העליונה — כרטיס לכל רכיב: הלשוניות במרכז, ומצדיהן מה ששייך ללשונית: ברישום התאריך והממלא, בארכיון הייצוא, ובהשגחה החודש והמיון -->
+    <!-- השורה העליונה — הלשוניות מימין, ומולן הרכיב של הלשונית: ברישום התאריך, בארכיון הייצוא, ובהשגחה החודש -->
     <div class="at-top">
-      ${st.exam?filler:`<div class="at-top-s at-top-reg" data-slot="reg" id="${p}-date-wrap"></div>`}
-      ${st.sup===false?'':`<div class="at-top-s hidden" data-slot="sup" id="${p}-top-month"></div>`}
       <div class="at-tabs">
       <button id="${p}-tab-reg" data-act="${p}-tab" data-tab="reg" class="at-tab-btn-on">רישום</button>
       <button id="${p}-tab-arc" data-act="${p}-tab" data-tab="arc" class="at-tab-btn">ארכיון</button>
       ${st.sup===false?'':`<button id="${p}-tab-sup" data-act="${p}-tab" data-tab="sup" class="at-tab-btn">השגחה</button>`}
       </div>
-      ${st.exam?'':filler}
+      ${st.exam?'':`<div class="at-top-e at-top-reg" data-slot="reg" id="${p}-date-wrap"></div>`}
       <div class="at-top-e hidden" data-slot="arc">
         <button data-act="${p}-export" data-fmt="excel" class="export-xls-btn">${icon('table')}Excel</button>
         <button data-act="${p}-export" data-fmt="pdf" class="export-pdf-btn">${icon('pdf')}PDF</button>
       </div>
-      ${st.sup===false?'':`<div class="at-top-e hidden" data-slot="sup" id="${p}-top-sort"></div>`}
+      ${st.sup===false?'':`<div class="at-top-e hidden" data-slot="sup" id="${p}-top-month"></div>`}
     </div>
     <!-- תצוגת רישום -->
     <div id="${p}-view-reg" class="hidden">
@@ -67,6 +64,7 @@ function hrRegHTML(st) {
     </div>
     <!-- תצוגת השגחה -->
     ${st.sup===false?'':`<div id="${p}-view-sup" class="hidden">
+      <div id="${p}-sup-sort"></div>
       <div id="${p}-sup-content"></div>
     </div>`}
   </div>
@@ -89,9 +87,6 @@ function _hrPaintReg(st) {
 
   var adw=document.getElementById(st.p+'-arc-date-wrap');
   if(adw) adw.innerHTML='<div class="status-head-row"><span class="filter-caption">סינון לפי תאריך:</span>'+_hcBuild(st.p+'_arc_date')+'</div>';
-
-  var fl=document.getElementById(st.p+'-filler');
-  if(fl && AUTH.user) fl.value=AUTH.user.full_name||'';
 
   hrFillSessionBtns(st);
   hrRenderTodaySessions(st);
@@ -262,9 +257,6 @@ async function hrEditSession(st, recId) {
   } catch(eAp){ console.warn('[approval-refresh] '+st.kind+'-edit', eAp); }
   var dw=document.getElementById(st.p+'-date-wrap');
   if(dw&&rec.session_date) dw.innerHTML=_hcBuild(st.p+'_date',_hcH(dayNoon(rec.session_date)));
-  // הממלא — מי שממלא עכשיו: המשתמש המחובר, גם כשהסדר נפתח בידי אחר (מי שפתח — נשאר ברשומה, filled_by_name)
-  var fl=document.getElementById(st.p+'-filler');
-  if(fl) fl.value=(AUTH.user&&AUTH.user.full_name)||rec.filled_by_name||'';
   S[st.v+'PendingRec']=null;
   S[st.v+'CurrentSessionId']=recId;
   var hdr=document.getElementById(st.p+'-reg-header');
@@ -310,7 +302,6 @@ async function hrOpenSession(st, sessId, sessName, cls, extra) {
     if(am) marks[s.client_id]=hrMarkOf(st,am,0,'');
   });
 
-  var filler=document.getElementById(st.p+'-filler');
   var dateHeb=_hcH(dayNoon(dateIso));
   // הסימונים האוטומטיים נכתבים ל-rec.marks — אחרת הם אובדים ביציאה בלי שמירה
   var initMarks={};
@@ -323,7 +314,7 @@ async function hrOpenSession(st, sessId, sessName, cls, extra) {
     session:sessName,
     session_date:dateIso,
     created_by_client_id:sessUserId(),
-    filled_by_name:filler?filler.value:(AUTH.user?AUTH.user.full_name:''),
+    filled_by_name:AUTH.user?AUTH.user.full_name:'',
     marks:initMarks,
     created_at:new Date().toISOString(),
     updated_at:Date.now(),

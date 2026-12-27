@@ -61,9 +61,9 @@ function _hrSupPaint(st, el, rawData, rawTreats) {
     '<span class="sup-nav-label">'+mLabel+'</span>'+
     '<button data-act="'+p+'-sup-nav" data-dir="1" class="'+navStyle+(hasNext?'':' sup-nav-off')+'"'+(hasNext?'':' disabled')+' aria-label="החודש הבא">'+icon('next')+'</button>'+
   '</div>';
-  // החודש והמיון (חיסורים · שם · שיעור) — בשורה העליונה, משני צדי הלשוניות
+  // המיון (חיסורים · שם · שיעור) — מעל האריחים
   var sortBy=S[st.v+'SupSort']||'abs';
-  document.getElementById(p+'-top-sort').innerHTML='<div class="sup-sort"><span>מיון</span>'+
+  document.getElementById(p+'-sup-sort').innerHTML='<div class="sup-sort"><span>מיון</span>'+
     [['abs','חיסורים'],['name','שם'],['cls','שיעור']].map(function(x){
       var on=x[0]===sortBy;
       return '<button type="button" class="'+(on?'on':'')+'" aria-pressed="'+on+'" data-act="'+p+'-sup-sort" data-id="'+x[0]+'">'+x[1]+'</button>';
