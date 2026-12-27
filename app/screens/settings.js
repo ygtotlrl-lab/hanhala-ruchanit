@@ -5,7 +5,7 @@ import { MSG_LOCKED, MSG_MY_PASS_TITLE, MSG_OFF_USER_WRITE,
 import { AUTH_ROLE_ADMIN, AUTH_USER_COLS, authPassFields, isAdmin, isAdminOf, usersRefresh,
          usersGet, usersSaveAll, usersSaveOne, writeUser } from '../../core/auth.js';
 import { appVersionHTML, ask, closeModal, dragDef, dragOrder, esc, openModal, toast, uiNoDialog } from '../../core/ui.js';
-import { bellHTML, pushDevices } from '../../core/push.js';
+import { bellHTML, pushDevices, usersSumHTML } from '../../core/push.js';
 import { lsGet, lsSet } from '../../core/storage.js';
 import { dbCheck } from '../gate.js';
 import { MSG_ACTION_FAILED, MSG_FILL_ALL_X, MSG_NO_LINK,
@@ -611,7 +611,7 @@ async function setDeviceStatus(device, uid, st) {
   renderUsersList();
 }
 function _usersHTML(data) {
-  return data.map(function(u) {
+  return usersSumHTML(data, [['admin', 'מנהלים'], ['manager', 'צוות בכיר'], ['junior', 'צוות']]) + data.map(function(u) {
     var roleClass = 'role-'+u.role;
     var roleLabel = AUTH.ROLE_LABELS[u.role] || u.role;
     var activeCls = u.active ? '' : ' is-inactive';
