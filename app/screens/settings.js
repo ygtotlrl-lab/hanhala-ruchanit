@@ -5,7 +5,7 @@ import { MSG_LOCKED, MSG_MY_PASS_TITLE, MSG_OFF_USER_WRITE,
 import { AUTH_ROLE_ADMIN, AUTH_USER_COLS, authPassFields, isAdmin, isAdminOf, usersRefresh,
          usersGet, usersSaveAll, usersSaveOne, writeUser } from '../../core/auth.js';
 import { appVersionHTML, ask, closeModal, dragDef, dragOrder, esc, openModal, toast, uiNoDialog } from '../../core/ui.js';
-import { bellHTML, pushDevices, usersSumHTML } from '../../core/push.js';
+import { bellHTML, pushDevices, usersCount } from '../../core/push.js';
 import { lsGet, lsSet } from '../../core/storage.js';
 import { dbCheck } from '../gate.js';
 import { MSG_ACTION_FAILED, MSG_FILL_ALL_X, MSG_NO_LINK,
@@ -124,7 +124,7 @@ ${contactsPaneHTML()}
     <!-- הגדרות מערכת - משתמשים והרשאות -->
     <div id="settings-system" class="hidden">
       <div class="ss" id="ss-users">
-        <div class="ss-t">ניהול משתמשים <button class="btn sm" data-act="user-add-open">${icon('plus')}הוסף</button></div>
+        <div class="ss-t">ניהול משתמשים <span class="ga-cnt" id="users-count" title="משתמשים פעילים"></span><button class="btn sm" data-act="user-add-open">${icon('plus')}הוסף</button></div>
         <div id="users-list"><div class="ld">טוען...</div></div>
       </div>
       <div class="ss" id="ss-perms" data-autosave="perms-save">
@@ -611,7 +611,9 @@ async function setDeviceStatus(device, uid, st) {
   renderUsersList();
 }
 function _usersHTML(data) {
-  return usersSumHTML(data, [['admin', 'מנהלים'], ['manager', 'צוות בכיר'], ['junior', 'צוות']]) + data.map(function(u) {
+  var cnt = document.getElementById('users-count');
+  if (cnt) cnt.textContent = usersCount(data);
+  return data.map(function(u) {
     var roleClass = 'role-'+u.role;
     var roleLabel = AUTH.ROLE_LABELS[u.role] || u.role;
     var activeCls = u.active ? '' : ' is-inactive';
