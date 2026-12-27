@@ -56,31 +56,40 @@
 .rp-fill-cls{font-size:var(--fs-2);font-weight:700;color:var(--text-3);text-align:center}
 .rp-fill-name{font-size:var(--fs-3);font-weight:600}
 
-/* השורה העליונה של המסך — כרטיס לבן לכל רכיב, באותה מסגרת ובאותו גובה: הלשוניות במרכז, ומצדיהן מה ששייך ללשונית;
-   כשיש מקום לכולם — בשורה אחת, ובלעדיו — שורה לכל רכיב, הלשוניות ראשונות */
-.at-top{display:flex;flex-wrap:wrap;gap:var(--sp-4);margin-bottom:var(--sp-6)}
-.at-top > *{flex:1 0 100%;min-width:0;min-height:54px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:var(--sp-3);margin:0;padding:var(--sp-2);background:var(--card);border:0;border-radius:var(--r-6);box-shadow:0 1px 3px rgba(20,40,80,.08)}
-.at-tabs{order:-1;gap:var(--sp-1)}
+/* השורה העליונה של המסך — הלשוניות בכרטיס לבן במרכז, ומצדיהן מה ששייך ללשונית, ישר על הרקע ובלי כרטיס, כל אחד בצורה שלו:
+   התאריך — אייקון בעיגול לבן והתאריך, כמו בראשי · הממלא — שם מעל קו · החודש — שם גדול בין שני חצים בעיגול · הייצוא — שני כפתורים · המיון — מילים.
+   כשיש מקום לכולם — בשורה אחת, ובלעדיו — מתחת ללשוניות */
+.at-top{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-5);margin-bottom:var(--sp-6)}
+.at-top > *{flex:1 1 100%;min-width:0;box-sizing:border-box;margin:0}
+.at-tabs{order:-1;display:flex;gap:var(--sp-1);padding:var(--sp-2);background:var(--card);border-radius:var(--r-6);box-shadow:0 1px 3px rgba(20,40,80,.08)}
+.at-top-s,.at-top-e{display:flex;align-items:center;justify-content:center;gap:var(--sp-4)}
 .at-top > .hidden,.inner:has(> div > [id$="-reg-list"]:not(.hidden)) .at-top-reg{display:none}
-.at-top .hc-wrap{flex:1;min-width:0}
-.at-top .hc-trigger{height:42px;padding:0 var(--sp-5);border:0;background:none;font-size:var(--fs-4);font-weight:700;white-space:nowrap}
-label.at-top-reg{padding-inline:var(--sp-6)}
-label.at-top-reg span{font-size:var(--fs-2);font-weight:700;color:var(--text-3)}
-label.at-top-reg input{flex:1;min-width:0;height:42px;padding:0;border:0;background:none;font-family:Heebo;font-size:var(--fs-4);font-weight:700;color:var(--brand-ink)}
-label.at-top-reg input:focus{outline:none}
-label.at-top-reg:focus-within{box-shadow:0 0 0 2px var(--brand-ink)}
-.at-top > * > .sup-nav-bar{flex:1;border:0;background:none;padding:0;margin:0}
-.at-top :is(.export-xls-btn,.export-pdf-btn){flex:1;max-width:160px;height:42px;padding:0 var(--sp-5);display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-2);border:0;border-radius:var(--r-7);font-weight:700}
+.at-top > .at-top-reg{flex:1 1 auto;justify-content:flex-start}
+.at-top-reg .hc-trigger{flex-direction:row-reverse;justify-content:flex-end;gap:var(--sp-4);padding:0;border:0;background:none;font-size:var(--fs-3);font-weight:700;white-space:nowrap}
+.at-top-reg .hc-trigger-ico{flex:none;width:42px;height:42px;margin:0;opacity:1;border-radius:50%;background:var(--card);box-shadow:0 1px 3px rgba(20,40,80,.08);color:var(--brand-ink);display:grid;place-items:center}
+.at-top-reg .hc-trigger-ico .ico{width:19px;height:19px;margin:0}
+label.at-top-reg{gap:var(--sp-3)}
+label.at-top-reg span{font-size:var(--fs-2);color:var(--text-3)}
+label.at-top-reg input{field-sizing:content;min-width:70px;max-width:100%;height:34px;padding:0 var(--sp-2);border:0;border-bottom:1.5px solid var(--border);border-radius:0;background:none;font-family:Heebo;font-size:var(--fs-3);font-weight:700;color:var(--brand-ink)}
+label.at-top-reg input:focus{outline:none;border-bottom-color:var(--brand-ink)}
+.at-top .sup-nav-bar{margin:0;border:0;background:none;padding:0;justify-content:center;gap:var(--sp-5)}
+.at-top .sup-nav-label{flex:none;min-width:130px;font-size:var(--fs-5);font-weight:800;white-space:nowrap}
+.at-top .sup-nav{flex:none;width:36px;height:36px;padding:0;border-radius:50%;background:var(--bar);display:grid;place-items:center}
+.at-top .sup-nav .ico{width:18px;height:18px;margin:0}
+.at-top :is(.export-xls-btn,.export-pdf-btn){height:40px;padding:0 var(--sp-6);display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-3);border-width:1.5px;border-radius:var(--r-7);font-weight:700}
+.at-top > .fchips{padding:2px}
 @media (min-width:1000px){
-  .at-top{flex-wrap:nowrap;gap:var(--sp-5)}
-  .at-top > *{flex:1 1 0}
+  .at-top{flex-wrap:nowrap}
+  .at-top-reg .hc-trigger{font-size:var(--fs-4)}
+  .at-top > *,.at-top > .at-top-reg{flex:1 1 0}
   .at-top > .at-tabs{order:0;flex:0 0 380px}
+  .at-top-s,.at-top-s > .sup-nav-bar,.at-top > .sup-nav-bar{justify-content:flex-start}
+  .at-top > .at-top-e{justify-content:flex-end}
+  .at-top > .sup-nav-bar,.at-top > .fchips{flex:0 0 auto}
+  .at-top > .fchips{margin-inline-start:auto}
   /* מה שאין לו צד שני — מקום שמור, כדי שהלשוניות נשארות באמצע בכל לשונית */
   .at-top:has(.at-tabs):not(:has(.at-top-s:not(.hidden)))::before,.at-top:has(.at-tabs):not(:has(.at-top-e:not(.hidden)))::after{content:"";flex:1 1 0}
-  .at-top > .sup-nav-bar{flex:0 0 380px}
 }
-.at-top > .fchips{justify-content:flex-start;padding:var(--sp-3)}
-@media (min-width:1000px){ .at-top > .fchips{justify-content:center} }
 .at-tab-btn,.at-tab-btn-on{flex:1;min-width:0;min-height:42px;display:inline-flex;align-items:center;justify-content:center;border:none;cursor:pointer;font-family:Heebo;font-size:var(--fs-4);white-space:nowrap;padding:0 var(--sp-3);border-radius:var(--r-7);transition:background var(--dur-3),color var(--dur-3)}
 .at-tab-btn{background:none;color:var(--text-2);font-weight:600}
 .at-tab-btn-on{background:var(--bar);color:var(--brand-ink);font-weight:700}

@@ -223,7 +223,7 @@
 .arc-day{margin:0;background:var(--card);border-radius:var(--r-6);box-shadow:0 1px 3px rgba(20,40,80,.08);overflow:hidden;min-width:0}
 .arc-day:has(.arc-day-body:not(.hidden)){grid-column:1/-1}
 .arc-day-head{margin:0;padding:var(--sp-4);border:0;border-radius:0;background:none;color:var(--text);gap:var(--sp-4)}
-[id$="-today-sessions"] .arc-day{margin-top:var(--sp-6)}
+[id$="-today-sessions"]:not(:empty){margin-top:var(--sp-6)}
 .arc-day-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--sp-1)}
 .arc-day-t b{font-size:var(--fs-3);font-weight:700}
 .arc-day-t small{font-size:var(--fs-2);font-weight:500;color:var(--text-3)}
@@ -426,25 +426,11 @@
 .ex-cls-tile .btn{margin-top:0;align-self:center}
 .ex-cls-tile .ex-x{flex-basis:100%;border-top:0;padding-top:0;margin-top:0}
 .ex-x-add summary{display:flex;align-items:center;justify-content:center;min-height:40px;border:1.5px dashed var(--border);border-radius:var(--r-5);color:var(--brand-ink)}
-/* «…שמולאו» — כרטיס אחד: כותרת בפס רך ומונה, שורה לכל סדר, והסיכום בתגיות בגוון הקוד */
-.day-card{background:var(--card);border-radius:var(--r-6);overflow:hidden;box-shadow:0 1px 3px rgba(20,40,80,.06);margin-top:var(--sp-6)}
-.day-card-hd{display:flex;justify-content:space-between;align-items:center;padding:var(--sp-5) var(--sp-6);background:var(--brand-soft);color:var(--brand-ink);font-size:var(--fs-4);font-weight:700}
-.day-card-n{min-width:24px;height:24px;padding:0 var(--sp-3);border-radius:var(--r-7);background:var(--brand-fill);color:var(--on-brand);font-size:var(--fs-2);display:flex;align-items:center;justify-content:center}
-.day-card-tag{padding:var(--sp-4) var(--sp-6) 0;font-size:var(--fs-2);font-weight:700;color:var(--text-2)}
-.day-row{padding:var(--sp-5) var(--sp-6);display:flex;flex-direction:column;gap:var(--sp-4);cursor:pointer}
-.day-row+.day-row{border-top:1px solid var(--border)}
-.day-row-top{display:flex;align-items:center;gap:var(--sp-5)}
-.day-row-txt{flex:1;min-width:0;display:flex;flex-direction:column}
-.day-row-txt b{font-size:var(--fs-4);color:var(--text)}
-.day-row-txt small{font-size:var(--fs-2);color:var(--text-3)}
-.day-row-edit{flex:none;width:34px;height:34px;border-radius:50%;background:var(--brand-soft);color:var(--brand-ink);display:flex;align-items:center;justify-content:center}
-.day-row-edit .ico{width:16px;height:16px;margin:0}
-.day-row-sum{display:flex;flex-wrap:wrap;gap:var(--sp-3)}
-.day-row-sum .at-count,.ex-cls-sum .at-count{padding:var(--sp-1) var(--sp-4);border-radius:var(--r-7);background:color-mix(in srgb,var(--at) 14%,transparent);color:color-mix(in srgb,var(--at) 82%,var(--text));font-size:var(--fs-2);font-weight:700}
-.day-row-sum .at-dot,.ex-cls-sum .at-dot{display:none}
+/* הסיכום בלוח השיעורים — בתגיות בגוון הקוד */
+.ex-cls-sum .at-count{padding:var(--sp-1) var(--sp-4);border-radius:var(--r-7);background:color-mix(in srgb,var(--at) 14%,transparent);color:color-mix(in srgb,var(--at) 82%,var(--text));font-size:var(--fs-2);font-weight:700}
+.ex-cls-sum .at-dot{display:none}
 .ex-cls-sum{flex-basis:100%;gap:var(--sp-3)}
-@media (hover:hover){ .day-row:hover{background:var(--card-2)} }
-
+@media (hover:hover){ 
 /* ── שעון הנוכחות (app/screens/clock.js) — «השעון במרכז»: השעה בפס, עיגול לפעולה הבאה וכפתור קטן לשנייה ── */
 .ck{display:flex;flex-direction:column;gap:var(--sp-5);padding-bottom:var(--sp-2)}
 .ck-hero{background:var(--brand-soft);border-radius:24px;padding:var(--sp-7,28px) var(--sp-6) 64px;text-align:center}

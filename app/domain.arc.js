@@ -1,7 +1,7 @@
 // app/domain.arc.js — סדרים ושינה: הארכיון והייצוא, לשני הזרמים
 import { richPlain, richShow } from '../core/rich.js';
 import { MSG_DELETE, errMsg } from '../core/util.js';
-import { idEq, pullStale, tombKill } from '../core/sync.js';
+import { idEq, pendTag, pullStale, tombKill } from '../core/sync.js';
 import { ask, closeModal, esc, openModal, toast } from '../core/ui.js';
 import { exportPdf, exportXlsx } from '../core/export.js';
 import { hebDayLabel } from '../core/hebrew.js';
@@ -35,9 +35,13 @@ function _hrPaintArchive(st, el, records) {
     var b=document.getElementById(h.getAttribute('data-panel'));
     if(b) shown[b.id]=!b.classList.contains('hidden');
   });
-  // היום (בשינה — היום הלוגי) אינו בארכיון — הוא ברישום, באותה צורה; במבחנים הארכיון מלא
-  var nowIso=st.exam?'':st.day();
-  if(records) records=records.filter(function(r){return !(r&&r.deleted)&&r.session_date!==nowIso;});
+  // מה שברישום אינו בארכיון: בסדרים ובשינה — היום (בשינה — היום הלוגי), ובמבחנים — החודש העברי הנוכחי
+  var nowIso=st.day(), nowH=_hcH(new Date());
+  if(records) records=records.filter(function(r){
+    if(!r||r.deleted) return false;
+    if(!st.exam) return r.session_date!==nowIso;
+    var h=hrSessHeb(r); return h.hy!==nowH.hy||h.mi!==nowH.mi;
+  });
   if(!records||!records.length){
     el.innerHTML='<div class="empty-note">אין רשומות</div>';return;
   }
@@ -84,7 +88,7 @@ function _hrPaintArchive(st, el, records) {
       html+='<div id="'+mId+'" class="'+(isMonthCur?'':'hidden')+' arc-month-body">';
 
       // מבחנים — כמו בחודש עצמו: לימוד ככותרת, ושורה לכל שיעור, ולא לפי ימים
-      if(st.exam){ html+=_hrExamMonthHTML(st, byYear[hy][mi], uid, students)+'</div></div>'; return; }
+      if(st.exam){ html+=hrExamMonthHTML(st, [].concat.apply([], Object.keys(byYear[hy][mi]).map(function(d){return byYear[hy][mi][d].map(function(e){return e.rec;});})), uid, students)+'</div></div>'; return; }
       var days=hrSortDays(Object.keys(byYear[hy][mi]));
       html+='<div class="arc-days">';
       days.forEach(function(iso){
@@ -105,9 +109,8 @@ function _hrPaintArchive(st, el, records) {
 // ── מבחנים בארכיון — לימוד ⟵ שיעור ──
 // בסדר הגיליון, ובתוכו א׳ ⟵ ב׳ ⟵ ג׳, המבחן של הקובייה לפני מבחן נוסף. ברשימה — תלמידי השיעור בלבד (hrExamGrp):
 // מי שבחודש של המבחן, ומי מהשיעור שקיבל בו ציון גם אם יצא מאז.
-function _hrExamMonthHTML(st, byDay, uid, students) {
-  var recs=[];
-  Object.keys(byDay).forEach(function(iso){ byDay[iso].forEach(function(e){ recs.push(e.rec); }); });
+// live — החודש הנוכחי שברישום: הממתין לסנכרון, והעריכה חוזרת לרישום ולא לארכיון.
+function hrExamMonthHTML(st, recs, uid, students, live) {
   var co='abgz';
   recs.sort(function(a,b){
     var ia=HR_EXAM_SUBJECTS.indexOf(a.session), ib=HR_EXAM_SUBJECTS.indexOf(b.session);
@@ -121,9 +124,9 @@ function _hrExamMonthHTML(st, byDay, uid, students) {
     var name=rec.cls?(HR_CLS_NAME[rec.cls]||rec.cls)+(rec.extra?' · מבחן נוסף':''):hrRecLabel(rec);
     html+='<div class="arc-sess-card">'+
       '<div class="arc-sess-head" data-act="toggle-panel" data-panel="'+esc(sId)+'">'+
-        '<span class="arc-sess-name">'+esc(name)+'<small>'+esc(hrSessHebFmt(rec))+'</small></span>'+
+        '<span class="arc-sess-name">'+esc(name)+(live?pendTag(st.pkSess+rec.client_id):'')+'<small>'+esc(hrSessHebFmt(rec))+'</small></span>'+
         '<div class="arc-sess-summary">'+hrExamSummaryHTML(rec)+'</div>'+
-        '<button data-act="'+st.p+'-arc-edit" data-id="'+esc(rec.client_id)+'" aria-label="עריכה" title="עריכה" class="arc-sess-edit">'+icon('edit')+'</button>'+
+        '<button data-act="'+st.p+(live?'-edit-session':'-arc-edit')+'" data-id="'+esc(rec.client_id)+'" aria-label="עריכה" title="עריכה" class="arc-sess-edit">'+icon('edit')+'</button>'+
         '<button data-act="'+st.p+'-del-session" data-id="'+esc(rec.client_id)+'" aria-label="מחיקה" title="מחיקה" class="arc-sess-del">'+icon('del')+'</button>'+
       '</div>'+
       '<div id="'+sId+'" class="arc-sess-body hidden">'+
@@ -303,4 +306,4 @@ async function _hrExportPdf(st, fromIso, toIso) {
   } catch(e){console.error('[pdf]',e); toast(MSG_PDF_FAIL+errMsg(e), null, 'bad');}
 }
 
-export { hrArcEdit, hrDeleteSession, hrExportConfirm, hrRenderArchive, hrShowExportDialog };
+export { hrExamMonthHTML, hrArcEdit, hrDeleteSession, hrExportConfirm, hrRenderArchive, hrShowExportDialog };

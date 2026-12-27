@@ -12,8 +12,9 @@ import { HR_MIRROR_STREAMS, _hrCleanCfg, hrSortStudents, atDefaultCfg, atvCls, g
          hrCfgGet, hrCfgLocalGet, hrDayWin, hrCfgLocalSet, hrCfgSet, hrCount, hrDefaultCfg, hrLocalOfAt,
          hrMarks, hrMirrorPutRecs, hrMirrorRecs, hrSessionsPull, hrSetPending, hrSyncLog,
          hrTouchLastChanged, hrTreatsMerge, hrWriteFail } from './domain.js';
-import { _hcH, _hcMN, hrSessHebFmt } from './domain.hebdate.js';
+import { _hcH, _hcMN } from './domain.hebdate.js';
 import { icon } from './icons.js';
+import { hrExamMonthHTML } from './domain.arc.js';
 
 // ── המיון ──
 // הגדרות הסדרים — לפי שעת ההתחלה.
@@ -471,40 +472,23 @@ function hrDayHTML(st, iso, recs, students, uid, live) {
   return html+'</div>';
 }
 
-// מה שמולא — בסדרים ובשינה: היום שנבחר, באריח של הארכיון; במבחנים — כל מבחני החודש העברי, לפי הלימוד ואחריו השיעור.
+// מה שמולא, באריחים של הארכיון — בסדרים ובשינה: היום שנבחר; במבחנים: החודש העברי הנוכחי, לפי הלימוד ואחריו השיעור.
 function hrRenderTodaySessions(st) {
   var el=document.getElementById(st.p+'-today-sessions');
   if(!el) return;
-  var data=(S[st.v+'Data']||[]).filter(function(r){return r&&!r.deleted&&r.session_date;});
-  if(st.exam){ _hrMonthExams(st, el, data); return; }
-  var iso=(document.getElementById(st.p+'_date_iso')||{}).value||st.day();
-  var recs=data.filter(function(r){return r.session_date===iso;});
-  // ציור חוזר אינו סוגר סדר שנפרש
+  var iso=(document.getElementById(st.p+'_date_iso')||{}).value||st.day(), nowH=_hcH(dayNoon(st.day()));
+  var recs=(S[st.v+'Data']||[]).filter(function(r){
+    if(!r||r.deleted||!r.session_date) return false;
+    if(!st.exam) return r.session_date===iso;
+    var h=_hcH(dayNoon(r.session_date)); return h.hy===nowH.hy&&h.mi===nowH.mi;
+  });
+  var uid=function(k){return st.p+'-day-'+String(k).replace(/[^A-Za-z0-9_-]/g,'_');};
+  // ציור חוזר אינו סוגר מה שנפרש
   var open=[].slice.call(el.querySelectorAll('.arc-sess-body:not(.hidden)')).map(function(e){return e.id;});
-  el.innerHTML=recs.length?'<div class="arc-day">'+hrDayHTML(st, iso, recs, getStudents(), function(k){return st.p+'-day-'+String(k).replace(/[^A-Za-z0-9_-]/g,'_');}, true)+'</div>':'';
+  el.innerHTML=!recs.length?'':st.exam?
+    '<div class="picker-label">מבחנים שמולאו החודש</div>'+hrExamMonthHTML(st, recs, uid, getStudents(), true):
+    '<div class="arc-day">'+hrDayHTML(st, iso, recs, getStudents(), uid, true)+'</div>';
   open.forEach(function(id){ var b=document.getElementById(id); if(b) b.classList.remove('hidden'); });
-}
-
-function _hrMonthExams(st, el, data) {
-  var fh=_hcH(dayNoon(st.day()));
-  var recs=data.filter(function(r){var h=_hcH(dayNoon(r.session_date)); return h.hy===fh.hy&&h.mi===fh.mi;}).sort(function(a,b){
-    // לפי הלימוד (בסדר הגיליון), ואחריו השיעור (א׳ ⟵ ב׳ ⟵ ג׳), המבחן של הקובייה לפני מבחן נוסף, ואז התאריך
-    var ia=HR_EXAM_SUBJECTS.indexOf(a.session), ib=HR_EXAM_SUBJECTS.indexOf(b.session), co='abgz';
-    return ((ia<0?99:ia)-(ib<0?99:ib))||(co.indexOf(a.cls||'z')-co.indexOf(b.cls||'z'))||((a.extra?1:0)-(b.extra?1:0))||
-      sortCompare(a.session_date,b.session_date)||sortCompare(a.session,b.session);
-  });
-  if(!recs.length){el.innerHTML='';return;}
-  // כרטיס אחד: כותרת בפס רך ומונה, כותרת קטנה לכל לימוד, ושורה לכל מבחן — השיעור, ומתחתיו התאריך, עריכה והסיכום בתגיות
-  var html='<div class="day-card"><div class="day-card-hd"><span>מבחנים שמולאו החודש</span><span class="day-card-n"><b class="nc">'+recs.length+'</b></span></div>', last=null;
-  recs.forEach(function(rec){
-    if(rec.session!==last){last=rec.session;html+='<div class="day-card-tag">'+esc(rec.session||'')+'</div>';}
-    var name=rec.cls?(HR_CLS_NAME[rec.cls]||rec.cls)+(rec.extra?' · מבחן נוסף':''):hrRecLabel(rec);
-    html+='<div data-act="'+st.p+'-edit-session" data-id="'+esc(rec.client_id)+'" class="day-row">'+
-      '<div class="day-row-top"><span class="day-row-txt"><b>'+esc(name)+pendTag(st.pkSess+rec.client_id)+'</b><small>'+esc(hrSessHebFmt(rec))+'</small></span>'+
-        '<span class="day-row-edit" role="button" aria-label="עריכה">'+icon('edit')+'</span></div>'+
-      '<div class="day-row-sum">'+hrExamSummaryHTML(rec)+'</div></div>';
-  });
-  el.innerHTML=html+'</div>';
 }
 
 export { HR_STREAMS, _hrDiskArr, hrAdoptSession, hrAutoMark, hrCachedArr, hrCachedCfg,
