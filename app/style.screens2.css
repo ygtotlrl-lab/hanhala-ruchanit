@@ -162,6 +162,17 @@
 .sup-st-late b{color:var(--at-l)}
 .sup-tiles .sup-detail-btn{width:100%;display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-2);padding:var(--sp-3)}
 .sup-tiles .sup-chev-icon.open{transform:rotate(180deg)}
+/* מוקפא — תלמיד שבהשעיה: מתחת לקו, באפור ובלי צבעי המצב; הפירוט והטיפולים נשארים פתוחים */
+.sup-frz-line{display:flex;align-items:center;gap:var(--sp-4);margin:var(--sp-6) 0 var(--sp-4);color:var(--text-2);font-size:var(--fs-2);font-weight:700}
+.sup-frz-line::before,.sup-frz-line::after{content:"";flex:1;height:1px;background:var(--border)}
+.sup-frz-line span{display:inline-flex;align-items:center;gap:var(--sp-2)}
+.sup-frz-line .ico{width:16px;height:16px}
+.sup-tiles .sup-frozen{background:var(--card-2);border-style:dashed;box-shadow:none}
+.sup-frozen .sup-card-head{opacity:.6}
+.sup-frozen .rec-title{color:var(--text-2);font-weight:600}
+.sup-frozen .sup-st{background:none}
+.sup-frozen :is(.sup-st b,.sup-card-class,.badge-ok){color:var(--text-2)}
+.sup-tiles .sup-frozen .sup-card-class,.sup-frozen .badge-ok{background:none;border:1px solid var(--border)}
 
 /* ── מבחנים ── */
 .ex-info{border:1.5px solid var(--border);background:var(--card);margin-bottom:var(--sp-6);padding:var(--sp-6);border-radius:var(--radius);display:flex;flex-direction:column;gap:var(--sp-4)}

@@ -3,9 +3,9 @@ import { MSG_DELETE, dayToday, readNum, uniqHas } from '../core/util.js';
 import { idEq, newClientId, pullStale, tombKill } from '../core/sync.js';
 import { sessUserId, usersNameOf } from '../core/auth.js';
 import { ask, closeModal, esc, openModal, toast } from '../core/ui.js';
-import { HR_ALERT_ABS, HR_ALERT_LATE, HR_CLS_NAME, HR_CLS_SHORT, MSG_CARE_MISSING, MSG_CARE_SAVED, MSG_DELETED_MARK, MSG_DEL_CARE_BODY, MSG_EDIT_MARK, MSG_LATE_OVER_30, MSG_MARK_UPDATED, MSG_MONTH_DETAIL, MSG_NEED_MINUTES, MSG_ROW_MISSING } from './constants.js';
+import { ABS_TYPE_ICON, HR_ALERT_ABS, HR_ALERT_LATE, HR_CLS_NAME, HR_CLS_SHORT, MSG_CARE_MISSING, MSG_CARE_SAVED, MSG_DELETED_MARK, MSG_DEL_CARE_BODY, MSG_EDIT_MARK, MSG_LATE_OVER_30, MSG_MARK_UPDATED, MSG_MONTH_DETAIL, MSG_NEED_MINUTES, MSG_ROW_MISSING } from './constants.js';
 import { S } from './state.js';
-import { atvCls, getStudents, hrDayWin, hrMarks, hrSortStudents, hrSupervisionAccess } from './domain.js';
+import { atvCls, getActiveAbsences, getStudents, hrDayWin, hrMarks, hrSortStudents, hrSupervisionAccess } from './domain.js';
 import { _hcMN, _hcYL, hrDayHeb, hrDayHebFmt, hrHebMonthWin, hrSessHeb } from './domain.hebdate.js';
 import { hebDayLabel } from '../core/hebrew.js';
 import { hrCachedArr, hrCachedCfg, hrCfgOf, hrDow, hrIsPrayer, hrLiveTreats, hrLoadData, hrLoadTreats,
@@ -112,6 +112,12 @@ function _hrSupPaint(st, el, rawData, rawTreats) {
   if(sortBy==='name') rows.sort(function(a,b){return String(a[1].name||'').localeCompare(String(b[1].name||''),'he');});
   else if(sortBy!=='cls') rows=hrSortAbsenceRows(rows);
 
+  // מי שמושעה עכשיו — האריח שלו מוקפא ויורד לתחתית, מתחת לקו «בהשעיה»; המיון נשמר בכל חלק
+  var susp={};
+  students.forEach(function(s){ if(getActiveAbsences(s).some(function(a){return a.type==='suspended';})) susp[s.client_id]=1; });
+  rows=rows.filter(function(e){return !susp[e[0]];}).concat(rows.filter(function(e){return susp[e[0]];}));
+  var nSusp=rows.filter(function(e){return susp[e[0]];}).length, lined=false;
+
   if(!rows.length){
     el.innerHTML=navHTML+'<div class="empty-note">אין '+st.absMany+' ב'+mLabel+'</div>';return;
   }
@@ -134,10 +140,12 @@ function _hrSupPaint(st, el, rawData, rawTreats) {
       lastHTML='<span class="badge-ok">'+stIcon(icon('edit'))+'יום '+hrDow(ltIso)+' '+esc(ltDateStr)+'</span>';
     }
     // חריגה מהסף (20 חיסורים או 300 דקות איחור בחודש) — מסגרת אדומה לאריח, בלי תג
-    var over=sr.absent>=HR_ALERT_ABS||sr.lateMin>=HR_ALERT_LATE;
+    var frozen=!!susp[sid];
+    if(frozen&&!lined){ lined=true; html+='</div><div class="sup-frz-line"><span>'+icon(ABS_TYPE_ICON.suspended)+'בהשעיה · '+nSusp+'</span></div><div class="sup-tiles">'; }
+    var over=!frozen&&(sr.absent>=HR_ALERT_ABS||sr.lateMin>=HR_ALERT_LATE);
     var clsLabel=HR_CLS_SHORT[sr.cls]||sr.cls||'';
     // אריח לכל תלמיד: שיעור וחץ למעלה, השם, ושני מספרים גדולים — חיסורים וטיפולים; «פירוט» לרוחב האריח
-    html+='<div id="'+p+'-sup-card-'+sid+'" class="sup-card-pane sup-card'+(over?' sup-over':'')+'"'+(over?' title="חרג מהסף החודשי"':'')+'>';
+    html+='<div id="'+p+'-sup-card-'+sid+'" class="sup-card-pane sup-card'+(over?' sup-over':'')+(frozen?' sup-frozen':'')+'"'+(over?' title="חרג מהסף החודשי"':'')+'>';
     html+='<div class="sup-card-head" data-act="toggle-next" data-chev="'+p+'-sup-chev">';
     html+='<div class="sup-tile-top"><span class="sup-card-class">'+esc(HR_CLS_NAME[sr.cls]||clsLabel)+'</span><span class="sup-chev-icon '+p+'-sup-chev">'+icon('down')+'</span></div>';
     html+='<div class="rec-main"><div class="rec-title">'+esc(sr.name)+'</div>'+(lastHTML?'<div class="rec-last">'+lastHTML+'</div>':'')+'</div>';
