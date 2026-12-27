@@ -701,7 +701,7 @@ function hrCheckAlert(st) {
 
   var alerts=[];
   var stats={};
-  students.forEach(function(s){stats[s.client_id]={name:s.name,cls:s.cls,absent:0,lateMin:0};});
+  students.forEach(function(s){stats[s.client_id]={id:s.client_id,name:s.name,cls:s.cls,absent:0,lateMin:0};});
   data.forEach(function(rec){
     if(String(rec.session_date||'')<monthBeg) return;
     Object.entries(hrMarks(rec)).forEach(function(e){
@@ -714,20 +714,27 @@ function hrCheckAlert(st) {
   Object.values(stats).forEach(function(s){
     if(s.absent>=HR_ALERT_ABS||s.lateMin>=HR_ALERT_LATE) alerts.push(s);
   });
+  // מי שמושעה עכשיו — מוקפא ובתחתית, מתחת לקו «בהשעיה», כמו בהשגחה, ואינו נספר; חורגים שכולם מושעים — אין התראה
+  var susp={};
+  students.forEach(function(s){ if(getActiveAbsences(s).some(function(a){return a.type==='suspended';})) susp[s.client_id]=1; });
+  var frozen=alerts.filter(function(s){return susp[s.id];});
+  alerts=alerts.filter(function(s){return !susp[s.id];});
   if(!alerts.length) return;
 
   // כל החורגים, מהחמור לקל (היחס לסף); הרשימה נגללת בתוך החלון, והכותרת נשארת.
   var sev=function(s){return Math.max(s.absent/HR_ALERT_ABS, s.lateMin/HR_ALERT_LATE);};
-  alerts.sort(function(a,b){return sev(b)-sev(a)||sortCompare(a.name,b.name);});
+  var bySev=function(a,b){return sev(b)-sev(a)||sortCompare(a.name,b.name);};
+  alerts.sort(bySev); frozen.sort(bySev);
   // השורה — כמו רשימות התלמידים בסטטיסטיקה: מספר בעיגול · השם והשיעור · התגיות; החריגה בגוון שלה, והשנייה עמומה
   var pill=function(n,lim,unit,tone){
     return '<span class="stx-pill'+(n>=lim?' stx-pill-'+tone:'')+'">'+n+' '+unit+'</span>';
   };
-  var listHTML='<ol class="stx-pl">'+alerts.map(function(s,i){
+  var list=function(rows){return '<ol class="stx-pl">'+rows.map(function(s,i){
     return '<li><span class="stx-pn"><b class="nc">'+(i+1)+'</b></span><span class="stx-pw"><b>'+esc(s.name)+'</b><small>'+esc(HR_CLS_NAME[s.cls]||'')+'</small></span>'+
       '<span class="stx-pills">'+pill(s.absent,HR_ALERT_ABS,'חיסורים','bad')+pill(s.lateMin,HR_ALERT_LATE,'דק׳ איחור','warn')+'</span></li>';
-  }).join('')+'</ol>';
-  openModal(MSG_ABSENCE_ALERT, '<div class="pl-scroll">'+listHTML+'</div>', '', 'warn');
+  }).join('')+'</ol>';};
+  openModal(MSG_ABSENCE_ALERT, '<div class="pl-scroll">'+list(alerts)+
+    (frozen.length?'<div class="sup-frz-line"><span>'+icon(ABS_TYPE_ICON.suspended)+'בהשעיה · '+frozen.length+'</span></div><div class="pl-frozen">'+list(frozen)+'</div>':'')+'</div>', '', 'warn');
   // כמה חרגו — מספר בלבד, בקצה הכותרת ליד ה-✕
   document.getElementById('modal-title').insertAdjacentHTML('beforeend','<span class="pl-n">'+alerts.length+'</span>');
 }

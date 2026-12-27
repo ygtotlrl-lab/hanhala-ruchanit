@@ -3,15 +3,12 @@ import { MSG_DELETE, dayToday, readNum, uniqHas } from '../core/util.js';
 import { idEq, newClientId, pullStale, tombKill } from '../core/sync.js';
 import { sessUserId, usersNameOf } from '../core/auth.js';
 import { ask, closeModal, esc, openModal, toast } from '../core/ui.js';
-import { ABS_TYPE_ICON, HR_ALERT_ABS, HR_ALERT_LATE, HR_CLS_NAME, HR_CLS_SHORT, MSG_CARE_MISSING, MSG_CARE_SAVED, MSG_DELETED_MARK, MSG_DEL_CARE_BODY, MSG_EDIT_MARK, MSG_LATE_OVER_30, MSG_MARK_UPDATED, MSG_MONTH_DETAIL, MSG_NEED_MINUTES, MSG_ROW_MISSING } from './constants.js';
+import { ABS_TYPE_ICON, HR_ALERT_ABS, HR_ALERT_LATE, HR_CLS_CHIP, MSG_CARE_MISSING, MSG_CARE_SAVED, MSG_DELETED_MARK, MSG_DEL_CARE_BODY, MSG_EDIT_MARK, MSG_LATE_OVER_30, MSG_MARK_UPDATED, MSG_MONTH_DETAIL, MSG_NEED_MINUTES, MSG_ROW_MISSING } from './constants.js';
 import { S } from './state.js';
 import { atvCls, getActiveAbsences, getStudents, hrDayWin, hrMarks, hrSortStudents, hrSupervisionAccess } from './domain.js';
 import { _hcMN, _hcYL, hrDayHeb, hrDayHebFmt, hrHebMonthWin, hrSessHeb } from './domain.hebdate.js';
 import { hebDayLabel } from '../core/hebrew.js';
-import { hrCachedArr, hrCachedCfg, hrCfgOf, hrDow, hrIsPrayer, hrLiveTreats, hrLoadData, hrLoadTreats,
-         hrMarkLabels, hrPullCfg, hrPullSessions, hrPullTreats, hrRenderTodaySessions, hrSaveCfg,
-         hrSaveData, hrSaveTreats, hrSortAbsenceRows, hrSortSupRecords, hrSortTreats,
-         hrSupMonth } from './domain.sessions.js';
+import { hrCachedArr, hrCachedCfg, hrCfgOf, hrDow, hrIsPrayer, hrLiveTreats, hrLoadData, hrLoadTreats, hrMarkLabels, hrPullCfg, hrPullSessions, hrPullTreats, hrRenderTodaySessions, hrSaveCfg, hrSaveData, hrSaveTreats, hrSortAbsenceRows, hrSortSupRecords, hrSupMonth } from './domain.sessions.js';
 import { hrRenderArchive } from './domain.arc.js';
 import { icon } from './icons.js';
 import { hrFirstMonthKey, hrKeyParts, hrMonthKey, hrMonthKeyAdd, hrMonthKeyNow, hrStudentInHebMonth } from './domain.periods.js';
@@ -59,14 +56,14 @@ function _hrSupPaint(st, el, rawData, rawTreats) {
   var hasNext=!!nk&&nk<=hrMonthKeyNow();
 
   var navStyle='sup-nav';
-  var navHTML='<div class="sup-nav-bar">'+
+  var navHTML='<div class="sup-bar"><div class="sup-nav-bar">'+
     '<button data-act="'+p+'-sup-nav" data-dir="-1" class="'+navStyle+(hasPrev?'':' sup-nav-off')+'"'+(hasPrev?'':' disabled')+' aria-label="החודש הקודם">'+icon('prev')+'</button>'+
     '<span class="sup-nav-label">'+mLabel+'</span>'+
     '<button data-act="'+p+'-sup-nav" data-dir="1" class="'+navStyle+(hasNext?'':' sup-nav-off')+'"'+(hasNext?'':' disabled')+' aria-label="החודש הבא">'+icon('next')+'</button>'+
   '</div>';
-  // המיון — מתחת לחודש, בשבבים (ולא במתג המקטעים של הלשוניות): חיסורים · שם · שיעור
+  // המיון — לצד החודש, באותו כרטיס: חיסורים · שם · שיעור
   var sortBy=S[st.v+'SupSort']||'abs';
-  navHTML+='<div class="sup-sort"><span class="sup-sort-l">מיון</span><div class="seg">'+
+  navHTML+='<div class="sup-sort"><span>מיון</span>'+
     [['abs','חיסורים'],['name','שם'],['cls','שיעור']].map(function(x){
       var on=x[0]===sortBy;
       return '<button type="button" class="'+(on?'on':'')+'" aria-pressed="'+on+'" data-act="'+p+'-sup-sort" data-id="'+x[0]+'">'+x[1]+'</button>';
@@ -132,31 +129,20 @@ function _hrSupPaint(st, el, rawData, rawTreats) {
     var sid=e[0],sr=e[1];
     var stuTreats=treats.filter(function(t){return String(t.student_client_id)===String(sid);});
     sr.treats=stuTreats.length;
-    var lastTreat=stuTreats.length?hrSortTreats(stuTreats)[0]:null;
-    var lastHTML='';
-    if(lastTreat){
-      var ltIso=lastTreat.treat_date||'';
-      var ltDateStr=ltIso?hrDayHebFmt(ltIso):'';
-      lastHTML='<span class="badge-ok">'+stIcon(icon('edit'))+'יום '+hrDow(ltIso)+' '+esc(ltDateStr)+'</span>';
-    }
-    // חריגה מהסף (20 חיסורים או 300 דקות איחור בחודש) — מסגרת אדומה לאריח, בלי תג
+    // חריגה מהסף (20 חיסורים או 300 דקות איחור בחודש) — ריבוע החיסורים מלא באדום
     var frozen=!!susp[sid];
     if(frozen&&!lined){ lined=true; html+='</div><div class="sup-frz-line"><span>'+icon(ABS_TYPE_ICON.suspended)+'בהשעיה · '+nSusp+'</span></div><div class="sup-tiles">'; }
     var over=!frozen&&(sr.absent>=HR_ALERT_ABS||sr.lateMin>=HR_ALERT_LATE);
-    var clsLabel=HR_CLS_SHORT[sr.cls]||sr.cls||'';
-    // אריח לכל תלמיד: שיעור וחץ למעלה, השם, ושני מספרים גדולים — חיסורים וטיפולים; «פירוט» לרוחב האריח
-    html+='<div id="'+p+'-sup-card-'+sid+'" class="sup-card-pane sup-card'+(over?' sup-over':'')+(frozen?' sup-frozen':'')+'"'+(over?' title="חרג מהסף החודשי"':'')+'>';
-    html+='<div class="sup-card-head" data-act="toggle-next" data-chev="'+p+'-sup-chev">';
-    html+='<div class="sup-tile-top"><span class="sup-card-class">'+esc(HR_CLS_NAME[sr.cls]||clsLabel)+'</span><span class="sup-chev-icon '+p+'-sup-chev">'+icon('down')+'</span></div>';
-    html+='<div class="rec-main"><div class="rec-title">'+esc(sr.name)+'</div>'+(lastHTML?'<div class="rec-last">'+lastHTML+'</div>':'')+'</div>';
-    html+='<div class="sup-card-stats">';
-    html+='<div class="sup-st sup-st-abs"><b>'+sr.absent+'</b><span>'+st.absMany+'</span></div>';
-    // בזרם שיש בו תפילות — חיסורים וטיפולים בלבד, והשאר בפירוט
-    if(!st.prayers) html+='<div class="sup-st sup-st-late"><b>'+sr.lateMin+'</b><span>דקות</span></div>';
-    html+='<div class="sup-st sup-st-treat"><b>'+stuTreats.length+'</b><span>טיפולים</span></div>';
-    html+='</div>';
-    html+='<button data-act="'+p+'-sup-detail" data-id="'+esc(sid)+'" class="sup-detail-btn">'+icon('search')+'פירוט</button>';
-    html+='</div>';
+    var nT=stuTreats.length;
+    html+='<div id="'+p+'-sup-card-'+sid+'" class="sup-card-pane sup-card'+(over?' sup-over':'')+(frozen?' sup-frozen':'')+'"'+(over?' title="חרג מהסף החודשי"':'')+'>'+
+      '<div class="sup-card-head" data-act="toggle-next" data-chev="'+p+'-sup-chev">'+
+        '<div class="sup-t"><div class="sup-t-w"><b class="rec-title">'+esc(sr.name)+'</b><small>'+esc(HR_CLS_CHIP[sr.cls]||'')+
+          // בזרם שיש בו תפילות — חיסורים וטיפולים בלבד, והשאר בפירוט
+          (!st.prayers&&sr.lateMin?' · '+sr.lateMin+' דק׳ איחור':'')+'</small></div>'+
+          '<div class="sup-num"><b>'+sr.absent+'</b><span>'+st.absMany+'</span></div></div>'+
+        '<div class="sup-f"><span class="sup-f-t'+(nT?' has':'')+'">'+(nT===1?'טיפול אחד':nT?nT+' טיפולים':'ללא טיפול')+'<span class="sup-chev-icon '+p+'-sup-chev">'+icon('down')+'</span></span>'+
+          '<button data-act="'+p+'-sup-detail" data-id="'+esc(sid)+'" class="sup-detail-btn">'+icon('search')+'פירוט</button></div>'+
+      '</div>';
     html+='<div class="sup-card-body hidden" data-ks-area>';
     html+='<div class="treat-add">';
     html+='<div class="panel-head-sm">הוספת טיפול</div>';

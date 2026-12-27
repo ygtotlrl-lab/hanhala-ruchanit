@@ -9,7 +9,7 @@ import { HR_CLS_NAME, HR_EXAM_SUBJECTS, HR_ORG, MSG_EXPORT_FAIL, MSG_EXPORT_PDF,
 import { atvCls, getStudents, hrDayWin, hrMarks, hrSortRecs, hrSortStudents } from './domain.js';
 import { _hcBuild, _hcH, _hcMN, _hcYL, hrDayHebFmt, hrHebYearWin, hrSessHeb,
          hrSessHebFmt, hrTodayHebFmt } from './domain.hebdate.js';
-import { hrCachedArr, hrIsLate, hrLoadData, hrMarkLabels, hrPullSessions, hrRenderTodaySessions, hrSaveData,
+import { hrCachedArr, hrDow, hrIsLate, hrLoadData, hrMarkLabels, hrPullSessions, hrRenderTodaySessions, hrSaveData,
          hrSessionDefs, hrSortDayRecs, hrSortDays, hrSortHebMonths, hrSortHebYears,
          hrExamGrp, hrExamSummaryHTML, hrRecLabel, hrSummaryHTML } from './domain.sessions.js';
 import { hrEditSession, hrShowTab } from './domain.reg.js';
@@ -78,11 +78,11 @@ function _hrPaintArchive(st, el, records) {
     months.forEach(function(mi){
       var mId=uid('m'+hy+'_'+mi);
       var isMonthCur=isYearCur&&mi===curMI;
-      var mName=_hcMN(hy)[mi];
+      var mName=_hcMN(hy)[mi], nDays=Object.keys(byYear[hy][mi]).length;
       html+='<div class="arc-month">';
       html+='<div data-act="toggle-panel" data-panel="'+esc(mId)+'" '+
         ' class="arc-month-head">'+
-        '<span class="arc-head-lbl">'+mName+'</span><span class="arc-month-chev">'+icon('down')+'</span>'+
+        '<span class="arc-head-lbl">'+mName+'<span class="arc-month-n">'+(st.exam?'':nDays===1?'יום אחד':nDays+' ימים')+'</span></span><span class="arc-month-chev">'+icon('down')+'</span>'+
       '</div>';
       html+='<div id="'+mId+'" class="'+(isMonthCur?'':'hidden')+' arc-month-body">';
 
@@ -90,17 +90,17 @@ function _hrPaintArchive(st, el, records) {
       if(st.exam){ html+=_hrExamMonthHTML(st, byYear[hy][mi], uid, students)+'</div></div>'; return; }
       var defs=hrSessionDefs(st);
       var days=hrSortDays(Object.keys(byYear[hy][mi]));
+      html+='<div class="arc-days">';
       days.forEach(function(iso){
         var dId=uid('d'+iso);
         var entries=hrSortDayRecs(byYear[hy][mi][iso], defs, function(e){return e.rec;});
         var hd0=entries[0].hd;
-        var dayLabel=hebDayLabel(hd0.day)+' '+mName;
         var isToday=iso===todayIso;
         html+='<div class="arc-day">';
         html+='<div data-act="toggle-panel" data-panel="'+esc(dId)+'" '+
-          'class="arc-day-head '+(isToday?'arc-day-today':'arc-day-plain')+'">'+
-          '<span class="arc-head-lbl">'+dayLabel+(isToday?' — <span class="arc-today">היום</span>':'')+
-          ' <span class="arc-day-count">('+entries.length+' '+st.many+')</span></span>'+
+          'class="arc-day-head'+(isToday?' arc-day-today':'')+'">'+
+          '<span class="mh-cal"><small>'+esc(hrDow(iso))+'</small><b>'+esc(hebDayLabel(hd0.day))+'</b><small>'+esc(mName)+'</small></span>'+
+          '<span class="arc-day-t"><b>'+(entries.length===1?st.one+' אחד':entries.length+' '+st.many)+'</b>'+(isToday?'<small>היום</small>':'')+'</span>'+
           '<span class="arc-day-chev">'+icon('down')+'</span>'+
         '</div>';
         html+='<div id="'+dId+'" class="'+(isToday?'':'hidden')+' arc-day-body">';
@@ -134,7 +134,7 @@ function _hrPaintArchive(st, el, records) {
         });
         html+='</div></div>';
       });
-      html+='</div></div>';
+      html+='</div></div></div>';
     });
     html+='</div></div>';
   });
@@ -160,7 +160,7 @@ function _hrExamMonthHTML(st, byDay, uid, students) {
   });
   var html='', last=null;
   recs.forEach(function(rec){
-    if(rec.session!==last){ last=rec.session; html+='<div class="arc-subj">'+esc(rec.session||'')+'</div>'; }
+    if(rec.session!==last){ html+=(last===null?'':'</div>')+'<div class="arc-subj">'+esc(rec.session||'')+'</div><div class="arc-exs">'; last=rec.session; }
     var sId=uid('s'+rec.client_id), mk=hrMarks(rec);
     var name=rec.cls?(HR_CLS_NAME[rec.cls]||rec.cls)+(rec.extra?' · מבחן נוסף':''):hrRecLabel(rec);
     html+='<div class="arc-sess-card">'+
@@ -184,7 +184,7 @@ function _hrExamMonthHTML(st, byDay, uid, students) {
     }).join(''):'<div class="empty-note">אין תלמידים</div>';
     html+='</div></div>';
   });
-  return html;
+  return html+'</div>';
 }
 
 // עריכה מהארכיון — המבחן נפתח ברישום, כמו מבחן של החודש

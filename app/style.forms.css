@@ -56,16 +56,13 @@
 .rp-fill-cls{font-size:var(--fs-2);font-weight:700;color:var(--text-3);text-align:center}
 .rp-fill-name{font-size:var(--fs-3);font-weight:600}
 
-/* לשוניות הרישום · הארכיון · ההשגחה — מתג מקטעים: הלשונית הפעילה מלאה בצבע הזהות, כמו כפתור לחוץ */
-.at-tab-bar{display:flex;gap:var(--sp-2);margin-bottom:var(--sp-7);padding:var(--sp-2);background:var(--card);border:1.5px solid var(--border);border-radius:var(--r-5);box-shadow:var(--shadow)}
-.at-tab-btn,.at-tab-btn-on{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-3);border:none;cursor:pointer;font-family:Heebo;font-size:var(--fs-4);padding:var(--sp-4) var(--sp-5);border-radius:var(--r-4);transition:background var(--dur-3),color var(--dur-3)}
+/* לשוניות הרישום · הארכיון · ההשגחה (וכך בסטטיסטיקה) — גלולה אחת במרכז, והפעילה מלאה בצבע הזהות */
+.at-tab-bar{display:flex;gap:var(--sp-1);width:min(100%,440px);box-sizing:border-box;margin:0 auto var(--sp-6);padding:var(--sp-2);background:var(--bar);border-radius:var(--r-7)}
+.at-tab-btn,.at-tab-btn-on{flex:1;min-width:0;min-height:40px;display:inline-flex;align-items:center;justify-content:center;border:none;cursor:pointer;font-family:Heebo;font-size:var(--fs-4);padding:0 var(--sp-4);border-radius:var(--r-7);transition:background var(--dur-3),color var(--dur-3)}
 .at-tab-btn{background:none;color:var(--text-2);font-weight:600}
-.at-tab-btn-on{background:var(--brand-fill);color:var(--on-brand);font-weight:700;box-shadow:0 2px 8px var(--shadow-brand)}
-@media (hover:hover){ .at-tab-btn:hover{background:var(--card-2);color:var(--brand-ink)} }
-.at-tab-btn .ico,.at-tab-btn-on .ico{width:18px;height:18px}
+.at-tab-btn-on{background:var(--brand-fill);color:var(--on-brand);font-weight:700}
+@media (hover:hover){ .at-tab-btn:hover{color:var(--brand-ink)} }
 
-.sup-st-treat b{color:var(--ok)}
-.sup-tiles .sup-over{border-color:var(--bad);box-shadow:0 0 0 1px var(--bad),var(--shadow)}
 
 /* חלונות עם טבלת שורות — רחבים יותר, כדי שהשורות לא יישברו */
 .veil-modal .sheet:has(.scroll-pane),.veil-modal .sheet:has(.rp-fill-box),.veil-modal .sheet:has(.file-form){max-width:720px}
@@ -86,12 +83,14 @@
 .mh-day-rows .mark-hist-row{grid-template-columns:minmax(0,1fr) 78px;padding:var(--sp-2) 0;border-bottom:1px dashed var(--border)}
 .mh-day-rows .mark-hist-row:last-child{border-bottom:none}
 /* מיון ההשגחה — מתחת לחודש, בשבבים */
-.sup-sort{display:flex;align-items:center;gap:var(--sp-4);margin:calc(-1 * var(--sp-3)) 0 var(--sp-5)}
-.sup-sort-l{font-size:var(--fs-2);font-weight:700;color:var(--text-3);flex:none}
-/* המיון — שורה מוצללת, והנבחר כרטיס לבן בתוכה — כמו בגיוס */
-.sup-sort .seg{flex:1;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:var(--sp-1);padding:var(--sp-1);background:var(--bar);border-radius:var(--r-6)}
-.sup-sort .seg button{border:0;background:none;cursor:pointer;min-width:0;border-radius:var(--r-6);padding:var(--sp-3) var(--sp-4);font-size:var(--fs-3);font-weight:650;color:var(--text-2)}
-.sup-sort .seg button.on{background:var(--card);color:var(--brand-ink);box-shadow:var(--shadow)}
+/* החודש והמיון — כרטיס לבן אחד; בטלפון זה מעל זה */
+.sup-bar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-6);margin-bottom:var(--sp-5);padding:var(--sp-3) var(--sp-6);background:var(--card);border-radius:var(--r-6);box-shadow:0 1px 3px rgba(20,40,80,.08)}
+.sup-bar .sup-nav-bar{flex:1 1 260px;border:0;background:none;padding:0;margin:0}
+.sup-sort{flex:1 1 260px;display:flex;align-items:center;justify-content:center;gap:var(--sp-3)}
+.sup-sort span{font-size:var(--fs-2);font-weight:700;color:var(--text-3)}
+.sup-sort button{border:0;background:none;cursor:pointer;border-radius:var(--r-7);padding:var(--sp-3) var(--sp-5);font-family:Heebo;font-size:var(--fs-3);font-weight:600;color:var(--text-2)}
+.sup-sort button.on{background:var(--brand-soft);color:var(--brand-ink);font-weight:800}
+@media (min-width:640px){ .sup-sort{border-inline-start:1px solid var(--border)} }
 
 
 /* ── טופס הרישום: הדיאלוג שמהמצבה, התגובות וההגדרות ── */

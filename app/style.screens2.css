@@ -132,47 +132,47 @@
 .sum-cells{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 .sum-cell{display:flex;flex-direction:column;align-items:center;gap:var(--sp-1);border-left:1px solid var(--border);text-align:center}
 .sum-cell:last-child{border-left:none}
-.sum-n{font-size:var(--fs-6);font-weight:800;line-height:var(--lh-1);color:var(--text)}
-.sum-tot .sum-n{color:var(--info)}.sum-ok .sum-n{color:var(--ok)}.sum-warn .sum-n{color:var(--warn)}.sum-bad .sum-n{color:var(--bad)}
-.sum-l{font-size:var(--fs-2);color:var(--text-2)}
+/* כמו ב«היום» שבראשי — המספר בצבע האפליקציה, והמצב בגוון התווית בלבד */
+.sum-n{font-size:var(--fs-6);font-weight:800;line-height:var(--lh-1);color:var(--brand-ink)}
+.sum-l{font-size:var(--fs-2);font-weight:700;color:color-mix(in srgb,var(--c,var(--brand-ink)) 75%,var(--text-2))}
+.sum-ok{--c:var(--ok)}.sum-warn{--c:var(--warn)}.sum-bad{--c:var(--bad)}
 
 /* בורר הסדרים — אריחים בגודל אחד, ברשת; שורה שאינה מלאה נגמרת באותו קו */
 .sess-grid .sess-pick-btn{width:100%;min-height:48px;margin:0;display:flex;align-items:center;justify-content:center;text-align:center;white-space:normal;line-height:var(--lh-2)}
 
-/* ההשגחה — אריח לכל תלמיד, ברשת; אריח שנפתח לטיפול תופס את כל השורה */
-.sup-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-4);grid-auto-flow:row dense}
-.sup-tiles .sup-card{display:flex;flex-direction:column}
-@media (min-width:640px){ .sup-tiles{grid-template-columns:repeat(3,minmax(0,1fr))} }
-@media (min-width:900px){ .sup-tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp-5)} }
+/* ההשגחה — אריח לכל תלמיד, ברשת: השם והשיעור, ומולם החיסורים בריבוע — מלא באדום רק בחריגה; למטה הטיפולים ו«פירוט».
+   אריח שנפתח לטיפול תופס את כל השורה */
+.sup-tiles,.arc-days{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-4);grid-auto-flow:row dense}
+@media (min-width:640px){ .sup-tiles,.arc-days{grid-template-columns:repeat(3,minmax(0,1fr))} }
+@media (min-width:900px){ .sup-tiles,.arc-days{grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp-5)} }
+.sup-tiles .sup-card{display:flex;flex-direction:column;border:0;border-radius:var(--r-6);box-shadow:0 1px 3px rgba(20,40,80,.08)}
 .sup-tiles .sup-card:has(.sup-card-body:not(.hidden)){grid-column:1/-1}
-.sup-tiles .sup-card-head{display:flex;flex-direction:column;align-items:stretch;gap:var(--sp-3);flex:1;padding:var(--sp-5)}
-.sup-tiles .sup-card:has(.sup-card-body:not(.hidden)) .sup-card-head{flex:none}
-.sup-tiles .sup-card:has(.sup-card-body:not(.hidden)) .rec-main{flex:none}
-.sup-tile-top{display:flex;align-items:center;justify-content:space-between}
-.sup-tiles .sup-card-class{width:auto;font-size:var(--fs-1);font-weight:700;color:var(--info);background:var(--info-soft);padding:var(--sp-1) var(--sp-3);border-radius:var(--r-5)}
-.sup-tiles .sup-chev-icon{color:var(--text-3);display:inline-flex}
-.sup-tiles .sup-chev-icon .ico{width:16px;height:16px}
-.sup-tiles .rec-main{flex:1;min-height:0}
-.sup-tiles .rec-title{font-size:var(--fs-4);font-weight:700;line-height:var(--lh-2)}
-.sup-tiles .sup-card-stats{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:var(--sp-3);flex-wrap:nowrap}
-.sup-st{display:flex;flex-direction:column;align-items:center;gap:var(--sp-1);background:var(--card-2);border-radius:var(--r-3);padding:var(--sp-3) var(--sp-2)}
-.sup-st b{font-size:var(--fs-5);font-weight:800;line-height:var(--lh-1);color:var(--text)}
-.sup-st span{font-size:var(--fs-1);color:var(--text-2)}
-.sup-st-abs b{color:var(--at-e)}
-.sup-st-late b{color:var(--at-l)}
-.sup-tiles .sup-detail-btn{width:100%;display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-2);padding:var(--sp-3)}
-.sup-tiles .sup-chev-icon.open{transform:rotate(180deg)}
+.sup-tiles .sup-card-head{display:flex;flex-direction:column;align-items:stretch;gap:var(--sp-4);flex:1;padding:var(--sp-5)}
+.sup-t{flex:1;display:flex;align-items:flex-start;gap:var(--sp-4)}
+.sup-t-w{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--sp-1)}
+.sup-t-w b{font-size:var(--fs-4);font-weight:700;line-height:var(--lh-2);color:var(--text)}
+.sup-t-w small{font-size:var(--fs-2);color:var(--text-2)}
+.sup-num{flex:none;min-width:56px;height:56px;padding:0 var(--sp-3);box-sizing:border-box;border-radius:var(--r-5);display:grid;place-content:center;justify-items:center;gap:2px;background:var(--brand-soft);color:var(--brand-ink)}
+.sup-num b{font-size:var(--fs-5);font-weight:800;line-height:var(--lh-1);font-variant-numeric:tabular-nums}
+.sup-num span{font-size:10.5px;font-weight:600;line-height:1.1}
+.sup-over .sup-num{background:var(--bad-fill);color:#fff}
+.sup-f{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);border-top:1px solid var(--border);padding-top:var(--sp-4);font-size:var(--fs-2);color:var(--text-2)}
+.sup-f-t{display:inline-flex;align-items:center;gap:var(--sp-2)}
+.sup-f-t.has{color:var(--ok);font-weight:700}
+.sup-f .sup-chev-icon{margin:0;color:var(--text-3)}
+.sup-f .sup-chev-icon .ico{width:14px;height:14px}
+.sup-f .sup-chev-icon.open{transform:rotate(180deg)}
+.sup-f .sup-detail-btn{border:0;background:none;padding:var(--sp-1) 0;display:inline-flex;align-items:center;gap:var(--sp-2)}
+.sup-f .sup-detail-btn .ico{width:15px;height:15px;margin:0}
 /* מוקפא — תלמיד שבהשעיה: מתחת לקו, באפור ובלי צבעי המצב; הפירוט והטיפולים נשארים פתוחים */
 .sup-frz-line{display:flex;align-items:center;gap:var(--sp-4);margin:var(--sp-6) 0 var(--sp-4);color:var(--text-2);font-size:var(--fs-2);font-weight:700}
 .sup-frz-line::before,.sup-frz-line::after{content:"";flex:1;height:1px;background:var(--border)}
 .sup-frz-line span{display:inline-flex;align-items:center;gap:var(--sp-2)}
 .sup-frz-line .ico{width:16px;height:16px}
-.sup-tiles .sup-frozen{background:var(--card-2);border-style:dashed;box-shadow:none}
+.sup-tiles .sup-frozen{background:var(--card-2);border:1.5px dashed var(--border);box-shadow:none}
 .sup-frozen .sup-card-head{opacity:.6}
-.sup-frozen .rec-title{color:var(--text-2);font-weight:600}
-.sup-frozen .sup-st{background:none}
-.sup-frozen :is(.sup-st b,.sup-card-class,.badge-ok){color:var(--text-2)}
-.sup-tiles .sup-frozen .sup-card-class,.sup-frozen .badge-ok{background:none;border:1px solid var(--border)}
+.sup-frozen .sup-num{background:none;border:1px solid var(--border);color:var(--text-2)}
+.sup-frozen .sup-f-t{color:var(--text-2)}
 
 /* ── מבחנים ── */
 .ex-info{border:1.5px solid var(--border);background:var(--card);margin-bottom:var(--sp-6);padding:var(--sp-6);border-radius:var(--radius);display:flex;flex-direction:column;gap:var(--sp-4)}
@@ -211,31 +211,42 @@
 .file-ev-by{flex:1;font-size:var(--fs-2);color:var(--text-3)}
 .file-ev-text{font-size:var(--fs-3);color:var(--text);white-space:pre-wrap;line-height:var(--lh-3)}
 
-/* ── הארכיון (סדרים · שינה · מבחנים) — שנה ככותרת, חודש ככרטיס, יום כשורה ברשימה, סדר כמשבצת בתוך היום ── */
+/* ── הארכיון (סדרים · שינה · מבחנים) — שנה וחודש ככותרות, ויום — אריח ובו תג לוח ומספר הסדרים, ברשת של אריחי ההשגחה;
+   יום שנפתח תופס את כל השורה, והסדרים בו — שורות בקו דק. במבחנים — כותרת ללימוד, ואריח לכל שיעור ── */
 .arc-year{margin-bottom:var(--sp-7)}
-.arc-year-head{background:none;color:var(--brand-ink);font-size:var(--fs-5);font-weight:800;padding:var(--sp-3) var(--sp-2);margin-bottom:var(--sp-4);border-radius:0;border-bottom:2px solid var(--border)}
+.arc-year-head{background:none;color:var(--brand-ink);font-size:var(--fs-5);font-weight:800;padding:var(--sp-3) var(--sp-2);margin-bottom:var(--sp-3);border-radius:0}
 .arc-year-chev{opacity:var(--op-5)}
 .arc-year-body,.arc-month-body,.arc-day-body{padding-right:0}
-.arc-month{background:var(--card);border:1.5px solid var(--border);border-radius:var(--r-5);box-shadow:var(--shadow);overflow:hidden;margin-bottom:var(--sp-5)}
-.arc-month-head{background:var(--brand-soft);color:var(--brand-ink);font-size:var(--fs-4);margin:0;padding:var(--sp-4) var(--sp-6);border-radius:0}
-.arc-month-body{padding:var(--sp-2) 0}
-.arc-day{margin:0;border-bottom:1px solid var(--border)}
-.arc-day:last-child{border-bottom:none}
-.arc-day-head{margin:0;padding:var(--sp-4) var(--sp-6);border:none;border-radius:0;background:none;color:var(--text);font-weight:600}
-.arc-day-plain{border:none;background:none}
-.arc-day-today{border:none;background:none;box-shadow:inset -4px 0 0 var(--brand-fill)}
-.arc-today{color:var(--on-brand);background:var(--brand-fill);font-size:var(--fs-1);font-weight:700;padding:var(--sp-1) var(--sp-3);border-radius:var(--r-5);margin-inline-start:var(--sp-2)}
-.arc-day-count{font-size:var(--fs-1);color:var(--text-3);background:var(--card-2);padding:var(--sp-1) var(--sp-3);border-radius:var(--r-5);margin-inline-start:var(--sp-2)}
-.arc-day-body{padding:0 var(--sp-5) var(--sp-4)}
-.arc-sess-card{background:var(--card-2);border:1px solid var(--border);border-radius:var(--r-4);margin-bottom:var(--sp-3)}
-.arc-sess-head{padding:var(--sp-4) var(--sp-5);gap:var(--sp-4);flex-wrap:wrap}
+.arc-month{margin-bottom:var(--sp-6)}
+.arc-month-head{background:none;color:var(--text);font-size:var(--fs-4);margin:0;padding:var(--sp-3) var(--sp-2);border-radius:0;border-bottom:1px solid var(--border)}
+.arc-month-n{font-family:Heebo;font-size:var(--fs-2);font-weight:500;color:var(--text-3);margin-inline-start:var(--sp-3)}
+.arc-month-body{padding:var(--sp-5) 0 0}
+.arc-day{margin:0;background:var(--card);border-radius:var(--r-6);box-shadow:0 1px 3px rgba(20,40,80,.08);overflow:hidden;min-width:0}
+.arc-day:has(.arc-day-body:not(.hidden)){grid-column:1/-1}
+.arc-day-head{margin:0;padding:var(--sp-4);border:0;border-radius:0;background:none;color:var(--text);gap:var(--sp-4)}
+.arc-day-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--sp-1)}
+.arc-day-t b{font-size:var(--fs-3);font-weight:700}
+.arc-day-t small{font-size:var(--fs-2);font-weight:500;color:var(--text-3)}
+.arc-day-today .mh-cal{background:var(--brand-fill);border-color:var(--brand-fill)}
+.arc-day-today .mh-cal :is(b,small){color:var(--on-brand)}
+.arc-day-body{padding:0 var(--sp-5) var(--sp-3)}
+.arc-day-body .arc-sess-card{border:0;border-top:1px solid var(--border);border-radius:0;margin:0;background:none}
+.arc-day-body .arc-sess-head{padding:var(--sp-4) 0}
+.arc-sess-head{padding:var(--sp-5);gap:var(--sp-4);flex-wrap:wrap}
 .arc-sess-name{flex:0 0 auto;min-width:96px}
 .arc-sess-summary{flex:1}
 .arc-sess-del{opacity:var(--op-5)}
-@media (hover:hover){ .arc-sess-del:hover{opacity:1} .arc-day-head:hover{background:var(--card-2)} }
+@media (hover:hover){ .arc-sess-del:hover{opacity:1} .arc-day:hover{box-shadow:0 2px 8px rgba(20,40,80,.12)} }
+.arc-exs{display:grid;grid-template-columns:1fr;gap:var(--sp-4);grid-auto-flow:row dense}
+@media (min-width:900px){ .arc-exs{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-5)} }
+.arc-exs .arc-sess-card{border:0;border-radius:var(--r-6);box-shadow:0 1px 3px rgba(20,40,80,.08);margin:0}
+.arc-exs .arc-sess-card:has(.arc-sess-body:not(.hidden)){grid-column:1/-1}
+.arc-exs .arc-sess-name{flex:1}
+.arc-exs .arc-sess-summary{order:3;flex:1 0 100%}
 .arc-sess-body{background:var(--card);border-radius:0 0 var(--r-4) var(--r-4)}
 .arc-mark-row{padding:var(--sp-3) 0}
-.arc-subj{font-size:var(--fs-2);font-weight:700;color:var(--text-2);padding:var(--sp-4) var(--sp-2) var(--sp-3)}
+.arc-subj{font-size:var(--fs-3);font-weight:700;color:var(--brand-ink);padding:var(--sp-5) var(--sp-2) var(--sp-3)}
+.arc-subj:first-child{padding-top:0}
 .arc-sess-name small{display:block;font-size:var(--fs-1);font-weight:400;color:var(--text-3);margin-top:var(--sp-1)}
 .arc-sess-edit{border:none;background:var(--brand-soft);color:var(--brand-ink);cursor:pointer;padding:0;width:34px;height:34px;flex:none;border-radius:50%;display:inline-flex;align-items:center;justify-content:center}
 .arc-sess-edit .ico{width:16px;height:16px;margin:0}
@@ -263,23 +274,18 @@
 .ex-x-note{font-size:var(--fs-1);color:var(--text-2)}
 
 /* ── סטטיסטיקה ──
-   בראשי — שלושה כפתורים בשורה, בלי מספרים; במסך — לשוניות הסוג, ורשת כרטיסים: עמודה אחת בטלפון, שתיים מ-900px */
-.stx-home{padding:0 var(--sp-6) var(--sp-6)}
-.stx-btns{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp-4)}
-.stx-btn{display:flex;align-items:center;gap:var(--sp-4);background:var(--card);border:1.5px solid var(--border);border-radius:var(--r-5);box-shadow:var(--shadow);padding:var(--sp-5);cursor:pointer;font-family:Heebo;text-align:right;color:var(--text);transition:all var(--dur-3);min-width:0}
-.stx-btn-ic{width:38px;height:38px;border-radius:var(--r-7);display:flex;align-items:center;justify-content:center;background:var(--brand-soft);color:var(--brand-ink);flex-shrink:0}
+   בראשי — כפתור אחד: כרטיס לבן ופס בצבע הזהות מעליו; במסך — לשוניות הסוג, ורשת כרטיסים: עמודה אחת בטלפון, שתיים מ-900px */
+.stx-home{padding:var(--sp-3) var(--sp-6) var(--sp-7)}
+.stx-btn{width:100%;display:flex;align-items:center;gap:var(--sp-5);border:0;border-top:5px solid var(--brand-fill);border-radius:var(--r-6);background:var(--card);box-shadow:0 1px 3px rgba(20,40,80,.06);padding:var(--sp-6);cursor:pointer;font-family:Heebo;text-align:right;color:var(--text)}
+.stx-btn-ic{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--brand-fill);color:var(--on-brand);flex-shrink:0}
 .stx-btn-ic .ico{width:20px;height:20px;margin:0}
-.stx-btn-name{flex:1;min-width:0;font-size:var(--fs-3);font-weight:700;line-height:var(--lh-2)}
+.stx-btn-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--sp-1)}
+.stx-btn-t b{font-size:var(--fs-4);font-weight:700}
+.stx-btn-t small{font-size:var(--fs-2);color:var(--text-3)}
 .stx-btn-go{color:var(--text-3);display:flex}
-.stx-btn-go .ico{width:16px;height:16px;margin:0}
-@media (hover:hover){ .stx-btn:hover{border-color:var(--brand-ink);box-shadow:var(--shadow-lg);transform:translateY(-2px)} }
-/* בטלפון צר — האייקון מעל השם, והחץ יורד */
-@media not all and (min-width:480px){
-  .stx-btn{flex-direction:column;justify-content:center;text-align:center;padding:var(--sp-5) var(--sp-3);gap:var(--sp-3)}
-  .stx-btn-name{font-size:var(--fs-2)}
-  .stx-btn-go{display:none}
-}
-@media (min-width:900px){ .stx-home{padding:0 var(--sp-7) var(--sp-7)} }
+.stx-btn-go .ico{width:18px;height:18px;margin:0}
+@media (hover:hover){ .stx-btn:hover{box-shadow:0 2px 8px rgba(20,40,80,.1)} }
+@media (min-width:900px){ .stx-home{padding:var(--sp-3) var(--sp-7) var(--sp-7)} }
 
 .stx-grid{display:grid;grid-template-columns:1fr;gap:var(--sp-6)}
 @media (min-width:900px){ .stx-grid{grid-template-columns:repeat(2,minmax(0,1fr))} .stx-wide{grid-column:1/-1} }
@@ -343,7 +349,9 @@
 
 /* רשימת תלמידים — בסטטיסטיקה, בהתראת החיסורים ובחלונות «לא פעילים» ו«סמן כלא פעיל»: עיגול · השם ומתחתיו פרט · תגיות או פעולה */
 #modal-title:has(.pl-n){flex:1;display:flex;align-items:center}
-.pl-n{margin-inline-start:auto;font-family:Heebo;font-size:var(--fs-4);font-weight:800;color:var(--bad);font-variant-numeric:tabular-nums}
+.pl-n{margin-inline-start:auto;font-family:Heebo;font-size:var(--fs-4);font-weight:800;color:var(--brand-ink);font-variant-numeric:tabular-nums}
+.pl-frozen{opacity:.6}
+.pl-frozen .stx-pn,.pl-frozen .stx-pill{background:none;border:1px solid var(--border);color:var(--text-2)}
 .pl-search{margin-bottom:var(--sp-4)}
 .pl-scroll{max-height:55vh;overflow-y:auto;border-top:1px solid var(--border)}
 .pl-act{flex-shrink:0;display:inline-flex;align-items:center;gap:var(--sp-2);border:none;background:var(--brand-soft);color:var(--brand-ink);cursor:pointer;font-family:Heebo;font-size:var(--fs-2);font-weight:600;padding:var(--sp-3) var(--sp-5);border-radius:var(--r-6)}
@@ -373,16 +381,14 @@
 .stx-tbl td:first-child{font-weight:600}
 .stx-c-ok{color:var(--ok)}.stx-c-warn{color:var(--warn)}.stx-c-bad{color:var(--bad)}.stx-c-na{color:var(--text-3);font-weight:500}
 
-/* ── הראשי: «היום» בכרטיס אחד, והאוויר בין הקטעים ──
-   ארבעה תאים בכרטיס אחד — 2×2 בטלפון ושורה אחת מ-900px, קווים דקים ביניהם, בלי אייקונים ובלי פסי צבע;
-   המספר בגוון שלו. בין הקטעים — מרווח אחיד, והמודולים בשורה לכל אחד עם התיאור. */
-.kpis{background:var(--card);border:1.5px solid var(--border);border-radius:var(--r-5);box-shadow:var(--shadow);gap:0;overflow:hidden}
-.kpi{border:0;border-radius:0;box-shadow:none;padding:var(--sp-6) var(--sp-4);gap:var(--sp-2);align-items:center;text-align:center}
+/* ── הראשי ──
+   «היום» — כרטיס אחד של ארבעה תאים (2×2 בטלפון, שורה אחת מ-900px), קווים דקים ביניהם: המספר בצבע האפליקציה, והמצב — בגוון התווית בלבד;
+   הסטטיסטיקה — כפתור אחד; והמודולים — כרטיס לבן, האייקון בעיגול מלא בצבע הזהות וחץ קטן בצד השמאלי. */
+.kpis{background:var(--card);border:1px solid var(--border);border-radius:var(--r-6);gap:0;overflow:hidden}
+.kpi{background:none;border:0;border-radius:0;box-shadow:none;padding:var(--sp-6) var(--sp-4);gap:var(--sp-2);align-items:center;text-align:center}
 .kpi::before{display:none}
-.kpi-ic{display:none}
-.kpi-top{justify-content:center}
-.kpi-l{font-size:var(--fs-2);color:var(--text-2);font-weight:600}
-.kpi-n{font-size:calc(var(--fs-6) * 1.1)}
+.kpi-l{font-size:var(--fs-2);font-weight:700;color:color-mix(in srgb,var(--c) 75%,var(--text-2))}
+.kpi .kpi-n{font-size:calc(var(--fs-6) * 1.1);color:var(--brand-ink)}
 .kpi:nth-child(odd){border-left:1px solid var(--border)}
 .kpi:nth-child(-n+2){border-bottom:1px solid var(--border)}
 @media (min-width:900px){
@@ -390,39 +396,22 @@
   .kpi:last-child{border-left:0}
 }
 .kpi-wrap{padding:var(--sp-7) var(--sp-6) var(--sp-5)}
-.stx-home{padding:var(--sp-5) var(--sp-6) var(--sp-7)}
-/* כמו הפסים — כותרת קטע בדיו מלא בלי סימן, כרטיסים לבנים בלי מסגרת ובצל רך, ואייקון בעיגול תכלת */
 .mods-lbl{margin-bottom:var(--sp-5);font-size:1.05rem;font-weight:700;color:var(--text);text-transform:none;letter-spacing:0}
 .mods-lbl::before{display:none}
-/* כיוון «א · פס צד» — שלושת החלקים נבדלים זה מזה:
-   «היום» — מסגרת דקה;
-   הסטטיסטיקה — אריחים מלאים ברך הזהות, בלי מסגרת, והאייקון בעיגול לבן;
-   המודולים — כרטיס לבן לכל מודול, פס בצבע הזהות בצד הימני, האייקון בעיגול רך וחץ קטן בצד השמאלי. */
-.kpis{border:1px solid var(--border);border-radius:var(--r-6);box-shadow:none}
-.stx-btn{border:0;border-radius:var(--r-6);box-shadow:none;background:var(--brand-soft);color:var(--brand-ink)}
-.stx-btn-ic{width:44px;height:44px;border-radius:50%;background:var(--card);color:var(--brand-ink)}
-.stx-btn-ic .ico{width:20px;height:20px}
-.stx-btn-go{color:var(--brand-ink)}
-@media (hover:hover){ .stx-btn:hover{border:0;background:var(--border)} }
 .mods{gap:var(--sp-5)}
-.mod{border:0;border-right:5px solid var(--brand-fill);border-radius:var(--r-6);box-shadow:0 1px 3px rgba(20,40,80,.06);align-items:center;padding:var(--sp-6)}
+.mod{border:0;border-radius:var(--r-6);box-shadow:0 1px 3px rgba(20,40,80,.06);align-items:center;padding:var(--sp-6)}
 .mod::before{display:none}
-.mod-ic{width:44px;height:44px;border-radius:50%;background:var(--brand-soft);color:var(--brand-ink)}
+.mod .mod-ic{width:44px;height:44px;border-radius:50%;background:var(--brand-fill);color:var(--on-brand)}
 .mod-ic .ico{width:20px;height:20px}
 .mod-go{flex:none;display:flex;color:var(--text-3)}
 .mod-go .ico{width:18px;height:18px;margin:0}
-@media (hover:hover){ .mod:hover{transform:none;box-shadow:0 2px 8px rgba(20,40,80,.1);border-color:var(--brand-fill)} .mod:hover .mod-ic{transform:none} }
+@media (hover:hover){ .mod:hover{transform:none;box-shadow:0 2px 8px rgba(20,40,80,.1)} .mod:hover .mod-ic{transform:none} }
 .mods-wrap{padding-top:var(--sp-3)}
-@media (min-width:900px){
-  .kpi-wrap{padding:var(--sp-7) var(--sp-7) var(--sp-5)}
-  .stx-home{padding:var(--sp-5) var(--sp-7) var(--sp-7)}
-}
+@media (min-width:900px){ .kpi-wrap{padding:var(--sp-7) var(--sp-7) var(--sp-5)} }
 
 /* ── מסכי הבחירה — הסדרים, השינה והמבחנים ──
-   לשוניות במיכל לבן אחד · כרטיס התאריך והממלא · «בחר … לפתיחה» ושורה לכל בחירה: עיגול · השם · חץ ·
+   כרטיס התאריך והממלא · «בחר … לפתיחה» ושורה לכל בחירה: עיגול · השם · חץ ·
    במבחנים — הלימוד שנבחר נפרש, ולוח השיעורים צמוד מתחתיו · ומתחת — «…שמולאו» בכרטיס אחד, והסיכום בתגיות. */
-.at-tab-bar{border:0;border-radius:var(--r-6);padding:var(--sp-2);box-shadow:0 1px 3px rgba(20,40,80,.06);margin-bottom:var(--sp-5)}
-.at-tab-btn,.at-tab-btn-on{min-height:44px;border-radius:var(--r-5)}
 [id$="-reg-picker"] .card-pane{border:0;border-radius:var(--r-6);box-shadow:0 1px 3px rgba(20,40,80,.06);padding:var(--sp-5) var(--sp-6);margin-bottom:var(--sp-5)}
 [id$="-reg-picker"] .filter-row{flex-wrap:nowrap;gap:var(--sp-5);margin:0}
 [id$="-reg-picker"] .field-wide,[id$="-reg-picker"] .field-narrow{min-width:0;flex:1}

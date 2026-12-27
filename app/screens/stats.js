@@ -14,20 +14,18 @@ import { icon } from '../icons.js';
 
 // שלושת הסוגים — הכפתור בראשי והלשונית במסך
 var STX_KINDS = [
-  { k: 'attend', ico: 'attend', name: 'שמירת הסדרים' },
-  { k: 'exams', ico: 'exams', name: 'מבחנים' },
-  { k: 'susp', ico: 'suspended', name: 'השעיות' }
+  { k: 'attend', name: 'שמירת הסדרים' },
+  { k: 'exams', name: 'מבחנים' },
+  { k: 'susp', name: 'השעיות' }
 ];
 var EXAM_GRPS = ['a', 'b', 'g'];   // השלוחים נבחנים עם ג׳ (hrExamGrp)
 var GRADE_LOW = 70;                 // «צריכים חיזוק» — ממוצע שנתי מתחת לזה
 
 // ── הרכיב בראשי ──
 function statsHomeHTML() {
-  return '<div class="stx-home"><div class="mods-lbl">סטטיסטיקה</div><div class="stx-btns">' +
-    STX_KINDS.map(function (t) {
-      return '<button class="stx-btn" data-act="stats" data-k="' + t.k + '"><span class="stx-btn-ic">' + icon(t.ico) + '</span>' +
-        '<span class="stx-btn-name">' + t.name + '</span><span class="stx-btn-go">' + icon('prev') + '</span></button>';
-    }).join('') + '</div></div>';
+  return '<div class="stx-home"><button class="stx-btn" data-act="stats" data-k="' + STX_KINDS[0].k + '"><span class="stx-btn-ic">' + icon('reports') + '</span>' +
+    '<span class="stx-btn-t"><b>סטטיסטיקה</b><small>' + STX_KINDS.map(function (t) { return t.name; }).join(' · ') + '</small></span>' +
+    '<span class="stx-btn-go">' + icon('prev') + '</span></button></div>';
 }
 
 // ── המסך ──
