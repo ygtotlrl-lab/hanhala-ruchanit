@@ -79,7 +79,7 @@
 .mnav .ico{width:18px;height:18px;margin:0}
 @media (hover:hover){.mnav button:not(:disabled):hover{background:var(--brand-soft)}}
 .at-top :is(.export-xls-btn,.export-pdf-btn){height:40px;padding:0 var(--sp-6);display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-3);border-width:1.5px;border-radius:var(--r-7);font-weight:700}
-.at-top > .fchips{padding:2px}
+.at-top + .fchips{margin-top:0}
 @media (min-width:1000px){
   .at-top{flex-direction:row;align-items:center;justify-content:space-between;min-height:58px}
   .at-tabs{flex:0 0 380px}

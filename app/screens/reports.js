@@ -154,10 +154,8 @@ function screenReportsHTML() {
   return `
 <div class="pg" id="pg-reports">
   <div class="inner">
-    <div class="at-top">
+    <div class="at-top"><div class="at-top-e" id="rp-month"></div></div>
     <div class="fchips" id="rp-cls" role="tablist" aria-label="סינון לפי שיעור"></div>
-    <div class="at-top-e" id="rp-month"></div>
-    </div>
     <div id="rp-fill"></div>
     <div id="rp-list"></div>
   </div>

@@ -13,10 +13,10 @@ function screenHomeHTML() {
   <div class="kpi-wrap">
     <div class="home-date"><span class="home-date-ic">${icon('calendar')}</span><div class="home-date-t"><span class="home-dow" id="home-dow"></span><strong class="home-heb" id="home-heb"></strong></div>${statsHomeHTML()}</div>
     <div class="kpis">
-      <div class="kpi"><span class="kpi-ic">${icon('students')}</span><span class="kpi-l">תלמידים רשומים</span><div class="kpi-n" id="s-tot">–</div><div class="kpi-sub">פעילים במצבה</div></div>
-      <div class="kpi"><span class="kpi-ic">${icon('home')}</span><span class="kpi-l">נוכחים בישיבה</span><div class="kpi-n" id="s-pre">–</div><div class="kpi-sub" id="s-pre-sub">&nbsp;</div></div>
-      <div class="kpi"><span class="kpi-ic">${icon('bad')}</span><span class="kpi-l">חיסורים בסדרים</span><div class="kpi-n" id="s-abs">–</div><div class="kpi-sub" id="s-abs-sub">&nbsp;</div></div>
-      <div class="kpi"><span class="kpi-ic">${icon('attend')}</span><span class="kpi-l">נוכחות בסדרים</span><div class="kpi-n" id="s-rate">–</div><div class="kpi-sub">מתוך מי שסומן</div></div>
+      <div class="kpi"><span class="kpi-ic">${icon('students')}</span><span class="kpi-l">תלמידים רשומים</span><div class="kpi-n" id="s-tot">–</div></div>
+      <div class="kpi"><span class="kpi-ic">${icon('home')}</span><span class="kpi-l">נוכחים בישיבה</span><div class="kpi-n" id="s-pre">–</div></div>
+      <div class="kpi"><span class="kpi-ic">${icon('bad')}</span><span class="kpi-l">חיסורים בסדרים</span><div class="kpi-n" id="s-abs">–</div></div>
+      <div class="kpi"><span class="kpi-ic">${icon('attend')}</span><span class="kpi-l">נוכחות בסדרים</span><div class="kpi-n" id="s-rate">–</div></div>
     </div>
   </div>
   <div class="mods-wrap">
@@ -78,10 +78,6 @@ async function refreshDashStats() {
   if(preEl) preEl.textContent = presentCount;
   if(absEl) absEl.textContent = absCount;
   if(rateEl) rateEl.textContent = rateStr;
-  var preSub = document.getElementById('s-pre-sub');
-  if(preSub) preSub.textContent = 'מתוך ' + activeSts.length + ' פעילים';
-  var absSub = document.getElementById('s-abs-sub');
-  if(absSub) absSub.textContent = todaySess.length ? ('ב-' + todaySess.length + ' סדרים שנפתחו היום') : 'טרם נפתחו סדרים היום';
 }
 
 // הליבה עלתה עם הדף (bootRun ב-app/main.js) — כאן רק המשיכה והציור של המסך.

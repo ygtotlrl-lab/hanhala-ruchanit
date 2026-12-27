@@ -377,14 +377,13 @@
 .stx-c-ok{color:var(--ok)}.stx-c-warn{color:var(--warn)}.stx-c-bad{color:var(--bad)}.stx-c-na{color:var(--text-3);font-weight:500}
 
 /* ── הראשי ──
-   קוביות היום — ארבעה כרטיסים לבנים (2×2 בטלפון, שורה אחת מ-900px): התווית, המספר בצבע האפליקציה וההסבר, ובפינה מולם
-   אייקון בעיגול רך שמתחיל בגובה התווית · הסטטיסטיקה — כפתור בשורת התאריך · והמודולים — כרטיס לבן, האייקון בעיגול מלא בצבע הזהות וחץ קטן בצד השמאלי. */
+   קוביות היום — ארבעה כרטיסים לבנים (2×2 בטלפון, שורה אחת מ-900px): התווית והמספר בצבע האפליקציה, ומולם
+   אייקון בעיגול רך, במרכז הגובה · הסטטיסטיקה — כפתור בשורת התאריך · והמודולים — כרטיס לבן, האייקון בעיגול מלא בצבע הזהות וחץ קטן בצד השמאלי. */
 .kpis{gap:var(--sp-5)}
-.kpi{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:var(--sp-3);row-gap:var(--sp-2);align-content:start;background:var(--card);border-radius:var(--r-6);box-shadow:0 1px 3px rgba(20,40,80,.06);padding:var(--sp-6)}
+.kpi{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:var(--sp-3);row-gap:var(--sp-2);align-content:center;background:var(--card);border-radius:var(--r-6);box-shadow:0 1px 3px rgba(20,40,80,.06);padding:var(--sp-6)}
 .kpi-l{grid-column:1;font-size:var(--fs-2);font-weight:600;color:var(--text-2);line-height:1.2}
 .kpi-n{grid-column:1;font-size:calc(var(--fs-6) * 1.25);font-weight:800;color:var(--brand-ink);line-height:1.1;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
-.kpi-sub{grid-column:1/-1;font-size:var(--fs-1);color:var(--text-3);font-weight:500}
-.kpi-ic{grid-column:2;grid-row:1/3;align-self:start;width:44px;height:44px;border-radius:50%;background:var(--brand-soft);color:var(--brand-ink);display:grid;place-items:center}
+.kpi-ic{grid-column:2;grid-row:1/3;align-self:center;width:44px;height:44px;border-radius:50%;background:var(--brand-soft);color:var(--brand-ink);display:grid;place-items:center}
 .kpi-ic .ico{width:21px;height:21px;margin:0}
 @media not all and (min-width:900px){ .kpi{padding:var(--sp-5)} .kpi-ic{width:36px;height:36px} .kpi-ic .ico{width:18px;height:18px} .kpi-n{font-size:var(--fs-6)} }
 /* ברוחב של כל המסכים (.inner) */
