@@ -342,9 +342,8 @@
 .stx-hr-v{font-size:var(--fs-3);font-weight:800;color:var(--brand-ink);font-variant-numeric:tabular-nums;text-align:left;white-space:nowrap}
 
 /* רשימת תלמידים — בסטטיסטיקה, בהתראת החיסורים ובחלונות «לא פעילים» ו«סמן כלא פעיל»: עיגול · השם ומתחתיו פרט · תגיות או פעולה */
-.pl-lead{display:flex;flex-direction:column;gap:var(--sp-1);margin-bottom:var(--sp-5)}
-.pl-lead b{font-size:var(--fs-3);color:var(--text)}
-.pl-lead span{font-size:var(--fs-2);color:var(--text-3)}
+#modal-title:has(.pl-n){flex:1;display:flex;align-items:center}
+.pl-n{margin-inline-start:auto;font-family:Heebo;font-size:var(--fs-4);font-weight:800;color:var(--bad);font-variant-numeric:tabular-nums}
 .pl-search{margin-bottom:var(--sp-4)}
 .pl-scroll{max-height:55vh;overflow-y:auto;border-top:1px solid var(--border)}
 .pl-act{flex-shrink:0;display:inline-flex;align-items:center;gap:var(--sp-2);border:none;background:var(--brand-soft);color:var(--brand-ink);cursor:pointer;font-family:Heebo;font-size:var(--fs-2);font-weight:600;padding:var(--sp-3) var(--sp-5);border-radius:var(--r-6)}

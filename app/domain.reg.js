@@ -716,7 +716,7 @@ function hrCheckAlert(st) {
   });
   if(!alerts.length) return;
 
-  // כל החורגים, מהחמור לקל (היחס לסף); הרשימה נגללת בתוך החלון, והכותרת והסף נשארים.
+  // כל החורגים, מהחמור לקל (היחס לסף); הרשימה נגללת בתוך החלון, והכותרת נשארת.
   var sev=function(s){return Math.max(s.absent/HR_ALERT_ABS, s.lateMin/HR_ALERT_LATE);};
   alerts.sort(function(a,b){return sev(b)-sev(a)||sortCompare(a.name,b.name);});
   // השורה — כמו רשימות התלמידים בסטטיסטיקה: מספר בעיגול · השם והשיעור · התגיות; החריגה בגוון שלה, והשנייה עמומה
@@ -727,11 +727,9 @@ function hrCheckAlert(st) {
     return '<li><span class="stx-pn"><b class="nc">'+(i+1)+'</b></span><span class="stx-pw"><b>'+esc(s.name)+'</b><small>'+esc(HR_CLS_NAME[s.cls]||'')+'</small></span>'+
       '<span class="stx-pills">'+pill(s.absent,HR_ALERT_ABS,'חיסורים','bad')+pill(s.lateMin,HR_ALERT_LATE,'דק׳ איחור','warn')+'</span></li>';
   }).join('')+'</ol>';
-  var mName=_hcMN(curHY)[curMI]||'';
-  var lead=alerts.length===1?'תלמיד אחד חרג מהסף ב'+mName:alerts.length+' תלמידים חרגו מהסף ב'+mName;
-  openModal(MSG_ABSENCE_ALERT,
-    '<p class="pl-lead"><b>'+esc(lead)+'</b><span>הסף: '+HR_ALERT_ABS+' חיסורים או '+HR_ALERT_LATE+' דקות איחור בחודש</span></p>'+
-    '<div class="pl-scroll">'+listHTML+'</div>', '', 'warn');
+  openModal(MSG_ABSENCE_ALERT, '<div class="pl-scroll">'+listHTML+'</div>', '', 'warn');
+  // כמה חרגו — מספר בלבד, בקצה הכותרת ליד ה-✕
+  document.getElementById('modal-title').insertAdjacentHTML('beforeend','<span class="pl-n">'+alerts.length+'</span>');
 }
 
 export { _hrOpenRec, hrExamToSheet, hrMarkDirty, hrCancelStudentStatusFromReg, hrClearMark, hrCloseSession, hrConfirmLate, hrEditSession,
