@@ -88,8 +88,10 @@
 /* מיון ההשגחה — מתחת לחודש, בשבבים */
 .sup-sort{display:flex;align-items:center;gap:var(--sp-4);margin:calc(-1 * var(--sp-3)) 0 var(--sp-5)}
 .sup-sort-l{font-size:var(--fs-2);font-weight:700;color:var(--text-3);flex:none}
-.sup-sort .fchips{margin:0;flex:1}
-.sup-sort .fchip{flex:1 1 0;min-width:0;height:32px}
+/* המיון — שורה מוצללת, והנבחר כרטיס לבן בתוכה — כמו בגיוס */
+.sup-sort .seg{flex:1;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:var(--sp-1);padding:var(--sp-1);background:var(--bar);border-radius:var(--r-6)}
+.sup-sort .seg button{border:0;background:none;cursor:pointer;min-width:0;border-radius:var(--r-6);padding:var(--sp-3) var(--sp-4);font-size:var(--fs-3);font-weight:650;color:var(--text-2)}
+.sup-sort .seg button.on{background:var(--card);color:var(--brand-ink);box-shadow:var(--shadow)}
 
 
 /* ── טופס הרישום: הדיאלוג שמהמצבה, התגובות וההגדרות ── */

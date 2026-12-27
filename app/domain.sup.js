@@ -66,10 +66,10 @@ function _hrSupPaint(st, el, rawData, rawTreats) {
   '</div>';
   // המיון — מתחת לחודש, בשבבים (ולא במתג המקטעים של הלשוניות): חיסורים · שם · שיעור
   var sortBy=S[st.v+'SupSort']||'abs';
-  navHTML+='<div class="sup-sort"><span class="sup-sort-l">מיון</span><div class="fchips">'+
+  navHTML+='<div class="sup-sort"><span class="sup-sort-l">מיון</span><div class="seg">'+
     [['abs','חיסורים'],['name','שם'],['cls','שיעור']].map(function(x){
       var on=x[0]===sortBy;
-      return '<button type="button" class="fchip'+(on?' on':'')+'" aria-pressed="'+on+'" data-act="'+p+'-sup-sort" data-id="'+x[0]+'"><span class="fchip-l">'+x[1]+'</span></button>';
+      return '<button type="button" class="'+(on?'on':'')+'" aria-pressed="'+on+'" data-act="'+p+'-sup-sort" data-id="'+x[0]+'">'+x[1]+'</button>';
     }).join('')+'</div></div>';
 
   if(!data||!data.length){
