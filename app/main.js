@@ -40,7 +40,7 @@ import { renderStats, screenStatsHTML, statsNav, statsOpen } from './screens/sta
 import { DKEY, GATE_KEY, RESP_KEY, gateToken } from './gate.js';
 import { PUSH_ACTIONS, pushModal } from '../core/push.js';
 import { usageHeaders } from '../core/usage.js';
-import { CLOCK_ACTIONS, clockFilePicked } from './screens/clock.js';
+import { CLOCK_ACTIONS, clockFilePicked, clockSendSync } from './screens/clock.js';
 import { deleteFileEvent, fileScanPicked, openStudentFile, saveFileEvent } from './screens/file.js';
 import { hrExamCamera, hrExamSetField, hrExamSetGrade, hrExamUpload, hrOpenFile } from './domain.exam.js';
 import { MANAGE_PICK, cancelSingleAbsence, doYearTransition, editStudent, filterClass, importStudentsFromFile, openAttendanceEdit, openManageListDlg, openStatusForm, openStatusHistory, openStatusPickerModal, printStudents, confirmDeactivate, renderPickList, renderStudents, saveStudent, saveStudentStatus, screenStudentsHTML, setStudentActive, stClassChanged } from './screens/students.js';
@@ -710,6 +710,7 @@ document.addEventListener('input', function (e) {
   if (k === 'pl-search') { renderPickList(); return; }
   if (k === 'en-q') { enrollSearch(el.value); return; }
   if (k === 'in-q') { intakeSearch(el.value); return; }
+  if (k === 'clock-note') { clockSendSync(); return; }
   if (k === 'mt-q') { meetingSearch(el.value); return; }
   if (k === 'rp-fill-one') { if (!canEdit('reports')) { _hrViewOnlyRevert(el); return; } rpFillOne(el, false); return; }
   Object.keys(HR_STREAMS).forEach(function (kind) {

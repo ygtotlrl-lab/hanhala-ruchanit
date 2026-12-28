@@ -3,6 +3,7 @@
 // ונשלחת כשהרשת חוזרת, מסומנת «נרשמה בלי רשת» (offline). דיווח על רב אחר — בסיסמה שלו: ברשת — בשרת; ובלי רשת — מול הטביעה שבמכשיר,
 // כמו הכניסה בלי רשת (רק למי שכבר נכנס במכשיר), ומסומן «אומת בטלפון» (local_auth).
 // החתמה שנחסמה (מחוץ לטווח, בלי מיקום או במיקום לא מדויק) — שאלה אם לשלוח בכל זאת לאישור המנהל: כן — החתמה מרחוק (remote), שנספרת ומסומנת «מרחוק»; לא — נשארת ניסיון שנחסם.
+// הערה או קובץ בלי החתמה (kind «note») — אותה שורה ואותו תור, בלי מיקום: מוצגים ביום שלהם, ואינם נספרים כהחתמה ולא משנים את הפעולה הבאה.
 // הקריאה — מ-hr_clock (RLS: שלי ושדיווחתי, והמנהל — הכל), ועותק במכשיר — כך שההחתמות והדוח מוצגים גם בלי רשת.
 // התצוגה במסך, האקסל החודשי והרדיוס — למנהל, בכרטיס «שעון נוכחות» שבהגדרות המערכת (clockAdminRender).
 import { fileOpen } from '../files.js';
@@ -28,6 +29,7 @@ var CK_WHY = {
 };
 var CK_NO_NET = 'ההחתמה לא נרשמה — אין חיבור לשרת. נסו שוב כשתהיה רשת';
 var CK_QUEUED = 'אין רשת — ההחתמה נשמרה במכשיר ותישלח כשהרשת תחזור';
+var CK_QUEUED_NOTE = 'אין רשת — נשמר במכשיר ויישלח כשהרשת תחזור';
 var CK_OTHER_NET = 'אין רשת, והסיסמה של הרב הזה אינה שמורה במכשיר — בלי רשת אפשר לדווח רק על מי שכבר נכנס במכשיר הזה';
 var CK_FLUSH_MS = 60000;
 // משמרת — יציאה עד 16 שעות אחרי הכניסה נסגרת מולה, גם אחרי חצות, והשעות נספרות ביום שבו המשמרת התחילה
@@ -111,8 +113,8 @@ async function clockFlush() {
       } else break;
     }
   } finally { _qBusy = false; }
-  if (sent) toast(sent === 1 ? 'ההחתמה שנרשמה בלי רשת נשלחה' : sent + ' החתמות שנרשמו בלי רשת נשלחו', null, 'ok');
-  if (bad) toast('החתמה שנרשמה בלי רשת לא נקלטה בשרת', null, 'bad');
+  if (sent) toast(sent === 1 ? 'מה שנרשם בלי רשת נשלח' : sent + ' רישומים שנשמרו בלי רשת נשלחו', null, 'ok');
+  if (bad) toast('רישום שנשמר בלי רשת לא נקלט בשרת', null, 'bad');
   if (sent || bad) _render();
 }
 try {
@@ -121,7 +123,9 @@ try {
 } catch (e) { /* */ }
 
 // החתמה שנספרת — שעברה, או החתמה מרחוק: נחסמה, ומי שהחתים בחר לשלוח בכל זאת
-function _counts(r) { return r.ok || !!r.remote; }
+function _counts(r) { return r.kind !== 'note' && (r.ok || !!r.remote); }
+// יום שיש בו החתמה או ניסיון — יום של הערה או קובץ בלבד אינו נספר כיום עבודה
+function _punched(d) { return d.pairs.length > 0 || d.tries.length > 0; }
 // סימון ליד השעה: ממתינה לשליחה · מרחוק · נרשמה בלי רשת
 function _flag(r) { return r.pending ? 'pend' : !r.ok ? 'rem' : r.local_auth ? 'loc' : r.offline ? 'off' : ''; }
 var CK_FLAG = { pend: 'ממתינה לשליחה', off: 'נרשמה בלי רשת', loc: 'בלי רשת · אומת בטלפון', rem: 'מרחוק' };
@@ -146,6 +150,7 @@ function _days(rows) {
     var d = new Date(r.at), u = r.user_key, x = day(u, d), o = open[u];
     if (r.note) x.notes.push(r.note);
     (r.files || []).forEach(function (f) { x.files.push(f); });
+    if (r.kind === 'note') return;
     if (!_counts(r)) { x.tries.push(r); return; }
     // כניסה שנייה בתוך דקה מכניסה פתוחה — לחיצה כפולה מלפני שהשרת סינן אותה
     if (r.kind === 'in' && o && d - o.in < CK_DUP_MS) return;
@@ -217,12 +222,18 @@ function _result(res, who, nf) {
   if (res.status === 401) return { ok: false, text: 'הסיסמה שגויה' };
   if (res.status === 400 && res.body.why === 'file') return { ok: false, text: 'הקובץ אינו נתמך או גדול מדי (עד 15MB)' };
   if (res.status !== 200 || !res.body.row) return { ok: false, text: CK_NO_NET };
-  var r = res.body.row, t = _hm(new Date(r.at)), what = r.kind === 'in' ? 'כניסה' : 'יציאה';
+  var r = res.body.row, t = _hm(new Date(r.at));
+  if (r.kind === 'note') return { ok: true, text: _noteWhat(r.note, (r.files || []).length) + (who ? ' — ' + who : '') };
+  var what = r.kind === 'in' ? 'כניסה' : 'יציאה';
   if (_counts(r)) return { ok: true, text: 'נרשמה ' + what + (r.ok ? '' : ' מרחוק') + (who ? ' ל' + who : '') + ' ב-' + t };
   return { ok: false, row: true, text: 'ההחתמה נחסמה: ' + (CK_WHY[r.why] || '') +
     (r.why === 'far' && r.dist != null ? ' (' + r.dist + ' מ׳ מהישיבה, הטווח ' + res.body.radius + ' מ׳)' : '') +
     (r.why === 'acc' && r.acc != null ? ' (סטייה של ' + Math.round(r.acc) + ' מ׳)' : '') +
     ' — הניסיון נרשם' + (nf ? ', עם ההערה והקבצים' : '') };
+}
+
+function _noteWhat(note, n) {
+  return note && n ? (n > 1 ? 'ההערה והקבצים נשלחו' : 'ההערה והקובץ נשלחו') : note ? 'ההערה נשלחה' : n > 1 ? 'הקבצים נשלחו' : 'הקובץ נשלח';
 }
 
 // הדיאלוג של החתמה מרחוק — למה נחסמה, ושאלה אם לשלוח בכל זאת
@@ -292,8 +303,9 @@ function _punchHTML(name, rows, uid, act) {
         '<input type="file" accept="image/*,application/pdf" class="hidden" data-chg="clock-file"></label>' +
       '<button type="button" class="ck-tile" data-act="clock-cam">' + window.Capture.icon + '<span>צילום</span></button>' +
     '</div>' +
-    '<input id="ck-note" class="ck-note' + (noteOpen ? '' : ' hidden') + '" maxlength="300" placeholder="הערה (רשות) — תקלה, איחור, אישור…">' +
-    '<div id="ck-flist" class="ck-flist">' + _filesHTML() + '</div>';
+    '<textarea id="ck-note" class="ck-note' + (noteOpen ? '' : ' hidden') + '" rows="3" data-inp="clock-note" maxlength="1000" aria-label="הערה" placeholder="הערה — תקלה, איחור, אישור…"></textarea>' +
+    '<div id="ck-flist" class="ck-flist">' + _filesHTML() + '</div>' +
+    '<button type="button" id="ck-send" class="ck-send hidden" data-act="' + act + '" data-kind="note">' + icon('send') + '<span>שליחה בלי החתמה</span></button>';
 }
 // השעה שבפס — מתעדכנת כל עוד החלון פתוח
 var _ckTick = 0;
@@ -304,6 +316,17 @@ function _tickStart() {
     if (!t) { clearInterval(_ckTick); _ckTick = 0; return; }
     t.textContent = _hm(new Date());
   }, 15000);
+}
+// הכפתור «שליחה בלי החתמה» — רק כשיש מה לשלוח: הערה שנכתבה או קובץ שצורף; והחתמה שנלחצה — שולחת אותם איתה
+function clockSendSync() {
+  var b = document.getElementById('ck-send'), n = document.getElementById('ck-note');
+  if (b) b.classList.toggle('hidden', !(ck.files.length || (n && n.value.trim())));
+}
+// ציור מחדש אינו מוחק הערה שנכתבת
+function _noteKeep(note) {
+  var n = document.getElementById('ck-note');
+  if (n && note) { n.value = note; n.classList.remove('hidden'); }
+  clockSendSync();
 }
 function clockNote() {
   ck.noteOpen = !ck.noteOpen;
@@ -325,7 +348,7 @@ function _render() {
   var me = _me();
   var rows = _withQ(ck.rows);
   var w = _monthWin(0), days = _days(rows.filter(function (r) { return r.user_key === me; })), all = _filled(days, 0, [me]).reverse();
-  var tot = days.reduce(function (a, d) { return a + d.ms; }, 0);
+  var wd = days.filter(_punched).length, tot = days.reduce(function (a, d) { return a + d.ms; }, 0);
   var note = (document.getElementById('ck-note') || {}).value || '';
   el.innerHTML = _punchHTML(AUTH.user ? AUTH.user.full_name : '', rows, me, 'clock-punch') +
     '<div class="ck-foot">' +
@@ -333,23 +356,22 @@ function _render() {
       '<button data-act="clock-list" aria-expanded="' + ck.open + '">' + icon('calendar') + '<span>ההחתמות שלי</span></button>' +
     '</div>' +
     (ck.open ? '<div class="ck-month"><div class="ck-mhead"><span class="ck-mt">' + esc(w.label) + '</span>' +
-      '<span class="ck-ms">' + (!days.length ? 'אין החתמות' : days.length === 1 ? 'יום אחד' : days.length + ' ימים') + (tot ? ' · ' + _durTxt(tot) : '') + '</span></div>' +
+      '<span class="ck-ms">' + (!wd ? 'אין החתמות' : wd === 1 ? 'יום אחד' : wd + ' ימים') + (tot ? ' · ' + _durTxt(tot) : '') + '</span></div>' +
       _daysHTML(all, false) + '</div>' : '');
-  var n = document.getElementById('ck-note');
-  if (n && note) { n.value = note; n.classList.remove('hidden'); }
+  _noteKeep(note);
   _tickStart();
 }
 
 function _daysHTML(days, withName) {
   if (!days.length) return '<div class="ck-empty">אין עדיין החתמות בחודש הזה</div>';
   return '<div class="ck-days">' + days.map(function (d) {
-    return '<div class="ck-day' + (d.missing ? ' ck-miss' : '') + (d.none ? ' ck-none' : '') + (_weekend(d.date) ? ' ck-we' : '') + '">' +
+    return '<div class="ck-day' + (d.missing ? ' ck-miss' : '') + (_punched(d) ? '' : ' ck-none') + (_weekend(d.date) ? ' ck-we' : '') + '">' +
       '<div class="ck-dd"><b>' + esc((withName ? (_name(d.user) || '') + ' · ' : '') + _dow(d.date) + ' · ' + _greg(d.date)) + '</b><span>' + esc(_heb(d.date)) + '</span></div>' +
       '<div class="ck-pairs">' + d.pairs.map(function (p) {
         return '<span class="ck-pair">' +
           '<span>כניסה <b>' + (p.in ? _hm(p.in) : 'חסרה') + '</b>' + _flagHTML(p.inF) + '</span>' +
           '<span>יציאה <b>' + (p.out ? _hm(p.out) : (_open(p) ? 'עוד לא' : 'חסרה')) + '</b>' + _flagHTML(p.outF) + '</span></span>';
-      }).join('') + (d.none ? '<span class="ck-nopunch">אין החתמה</span>' : '') + (d.ms ? '<span class="ck-hrs">סה״כ ' + _durTxt(d.ms) + '</span>' : '') + '</div>' +
+      }).join('') + (!_punched(d) ? '<span class="ck-nopunch">אין החתמה</span>' : '') + (d.ms ? '<span class="ck-hrs">סה״כ ' + _durTxt(d.ms) + '</span>' : '') + '</div>' +
       d.tries.map(function (t) { return '<div class="ck-try">' + esc(_tryTxt(t)) + '</div>'; }).join('') +
       d.notes.map(function (n) { return '<div class="ck-dn">' + esc(n) + '</div>'; }).join('') +
       (d.files.length ? '<div class="ck-dfiles">' + d.files.map(function (f, i) {
@@ -383,7 +405,7 @@ function _ext(f) {
 }
 async function _addFile(file, name) {
   if (!file) return;
-  if (ck.files.length >= CK_FILES_MAX) { toast('עד ' + CK_FILES_MAX + ' קבצים בהחתמה', null, 'warn'); return; }
+  if (ck.files.length >= CK_FILES_MAX) { toast('עד ' + CK_FILES_MAX + ' קבצים בשליחה', null, 'warn'); return; }
   if (String(file.type || '').indexOf('image/') === 0) file = await window.Capture.compress(file, {});
   var ext = _ext(file);
   if (['pdf', 'jpg', 'png', 'webp', 'heic'].indexOf(ext) < 0) { toast('אפשר לצרף תמונה או PDF', null, 'warn'); return; }
@@ -391,6 +413,7 @@ async function _addFile(file, name) {
   ck.files.push({ name: name || file.name || ('קובץ.' + ext), ext: ext, b64: await _b64(file) });
   var l = document.getElementById('ck-flist');
   if (l) l.innerHTML = _filesHTML();
+  clockSendSync();
 }
 function clockFilePicked(input) {
   var f = input && input.files && input.files[0];
@@ -404,6 +427,7 @@ function clockFileDel(el) {
   ck.files.splice(Number(el.getAttribute('data-i')), 1);
   var l = document.getElementById('ck-flist');
   if (l) l.innerHTML = _filesHTML();
+  clockSendSync();
 }
 // פתיחת קובץ מצורף — מהעותק שבמכשיר (app/files.js), ובלעדיו — קישור חתום לשעה מהשרת, שבודק שהוא שלי, שדיווחתי אותו, או שאני מנהל (כמו gateOpen)
 function clockFileOpen(el) {
@@ -416,21 +440,22 @@ async function _punch(el, extra, who, after) {
   if (ck.busy) return;
   ck.busy = true;
   var kind = el.getAttribute('data-kind'), msg = document.getElementById('ck-msg'), note = (document.getElementById('ck-note') || {}).value || '';
-  if (msg) { msg.className = 'ck-msg'; msg.textContent = 'בודק מיקום…'; }
+  var plain = kind === 'note';
+  if (msg) { msg.className = 'ck-msg'; msg.textContent = plain ? 'שולח…' : 'בודק מיקום…'; }
   el.disabled = true;
   var other = extra && extra.id ? extra.id : '', pos = null;
   try {
-    pos = await _where();
+    if (!plain) pos = await _where();
     if (!navigator.onLine || (ck.other && ck.other.local && other)) throw new Error('offline');
-    if (msg) msg.textContent = ck.files.length ? 'שולח את ההחתמה והקבצים…' : 'שולח…';
+    if (msg) msg.textContent = ck.files.length && !plain ? 'שולח את ההחתמה והקבצים…' : 'שולח…';
     var res = await _call(Object.assign({ kind: kind, note: note, files: ck.files.map(function (f) { return { ext: f.ext, b64: f.b64 }; }) }, extra, pos || {}));
     // נחסמה — שאלה אם לשלוח בכל זאת, כהחתמה מרחוק; ובלי — נשארת ניסיון שנחסם
-    if (res.status === 200 && res.body.row && !res.body.row.ok && (await ask('החתמה מרחוק', _remoteTxt(res), 'שליחה בכל זאת', 'clock', 'ביטול', true))) {
+    if (res.status === 200 && res.body.row && !res.body.row.ok && !plain && (await ask('החתמה מרחוק', _remoteTxt(res), 'שליחה בכל זאת', 'clock', 'ביטול', true))) {
       var rr = await _call({ a: 'remote', cid: res.body.row.client_id });
       if (rr.status === 200 && rr.body.row) res.body.row = rr.body.row;
     }
     var out = _result(res, who, ck.files.length);
-    if (res.body && res.body.row) { ck.files = []; ck.noteOpen = false; after(res.body.row); var nt = document.getElementById('ck-note'); if (nt) nt.value = ''; }
+    if (res.body && res.body.row) { ck.files = []; ck.noteOpen = false; var nt = document.getElementById('ck-note'); if (nt) nt.value = ''; after(res.body.row); }
     else el.disabled = false;
     var m = document.getElementById('ck-msg');
     if (m) { m.className = 'ck-msg ' + (out.ok ? 'ck-ok' : 'ck-bad'); m.textContent = out.text; }
@@ -447,9 +472,10 @@ async function _punch(el, extra, who, after) {
       ck.files = []; ck.noteOpen = false;
       var nt2 = document.getElementById('ck-note'); if (nt2) nt2.value = '';
       if (other) _otherRedraw(); else _render();
+      var okTxt = plain ? CK_QUEUED_NOTE : CK_QUEUED;
       var m3 = document.getElementById('ck-msg');
-      if (m3) { m3.className = 'ck-msg ck-ok'; m3.textContent = CK_QUEUED; }
-      toast(CK_QUEUED, null, 'ok');
+      if (m3) { m3.className = 'ck-msg ck-ok'; m3.textContent = okTxt; }
+      toast(okTxt, null, 'ok');
     } else {
       if (m2) { m2.className = 'ck-msg ck-bad'; m2.textContent = CK_OTHER_NET; }
       el.disabled = false;
@@ -557,7 +583,10 @@ async function _otherLocal(uid, name, pass, el) {
 function _otherRows(o) { return _withQ(o.rows).filter(function (r) { return r.user_key === o.uid; }); }
 function _otherRedraw() {
   var o = ck.other, b = document.getElementById('ck-body');
-  if (o && b) b.innerHTML = _punchHTML(o.name, _otherRows(o), o.uid, 'clock-other-send');
+  if (!o || !b) return;
+  var note = (document.getElementById('ck-note') || {}).value || '';
+  b.innerHTML = _punchHTML(o.name, _otherRows(o), o.uid, 'clock-other-send');
+  _noteKeep(note);
 }
 function _renderOther() {
   var o = ck.other;
@@ -572,9 +601,7 @@ function clockOtherSend(el) {
   if (!o) return;
   return _punch(el, { id: o.uid, password: o.pass }, o.name, function (row) {
     o.rows.push(row);
-    var note = document.getElementById('ck-note');
     _otherRedraw();
-    if (note) note.value = '';
   });
 }
 
@@ -643,7 +670,7 @@ function clockRepView() {
   _repLines().forEach(function (d) { if (!by[d.user]) { by[d.user] = []; order.push(d.user); } by[d.user].push(d); });
   var sum = order.map(function (u) {
     var ds = by[u], x = { u: u, ms: 0, n: 0, miss: 0, act: [] };
-    ds.forEach(function (d) { x.ms += d.ms; if (!d.none) { x.n++; x.act.push(d); } if (d.missing) x.miss++; });
+    ds.forEach(function (d) { x.ms += d.ms; if (_punched(d)) x.n++; if (!d.none) x.act.push(d); if (d.missing) x.miss++; });
     return x;
   });
   var html = '<div class="ck-sum"><table><thead><tr><th>שם</th><th>ימים</th><th>שעות</th><th>חסרים</th></tr></thead><tbody>' +
@@ -653,7 +680,7 @@ function clockRepView() {
     }).join('') + '</tbody></table></div>' +
     sum.filter(function (x) { return x.act.length; }).map(function (x) {
       return '<div class="ck-month ck-rep"><div class="ck-mhead"><span class="ck-mt">' + esc(_name(x.u) || '') + '</span>' +
-        '<span class="ck-ms">' + (x.n === 1 ? 'יום אחד' : x.n + ' ימים') + (x.ms ? ' · ' + _durTxt(x.ms) : '') + '</span></div>' +
+        '<span class="ck-ms">' + (!x.n ? 'אין החתמות' : x.n === 1 ? 'יום אחד' : x.n + ' ימים') + (x.ms ? ' · ' + _durTxt(x.ms) : '') + '</span></div>' +
         _daysHTML(x.act.slice().reverse(), false) + '</div>';
     }).join('');
   openModal('שעון נוכחות — ' + w.label, '<div class="ck ck-reps">' + html + '</div>',
@@ -671,7 +698,7 @@ async function clockRepXlsx() {
       d.files.length || ''];
   });
   var per = {};
-  lines.forEach(function (d) { var p = per[d.user] || (per[d.user] = [_name(d.user), 0, 0, 0]); if (!d.none) p[1]++; p[2] += d.ms; if (d.missing) p[3]++; });
+  lines.forEach(function (d) { var p = per[d.user] || (per[d.user] = [_name(d.user), 0, 0, 0]); if (_punched(d)) p[1]++; p[2] += d.ms; if (d.missing) p[3]++; });
   var sum = Object.keys(per).map(function (k) { var p = per[k]; return [p[0], p[1], _dur(p[2]), p[3] ? { v: p[3], tone: 'bad' } : 0]; });
   await exportXlsx({ name: 'שעון נוכחות ' + w.label, sheets: [
     { name: 'לפי רב', cols: [{ label: 'שם', type: 'text' }, { label: 'ימים עם החתמה', type: 'number' }, { label: 'שעות', type: 'text' }, { label: 'ימים חסרים', type: 'number' }], rows: sum },
@@ -700,4 +727,4 @@ var CLOCK_ACTIONS = {
   'clock-cfg-save': function () { return clockCfgSave(); }
 };
 
-export { CLOCK_ACTIONS, clockAdminRender, clockFilePicked, clockOpen };
+export { CLOCK_ACTIONS, clockAdminRender, clockFilePicked, clockOpen, clockSendSync };

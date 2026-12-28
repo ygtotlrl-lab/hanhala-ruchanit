@@ -5,7 +5,7 @@
 // a=peek — בדיקת הסיסמה של רב אחר וההחתמות שלו ב-36 השעות האחרונות, בלי לכתוב · a=file — קישור חתום לשעה לקובץ מצורף (לבעליו, למי שדיווח ולמנהל), ו-GET a=raw — הקובץ עצמו.
 // החתמה שנרשמה בלי רשת (offline_at — השעה בטלפון, qid — המזהה שלה בתור): נרשמת בשעה שלה ומסומנת offline; אותו qid פעמיים — שורה אחת.
 // ודיווח על רב אחר בלי רשת (local) — הסיסמה שלו נבדקה בטלפון מול הטביעה שבו, כמו הכניסה בלי רשת; נרשם בלי סיסמה ומסומן local_auth.
-// כל החתמה שנספרת — תקינה, או מרחוק כשנשלחה בכל זאת — התראה למי שסומן «מקבל התראות» (sh-gate): השם, כניסה או יציאה והשעה.
+// כל החתמה שנספרת — תקינה, או מרחוק כשנשלחה בכל זאת — התראה למי שסומן «מקבל התראות» (sh-gate): השם, כניסה או יציאה והשעה; והערה או קובץ בלי החתמה (kind=note) — השם והשעה בלבד, בלי הנוסח.
 // קבצים מצורפים (אישור מחלה וכד׳) — בתקן המאגר הפרטי, כמו בשער hr-gate: תחת clock/<המשתמש>/, נתיב חדש לכל קובץ, עד 15MB.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { decodeBase64 } from "jsr:@std/encoding@1/base64";
@@ -118,8 +118,8 @@ function clockNotify(r: Record<string, any>) {
     const tags = [r.remote ? "מרחוק" : "", r.offline ? "נרשמה בלי רשת" : "", r.by_key !== r.user_key && nm(r.by_key) ? "דיווח: " + nm(r.by_key) : ""].filter(Boolean);
     await fetch(URL_ + "/functions/v1/sh-gate", { method: "POST",
       headers: { Authorization: "Bearer " + SIGN_KEY, "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "send", app: "hanhala-ruchanit", tag: "clock-" + r.user_key,
-        title: "שעון נוכחות — " + (r.kind === "out" ? "יציאה" : "כניסה"),
+      body: JSON.stringify({ action: "send", app: "hanhala-ruchanit", tag: (r.kind === "note" ? "clock-note-" : "clock-") + r.user_key,
+        title: "שעון נוכחות — " + (r.kind === "note" ? (r.note ? "הערה" : "קובץ") : r.kind === "out" ? "יציאה" : "כניסה"),
         body: (nm(r.user_key) || "רב") + " · " + HM.format(new Date(r.at)) + (tags.length ? " · " + tags.join(" · ") : "") }) });
   })().catch((e) => console.error("[hr-clock notify]", e));
   // @ts-ignore EdgeRuntime
@@ -192,7 +192,7 @@ Deno.serve(async (req: Request) => {
         .gte("at", new Date(Date.now() - 36 * 3600 * 1000).toISOString()).order("at"));
       return out(req, { ok: true, rows: rows || [] });
     }
-    const kind = b.kind === "out" ? "out" : b.kind === "in" ? "in" : "";
+    const kind = b.kind === "out" ? "out" : b.kind === "in" ? "in" : b.kind === "note" ? "note" : "";
     if (!kind) return out(req, { ok: false, why: "args" }, 400);
     // בלי רשת — השעה מהטלפון, בטווח סביר; ואותה החתמה שנשלחה שוב — השורה שכבר נרשמה
     const offAt = typeof b.offline_at === "number" && isFinite(b.offline_at) ? b.offline_at : null;
@@ -207,14 +207,18 @@ Deno.serve(async (req: Request) => {
     }
     const num = (v: unknown) => (typeof v === "number" && isFinite(v) ? v : null);
     const lat = num(b.lat), lng = num(b.lng), acc = num(b.acc);
-    const note = typeof b.note === "string" ? b.note.trim().slice(0, 300) : "";
+    const note = typeof b.note === "string" ? b.note.trim().slice(0, 1000) : "";
+    // הערה או קובץ בלי החתמה — בלי מיקום, ורק כשיש מה לרשום
+    const plain = kind === "note";
+    if (plain && !note && !(Array.isArray(b.files) && b.files.length)) return out(req, { ok: false, why: "args" }, 400);
     const { data: cr } = await must(admin.from("hr_settings").select("value").eq("key", "clock_cfg").maybeSingle());
     let cfg: unknown = cr ? cr.value : null;
     if (typeof cfg === "string") { try { cfg = JSON.parse(cfg); } catch { cfg = null; } }
     const g = (cfg || {}) as Record<string, number>;
     const radius = Number(g.radius) || 150, maxAcc = Number(g.acc) || 100;
     let dist: number | null = null, why: string | null = null;
-    if (lat === null || lng === null) why = "noloc";
+    if (plain) { /* אין מה לבדוק */ }
+    else if (lat === null || lng === null) why = "noloc";
     else {
       dist = isFinite(Number(g.lat)) && isFinite(Number(g.lng)) ? distM(lat, lng, Number(g.lat), Number(g.lng)) : null;
       if (acc !== null && acc > maxAcc) why = "acc";
@@ -243,7 +247,7 @@ Deno.serve(async (req: Request) => {
       files.push(path);
     }
     const row = { client_id: qid || crypto.randomUUID(), user_key: target, by_key: by, kind, at: at.toISOString(),
-      lat, lng, acc, dist, ok: !why, why, note: note || null, device: device || null, files, offline: offAt !== null, local_auth: localAuth };
+      lat: plain ? null : lat, lng: plain ? null : lng, acc: plain ? null : acc, dist, ok: !why, why, note: note || null, device: device || null, files, offline: offAt !== null, local_auth: localAuth };
     const w = await admin.from("hr_clock").insert(row);
     if (w.error) throw w.error;
     if (row.ok) clockNotify(row);
