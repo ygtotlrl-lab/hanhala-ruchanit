@@ -83,14 +83,30 @@ async function dbCheck(id, pass) {
   if (r.status === 401) return 'bad';
   return (r.status === 200 && j.ok === true) ? 'ok' : 'server';
 }
-// כניסה אופליין — כשהרשת חוזרת, הסשן נוצר בשקט מהסיסמה שבזיכרון
-async function dbSession(username, pass) { var a = await dbAuth({ username: username }, pass); return a.kind === 'ok'; }
+// הסשן במסד — של המשתמש המחובר בלבד: בכניסה או בהחלפה בלי רשת נשאר במכשיר הסשן של מי שהיה לפניו, והכתיבות היו יוצאות בשמו
+// ובהרשאות שלו; סשן כזה יורד מיד — מהאחסון, כי signOut בלי רשת משאיר אותו — והממתינים נשארים עד שנוצר הסשן הנכון.
 async function dbSessionOk() {
-  try { var r = await S.SB.auth.getSession(); return !!(r && r.data && r.data.session); } catch (e) { return false; }
+  var au = S.SB.auth, s = null;
+  try { s = JSON.parse(await au.storage.getItem(au.storageKey) || 'null'); } catch (e) { s = null; }
+  if (!s) return false;
+  if (String((s.user && s.user.email) || '').indexOf('hr-' + _uid().toLowerCase() + '@') === 0) return true;
+  await au.storage.removeItem(au.storageKey);
+  return false;
+}
+// כשאין סשן כזה — הוא נוצר בשקט מהסיסמה שבזיכרון, ובלי רשת או בתקלה — שוב כל חצי דקה: הרשת יכולה לחזור בלי אירוע online
+var SESS_RETRY_MS = 30000, _sessT = 0;
+async function dbSessionEnsure() {
+  clearTimeout(_sessT);
+  if (!_credOk()) return;
+  var c = _cred;
+  if (await dbSessionOk() || _cred !== c) return;
+  var a = await dbAuth({ username: c.u }, c.p);
+  if (_cred !== c || a.kind === 'bad' || a.kind === 'locked') return;
+  _sessT = setTimeout(dbSessionEnsure, SESS_RETRY_MS);
 }
 async function gateLogin(username, pass) {
   _cred = { u: username, p: pass };
-  dbSessionOk().then(function (ok) { if (!ok) dbSession(username, pass); });
+  dbSessionEnsure();
   try {
     var r = await _gatePost({ action: 'login', username: username, password: pass });
     if (r.status !== 200 || !r.body.token) { if (r.status === 401) _cred = null; return false; }
@@ -101,7 +117,7 @@ async function gateLogin(username, pass) {
 }
 self.addEventListener('online', function () {
   if (_credOk() && !_gateTok()) gateLogin(_cred.u, _cred.p);
-  else if (_credOk()) dbSessionOk().then(function (ok) { if (!ok) dbSession(_cred.u, _cred.p); });
+  else dbSessionEnsure();
 });
 // יציאה — האסימון של המשתמש היוצא והסיסמה שבזיכרון יורדים
 function gateForget() {
