@@ -135,7 +135,7 @@
 .sum-ic.c2{background:var(--sum-2);color:var(--bg)}.sum-ic.c3{background:var(--sum-3);color:var(--brand-ink)}
 /* טבעת הנוכחות — בראשי ובמצבה (hrRingHTML) */
 .ring{flex:none;width:112px;height:112px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--g));position:relative}
-.ring::before{content:"";position:absolute;inset:10px;border-radius:50%;background:var(--ring-in,var(--bg))}
+.ring::before{content:"";position:absolute;inset:10px;border-radius:50%;background:var(--bg)}
 .ring > div{position:relative;display:grid;justify-items:center;line-height:1.1}
 .ring b{font-size:28px;font-weight:800;color:var(--brand-ink);font-variant-numeric:tabular-nums}
 .ring span{font-size:var(--fs-1);font-weight:600;color:var(--text-2)}
@@ -383,11 +383,20 @@
 /* ── הראשי ──
    היום — שני כרטיסים, «בישיבה היום» ו«בסדרים היום»: טבעת, ולצדה שתי שורות · הסטטיסטיקה — כפתור בשורת התאריך · והמודולים — כרטיס לבן, האייקון בעיגול מלא בצבע הזהות וחץ קטן בצד השמאלי. */
 .tdy{display:grid;gap:var(--sp-5)}
-.tdy-c{--ring-in:var(--card);display:flex;align-items:center;gap:24px;padding:20px 24px;background:var(--card);border-radius:26px;box-shadow:0 1px 3px rgba(20,40,80,.06)}
-.tdy-t{flex:1;min-width:0}
-.tdy-t h3{margin:0 0 var(--sp-3);font-size:19px;font-weight:700;color:var(--brand-ink)}
-.tdy-r{display:flex;align-items:baseline;justify-content:space-between;padding:7px 0;border-top:1px solid var(--border);font-size:15px;color:var(--text-2)}
-.tdy-r b{font-size:19px;font-weight:800;color:var(--brand-ink);font-variant-numeric:tabular-nums}
+.tdy-c{display:flex;flex-direction:column;gap:var(--sp-5);padding:20px 24px;background:var(--card);border-radius:26px;box-shadow:0 1px 3px rgba(20,40,80,.06)}
+.tdy-h{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-4)}
+.tdy-h h3{margin:0 0 2px;font-size:19px;font-weight:700;color:var(--brand-ink)}
+.tdy-h span{font-size:var(--fs-2);color:var(--text-2)}
+.tdy-n{flex:none;display:grid;justify-items:center;line-height:1.05}
+.tdy-n b{font-size:36px;font-weight:800;color:var(--brand-ink);font-variant-numeric:tabular-nums}
+.tdy-n span{font-size:var(--fs-1);font-weight:600}
+/* עמודה לכל שיעור או סדר: המספר מעליה, והשם מתחתיה */
+.tdy-g{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:var(--sp-3)}
+.tdy-b{display:grid;grid-template-rows:20px 116px minmax(28px,auto);justify-items:center;gap:var(--sp-2);text-align:center}
+.tdy-b b{font-size:var(--fs-2);font-weight:800;color:var(--brand-ink);font-variant-numeric:tabular-nums}
+.tdy-b i{width:100%;max-width:46px;height:116px;display:flex;align-items:flex-end;border-radius:12px;background:var(--bar);overflow:hidden}
+.tdy-b u{display:block;width:100%;border-radius:12px;background:var(--brand-ink)}
+.tdy-b span{font-size:var(--fs-1);line-height:1.2;color:var(--text-2)}
 @media (min-width:900px){ .tdy{grid-template-columns:1fr 1fr} }
 /* ברוחב של כל המסכים (.inner) */
 .pg-home > *{max-width:var(--col);margin-inline:auto;box-sizing:border-box}
@@ -459,8 +468,8 @@
 .ck-dot.on{background:var(--ok);border-color:var(--ok)}
 .ck-ln{flex:1;height:2px;background:repeating-linear-gradient(90deg,var(--border) 0 6px,transparent 6px 12px)}
 .ck-ln.on{background:var(--ok)}
-.ck-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp-3)}
-.modal-body .ck label.ck-tile,.ck .ck-tile{display:flex;align-items:center;justify-content:center;gap:var(--sp-3);margin:0;height:46px;border:1.5px dashed var(--border);
+.ck-tiles{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:var(--sp-3)}
+.modal-body .ck label.ck-tile,.ck .ck-tile{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:var(--sp-2);margin:0;height:64px;border:1.5px dashed var(--border);
   border-radius:14px;background:var(--card);color:var(--brand-ink);font-family:Heebo;font-size:.95rem;font-weight:400;line-height:1;cursor:pointer}
 .ck .ck-tile svg{width:18px;height:18px}
 .ck .ck-tile.on{border-style:solid;border-color:var(--brand-ink);background:var(--brand-soft)}
@@ -468,7 +477,6 @@
   font-family:Heebo;font-size:var(--fs-3,1rem);background:var(--card);color:var(--text);resize:vertical}
 .ck-flist:empty{display:none}
 .ck-flist,.ck-dfiles{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
-.ck-dfiles{margin-top:var(--sp-2)}
 .ck-fchip{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:3px 6px 3px 10px;border-radius:var(--r-7);background:var(--brand-soft);color:var(--brand-ink);border:none;font-family:Heebo;font-size:var(--fs-2,.85rem);cursor:pointer}
 .ck-fchip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:14em}
 .ck-fchip svg{width:15px;height:15px}
@@ -476,31 +484,35 @@
 .ck-send{display:flex;align-items:center;justify-content:center;gap:var(--sp-3);width:100%;min-height:48px;border:1.5px solid var(--border);border-radius:999px;background:var(--brand-soft);color:var(--brand-ink);font-family:Heebo;font-size:var(--fs-3,1rem);font-weight:700;cursor:pointer}
 .ck-send svg{width:18px;height:18px}
 .ck-send:disabled{opacity:.6;cursor:default}
-.ck-foot{display:flex;margin:var(--sp-3) calc(-1 * var(--sp-2)) 0;border-top:1px solid var(--border)}
-.ck-foot button{flex:1;display:flex;align-items:center;justify-content:center;gap:var(--sp-3);padding:var(--sp-5) var(--sp-3);border:none;background:none;
-  color:var(--brand-ink);font-family:Heebo;font-size:.95rem;cursor:pointer}
-.ck-foot button+button{border-inline-start:1px solid var(--border)}
-.ck-foot button[aria-expanded="true"]{font-weight:700}
-.ck-foot svg{width:19px;height:19px}
 .ck-month{border:1px solid var(--border);border-radius:var(--r-6,16px);overflow:hidden;background:var(--card)}
 .ck-mhead{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-4) var(--sp-5)}
 .ck-mt{flex:1;font-weight:600}
 .ck-ms{color:var(--text-2);font-size:var(--fs-2,.85rem)}
-.ck-days{border-top:1px solid var(--border)}
-.ck-day{padding:var(--sp-4) var(--sp-5);border-bottom:1px solid var(--border);border-inline-start:4px solid var(--ok-line,var(--ok))}
-.ck-day:last-child{border-bottom:none}
-.ck-day.ck-miss{border-inline-start-color:var(--bad)}
-.ck-day.ck-none{border-inline-start-color:var(--border)}
-.ck-day.ck-we{background:var(--card-2,var(--bg))}
-.ck-dd{display:flex;flex-direction:column;gap:2px}
-.ck-dd b{font-weight:600}
-.ck-dd span{color:var(--text-2);font-size:var(--fs-2,.85rem)}
-.ck-pairs{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3);margin-top:var(--sp-3)}
-.ck-pair{display:inline-flex;gap:var(--sp-4);padding:3px 12px;border-radius:var(--r-7);background:var(--brand-soft);color:var(--brand-ink);font-variant-numeric:tabular-nums}
-.ck-pair b{font-weight:700}
-.ck-nopunch{color:var(--text-3,var(--text-2));font-size:var(--fs-2,.85rem)}
-.ck-try{margin-top:var(--sp-2);color:var(--bad);font-size:var(--fs-2,.85rem)}
-.ck-dn{margin-top:var(--sp-2);color:var(--text-2);font-size:var(--fs-2,.85rem);font-style:italic;white-space:pre-wrap;overflow-wrap:anywhere}
+/* יום — תג התאריך, ולצדו שתי עמודות קבועות: כניסה ויציאה; ומתחתן, שורה לכל הערה, קובץ או ניסיון, האייקון בראשה */
+.ck-day{display:flex;gap:var(--sp-5);padding:var(--sp-4) var(--sp-5);border-top:1px solid var(--border)}
+.ck-day .mh-cal{flex:none;width:52px;height:52px;box-sizing:border-box;justify-content:center;padding:0}
+.ck-day.ck-miss .mh-cal{border-color:var(--bad-line);background:var(--bad-soft)}
+.ck-day.ck-miss .mh-cal b{color:var(--bad)}
+.ck-db{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--sp-3);justify-content:center}
+.ck-dt{font-size:var(--fs-2);color:var(--text-2)}
+.ck-io{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-3)}
+.ck-io > span{display:flex;flex-direction:column;align-items:flex-start;font-size:var(--fs-1);color:var(--text-2);line-height:1.25}
+.ck-io b{font-size:var(--fs-5);font-weight:700;color:var(--brand-ink);font-variant-numeric:tabular-nums}
+.ck-io b.no{color:var(--bad);font-size:var(--fs-3)}
+.ck-io b.yet{color:var(--text-2);font-size:var(--fs-3);font-weight:500}
+.ck-io .ck-off{margin:2px 0 0}
+.ck-xl{display:flex;flex-direction:column;gap:var(--sp-3);padding-top:var(--sp-3);border-top:1px dashed var(--border)}
+.ck-x{display:flex;align-items:flex-start;gap:var(--sp-3);font-size:var(--fs-2);line-height:1.45;color:var(--text)}
+.ck-x > .ico{flex:none;width:17px;height:17px;margin:1px 0 0;color:var(--brand-ink)}
+.ck-x.bad,.ck-x.bad > .ico{color:var(--bad)}
+.ck-x > span{min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.ck-x .ck-dfiles button{border:none;background:none;padding:0;color:var(--brand-ink);font-family:Heebo;font-size:var(--fs-2);font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.ck-dfiles{gap:var(--sp-2) var(--sp-5)}
+/* ימים בלי רישום — שורה אחת נמוכה */
+.ck-day.ck-none{align-items:center;padding-block:var(--sp-3);color:var(--text-3)}
+.ck-none .ck-nd{flex:none;min-width:52px;text-align:center;font-size:var(--fs-2);font-weight:600;font-variant-numeric:tabular-nums}
+.ck-none .ck-nt{flex:1;font-size:var(--fs-2)}
+.ck-none .ck-dt{color:inherit}
 .ck-empty{padding:var(--sp-5);text-align:center;color:var(--text-2)}
 .ck-people{display:flex;flex-direction:column;border:1px solid var(--border);border-radius:var(--r-6,16px);overflow:hidden}
 /* כרטיס «שעון נוכחות» בהגדרות המערכת — שורה אחת: החודש · Excel · הרדיוס; בטלפון — החודש, ומתחתיו Excel והרדיוס, ממורכזים */

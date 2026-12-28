@@ -36,7 +36,7 @@ var CK_FLUSH_MS = 60000;
 var CK_SHIFT_MS = 16 * 3600 * 1000;
 var CK_DUP_MS = 60 * 1000;
 var CK_NO_SESSION = 'ההחתמה לא נרשמה — צריך לצאת ולהיכנס שוב לאפליקציה';
-var ck = { open: false, noteOpen: false, rows: [], busy: false, files: [], other: null, off: 0, rep: [] };
+var ck = { open: false, noteOpen: false, note: '', rows: [], busy: false, files: [], other: null, off: 0, rep: [] };
 
 function _me() { return AUTH.user ? String(AUTH.user.client_id) : ''; }
 function _pad(n) { return (n < 10 ? '0' : '') + n; }
@@ -244,11 +244,11 @@ function _remoteTxt(res) {
 
 // ── החלון ──
 async function clockOpen() {
-  ck.open = false; ck.files = []; ck.other = null; ck.noteOpen = false;
+  ck.open = false; ck.files = []; ck.other = null; ck.noteOpen = false; ck.note = '';
   var c = _cacheGet('mine_' + _monthWin(0).key);
   ck.rows = c ? c.rows : [];
   openModal('שעון נוכחות', '<div id="ck-body" class="ck"></div>',
-    '<button data-act="modal-close" class="md-btn-ghost-lg">סגירה</button>', 'clock');
+    '<button data-act="clock-list" class="md-btn-ghost-lg" id="ck-list-btn"></button>', 'clock');
   _render();
   try {
     ck.rows = await _load(0, false);
@@ -300,6 +300,7 @@ function _punchHTML(name, rows, uid, act) {
       '<label class="ck-tile">' + icon('upload') + '<span>קובץ</span>' +
         '<input type="file" accept="image/*,application/pdf" class="hidden" data-chg="clock-file"></label>' +
       '<button type="button" class="ck-tile" data-act="clock-cam">' + window.Capture.icon + '<span>צילום</span></button>' +
+      (act === 'clock-punch' ? '<button type="button" class="ck-tile" data-act="clock-other">' + icon('user') + '<span>רב אחר</span></button>' : '') +
     '</div>' +
     '<textarea id="ck-note" class="ck-note' + (noteOpen ? '' : ' hidden') + '" rows="3" data-inp="clock-note" maxlength="1000" aria-label="הערה" placeholder="הערה — תקלה, איחור, אישור…"></textarea>' +
     '<div id="ck-flist" class="ck-flist">' + _filesHTML() + '</div>' +
@@ -347,40 +348,55 @@ function _render() {
   var rows = _withQ(ck.rows);
   var w = _monthWin(0), days = _days(rows.filter(function (r) { return r.user_key === me; })), all = _filled(days, 0, [me]).reverse();
   var wd = days.filter(_punched).length;
-  var note = (document.getElementById('ck-note') || {}).value || '';
-  el.innerHTML = _punchHTML(AUTH.user ? AUTH.user.full_name : '', rows, me, 'clock-punch') +
-    '<div class="ck-foot">' +
-      '<button data-act="clock-other">' + icon('user') + '<span>רב אחר</span></button>' +
-      '<button data-act="clock-list" aria-expanded="' + ck.open + '">' + icon('calendar') + '<span>ההחתמות שלי</span></button>' +
-    '</div>' +
-    (ck.open ? '<div class="ck-month"><div class="ck-mhead"><span class="ck-mt">' + esc(w.label) + '</span>' +
-      '<span class="ck-ms">' + (!wd ? 'אין החתמות' : wd === 1 ? 'יום אחד' : wd + ' ימים') + '</span></div>' +
-      _daysHTML(all, false) + '</div>' : '');
+  var btn = document.getElementById('ck-list-btn');
+  if (btn) btn.textContent = ck.open ? 'חזרה' : 'ההחתמות שלי';
+  if (ck.open) {
+    el.innerHTML = '<div class="ck-month"><div class="ck-mhead"><span class="ck-mt">' + esc(w.label) + '</span>' +
+      '<span class="ck-ms">' + (!wd ? 'אין החתמות' : wd === 1 ? 'יום אחד' : wd + ' ימים') + '</span></div>' + _daysHTML(all) + '</div>';
+    return;
+  }
+  var nt = document.getElementById('ck-note'), note = nt ? nt.value : ck.note;
+  ck.note = '';
+  el.innerHTML = _punchHTML(AUTH.user ? AUTH.user.full_name : '', rows, me, 'clock-punch');
   _noteKeep(note);
   _tickStart();
 }
 
-function _daysHTML(days, withName) {
+// יום שנרשם בו משהו — כרטיס יום; וימים בלי רישום — שורה נמוכה אחת, כדי שהימים שיש בהם תוכן יבלטו
+function _daysHTML(days) {
   if (!days.length) return '<div class="ck-empty">אין עדיין החתמות בחודש הזה</div>';
-  return '<div class="ck-days">' + days.map(function (d) {
-    return '<div class="ck-day' + (d.missing ? ' ck-miss' : '') + (_punched(d) ? '' : ' ck-none') + (_weekend(d.date) ? ' ck-we' : '') + '">' +
-      '<div class="ck-dd"><b>' + esc((withName ? (_name(d.user) || '') + ' · ' : '') + _dow(d.date) + ' · ' + _greg(d.date)) + '</b><span>' + esc(_heb(d.date)) + '</span></div>' +
-      '<div class="ck-pairs">' + d.pairs.map(function (p) {
-        return '<span class="ck-pair">' +
-          '<span>כניסה <b>' + (p.in ? _hm(p.in) : 'חסרה') + '</b>' + _flagHTML(p.inF) + '</span>' +
-          '<span>יציאה <b>' + (p.out ? _hm(p.out) : (_open(p) ? 'עוד לא' : 'חסרה')) + '</b>' + _flagHTML(p.outF) + '</span></span>';
-      }).join('') + (!_punched(d) ? '<span class="ck-nopunch">אין החתמה</span>' : '') + '</div>' +
-      d.tries.map(function (t) { return '<div class="ck-try">' + esc(_tryTxt(t)) + '</div>'; }).join('') +
-      d.notes.map(function (n) { return '<div class="ck-dn">' + esc(n) + '</div>'; }).join('') +
-      (d.files.length ? '<div class="ck-dfiles">' + d.files.map(function (f, i) {
-        return '<button type="button" class="ck-fchip" data-act="clock-file-open" data-path="' + esc(f) + '">' +
-          icon(/\.pdf$/.test(f) ? 'pdf' : 'image') + '<span>קובץ ' + (i + 1) + '</span></button>';
-      }).join('') + '</div>' : '') +
-    '</div>';
+  function io(l, d, f, none, cls) { return '<span>' + l + '<b' + (d ? '' : ' class="' + cls + '"') + '>' + (d ? _hm(d) : none) + '</b>' + _flagHTML(f) + '</span>'; }
+  function line(ic, body, bad) { return '<div class="ck-x' + (bad ? ' bad' : '') + '">' + icon(ic) + '<span>' + body + '</span></div>'; }
+  function dm(d) { return d.date.getDate() + '.' + (d.date.getMonth() + 1); }
+  return '<div class="ck-days">' + days.map(function (d, i) {
+    var dow = HEB_DOW[d.date.getDay()], heb = hebDate(d.date), ht = heb && heb.ok ? heb.dayLabel + ' ב' + heb.monthName : '';
+    // ימים רצופים בלי רישום — שורה אחת לכולם: «10.12–20.12 · 11 ימים»
+    if (d.none) {
+      if (i && days[i - 1].none) return '';
+      var j = i;
+      while (days[j + 1] && days[j + 1].none) j++;
+      return '<div class="ck-day ck-none"><span class="ck-nd">' + (j > i ? dm(days[j]) + '–' : '') + dm(d) + '</span><span class="ck-nt">' + (j > i ? (j - i + 1) + ' ימים' : esc(dow)) + '</span><span class="ck-dt">אין החתמה</span></div>';
+    }
+    var x = d.tries.map(function (t) { return line('warn', esc(_tryTxt(t)), true); })
+      .concat(d.notes.map(function (n) { return line('edit', esc(n)); }));
+    if (d.files.length) x.push('<div class="ck-x">' + icon('pdf') + '<div class="ck-dfiles">' + d.files.map(function (f, i) {
+      return '<button type="button" data-act="clock-file-open" data-path="' + esc(f) + '">' + (/\.pdf$/.test(f) ? 'מסמך' : 'תמונה') + (d.files.length > 1 ? ' ' + (i + 1) : '') + '</button>';
+    }).join('') + '</div></div>');
+    return '<div class="ck-day' + (d.missing ? ' ck-miss' : '') + '"><div class="mh-cal"><small>' + esc(dow) + '</small><b>' + d.date.getDate() + '</b></div>' +
+      '<div class="ck-db">' + '<span class="ck-dt">' + esc(ht) + (_punched(d) ? '' : ' · אין החתמה') + '</span>' +
+        d.pairs.map(function (p) {
+          return '<div class="ck-io">' + io('כניסה', p.in, p.inF, 'חסרה', 'no') + io('יציאה', p.out, p.outF, _open(p) ? 'עוד לא' : 'חסרה', _open(p) ? 'yet' : 'no') + '</div>';
+        }).join('') + (x.length ? '<div class="ck-xl">' + x.join('') + '</div>' : '') + '</div></div>';
   }).join('') + '</div>';
 }
 
-function clockList() { ck.open = !ck.open; _render(); }
+// «ההחתמות שלי» — בחלון עצמו, במקום השעון; «חזרה» — לשעון, והערה או קובץ שלא נשלחו נשארים
+function clockList() {
+  var n = document.getElementById('ck-note');
+  if (n) ck.note = n.value;
+  ck.open = !ck.open;
+  _render();
+}
 
 // ── הקבצים ──
 function _b64(blob) {
@@ -679,7 +695,7 @@ function clockRepView() {
     sum.filter(function (x) { return x.act.length; }).map(function (x) {
       return '<div class="ck-month ck-rep"><div class="ck-mhead"><span class="ck-mt">' + esc(_name(x.u) || '') + '</span>' +
         '<span class="ck-ms">' + (!x.n ? 'אין החתמות' : x.n === 1 ? 'יום אחד' : x.n + ' ימים') + '</span></div>' +
-        _daysHTML(x.act.slice().reverse(), false) + '</div>';
+        _daysHTML(x.act.slice().reverse()) + '</div>';
     }).join('');
   openModal('שעון נוכחות — ' + w.label, '<div class="ck ck-reps">' + html + '</div>',
     '<button data-act="modal-close" class="md-btn-ghost-lg">סגירה</button>', 'clock');
