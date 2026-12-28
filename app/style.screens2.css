@@ -432,7 +432,7 @@
 .ex-cls-sum .at-count{padding:var(--sp-1) var(--sp-4);border-radius:var(--r-7);background:color-mix(in srgb,var(--at) 14%,transparent);color:color-mix(in srgb,var(--at) 82%,var(--text));font-size:var(--fs-2);font-weight:700}
 .ex-cls-sum .at-dot{display:none}
 .ex-cls-sum{flex-basis:100%;gap:var(--sp-3)}
-@media (hover:hover){ 
+
 /* ── שעון הנוכחות (app/screens/clock.js) — «השעון במרכז»: השעה בפס, עיגול לפעולה הבאה וכפתור קטן לשנייה ── */
 .ck{display:flex;flex-direction:column;gap:var(--sp-5);padding-bottom:var(--sp-2)}
 .ck-hero{background:var(--brand-soft);border-radius:24px;padding:var(--sp-7,28px) var(--sp-6) 64px;text-align:center}
