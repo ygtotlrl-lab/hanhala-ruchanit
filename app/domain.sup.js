@@ -98,9 +98,9 @@ function _hrSupPaint(st, el, rawData, rawTreats) {
   if(sortBy==='name') rows.sort(function(a,b){return String(a[1].name||'').localeCompare(String(b[1].name||''),'he');});
   else if(sortBy!=='cls') rows=hrSortAbsenceRows(rows);
 
-  // מי שמושעה עכשיו — האריח שלו מוקפא ויורד לתחתית, מתחת לקו «בהשעיה»; המיון נשמר בכל חלק
+  // מי שמושעה עכשיו — ובשינה גם מי שבסטטוס «פנימייה», שהוא השעיה ממנה — האריח שלו מוקפא ויורד לתחתית, מתחת לקו «בהשעיה»; המיון נשמר בכל חלק
   var susp={};
-  students.forEach(function(s){ if(getActiveAbsences(s).some(function(a){return a.type==='suspended';})) susp[s.client_id]=1; });
+  students.forEach(function(s){ if(getActiveAbsences(s).some(function(a){return a.type==='suspended'||(st.kind==='sleep'&&a.type==='dorm');})) susp[s.client_id]=1; });
   rows=rows.filter(function(e){return !susp[e[0]];}).concat(rows.filter(function(e){return susp[e[0]];}));
   var nSusp=rows.filter(function(e){return susp[e[0]];}).length, lined=false;
 
