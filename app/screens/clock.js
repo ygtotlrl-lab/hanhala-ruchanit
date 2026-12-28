@@ -32,7 +32,7 @@ var CK_QUEUED = 'אין רשת — ההחתמה נשמרה במכשיר ותיש
 var CK_QUEUED_NOTE = 'אין רשת — נשמר במכשיר ויישלח כשהרשת תחזור';
 var CK_OTHER_NET = 'אין רשת, והסיסמה של הרב הזה אינה שמורה במכשיר — בלי רשת אפשר לדווח רק על מי שכבר נכנס במכשיר הזה';
 var CK_FLUSH_MS = 60000;
-// משמרת — יציאה עד 16 שעות אחרי הכניסה נסגרת מולה, גם אחרי חצות, והשעות נספרות ביום שבו המשמרת התחילה
+// משמרת — יציאה עד 16 שעות אחרי הכניסה נסגרת מולה, גם אחרי חצות, והזוג מוצג ביום שבו המשמרת התחילה
 var CK_SHIFT_MS = 16 * 3600 * 1000;
 var CK_DUP_MS = 60 * 1000;
 var CK_NO_SESSION = 'ההחתמה לא נרשמה — צריך לצאת ולהיכנס שוב לאפליקציה';
@@ -49,7 +49,6 @@ function _monthWin(off) {
 function _greg(d) { return d.getDate() + '.' + (d.getMonth() + 1) + '.' + d.getFullYear(); }
 function _heb(d) { var h = hebDate(d); return h && h.ok ? h.dayLabel + ' ב' + h.monthName + ' ' + h.yearLabelFull : ''; }
 function _dow(d) { return 'יום ' + HEB_DOW[d.getDay()]; }
-function _dur(ms) { var m = Math.round(ms / 60000); return Math.floor(m / 60) + ':' + _pad(m % 60); }
 // משך במילים — «6 ש׳ 18 ד׳»
 function _durTxt(ms) {
   var m = Math.round(ms / 60000), h = Math.floor(m / 60), r = m % 60;
@@ -138,7 +137,7 @@ function _tryTxt(t) {
 // כניסה בלי יציאה שעוד בתוך המשמרת — אינה חסר
 function _open(p) { return p.in && !p.out && Date.now() - p.in < CK_SHIFT_MS; }
 
-// היום של כל משתמש: זוגות כניסה ⟵ יציאה מההחתמות שנספרות, השעות, וכניסה בלי יציאה — חסר;
+// היום של כל משתמש: זוגות כניסה ⟵ יציאה מההחתמות שנספרות, וכניסה בלי יציאה — חסר;
 // יציאה נסגרת מול הכניסה הפתוחה האחרונה בתוך המשמרת (CK_SHIFT_MS), גם כשהיא ביום שאחריו — והזוג ביום הכניסה
 function _days(rows) {
   var by = {}, open = {};
@@ -160,7 +159,6 @@ function _days(rows) {
   });
   return Object.keys(by).map(function (k) {
     var x = by[k];
-    x.ms = x.pairs.reduce(function (a, p) { return a + (p.in && p.out ? p.out - p.in : 0); }, 0);
     // יום שיש בו רק ניסיונות שנחסמו — חסר; ויום של יציאה בלבד, שנסגרה מול כניסה מאתמול, עם הערה — אינו חסר
     x.missing = (x.tries.length > 0 && !x.pairs.length) || x.pairs.some(function (p) { return !p.in || (!p.out && !_open(p)); });
     return x;
@@ -176,7 +174,7 @@ function _filled(days, off, users) {
   users.forEach(function (u) {
     for (var d = new Date(w.from.getFullYear(), w.from.getMonth(), 1, 12); d <= end; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 12)) {
       var k = _dayKey(d);
-      out.push(by[u + '|' + k] || { user: u, day: k, date: new Date(d), pairs: [], tries: [], notes: [], files: [], ms: 0, missing: false, none: true });
+      out.push(by[u + '|' + k] || { user: u, day: k, date: new Date(d), pairs: [], tries: [], notes: [], files: [], missing: false, none: true });
     }
   });
   return out;
@@ -348,7 +346,7 @@ function _render() {
   var me = _me();
   var rows = _withQ(ck.rows);
   var w = _monthWin(0), days = _days(rows.filter(function (r) { return r.user_key === me; })), all = _filled(days, 0, [me]).reverse();
-  var wd = days.filter(_punched).length, tot = days.reduce(function (a, d) { return a + d.ms; }, 0);
+  var wd = days.filter(_punched).length;
   var note = (document.getElementById('ck-note') || {}).value || '';
   el.innerHTML = _punchHTML(AUTH.user ? AUTH.user.full_name : '', rows, me, 'clock-punch') +
     '<div class="ck-foot">' +
@@ -356,7 +354,7 @@ function _render() {
       '<button data-act="clock-list" aria-expanded="' + ck.open + '">' + icon('calendar') + '<span>ההחתמות שלי</span></button>' +
     '</div>' +
     (ck.open ? '<div class="ck-month"><div class="ck-mhead"><span class="ck-mt">' + esc(w.label) + '</span>' +
-      '<span class="ck-ms">' + (!wd ? 'אין החתמות' : wd === 1 ? 'יום אחד' : wd + ' ימים') + (tot ? ' · ' + _durTxt(tot) : '') + '</span></div>' +
+      '<span class="ck-ms">' + (!wd ? 'אין החתמות' : wd === 1 ? 'יום אחד' : wd + ' ימים') + '</span></div>' +
       _daysHTML(all, false) + '</div>' : '');
   _noteKeep(note);
   _tickStart();
@@ -371,7 +369,7 @@ function _daysHTML(days, withName) {
         return '<span class="ck-pair">' +
           '<span>כניסה <b>' + (p.in ? _hm(p.in) : 'חסרה') + '</b>' + _flagHTML(p.inF) + '</span>' +
           '<span>יציאה <b>' + (p.out ? _hm(p.out) : (_open(p) ? 'עוד לא' : 'חסרה')) + '</b>' + _flagHTML(p.outF) + '</span></span>';
-      }).join('') + (!_punched(d) ? '<span class="ck-nopunch">אין החתמה</span>' : '') + (d.ms ? '<span class="ck-hrs">סה״כ ' + _durTxt(d.ms) + '</span>' : '') + '</div>' +
+      }).join('') + (!_punched(d) ? '<span class="ck-nopunch">אין החתמה</span>' : '') + '</div>' +
       d.tries.map(function (t) { return '<div class="ck-try">' + esc(_tryTxt(t)) + '</div>'; }).join('') +
       d.notes.map(function (n) { return '<div class="ck-dn">' + esc(n) + '</div>'; }).join('') +
       (d.files.length ? '<div class="ck-dfiles">' + d.files.map(function (f, i) {
@@ -663,24 +661,24 @@ function _repLines() {
   return _filled(days, ck.off, ids).sort(function (a, b) { return _name(a.user).localeCompare(_name(b.user), 'he') || (a.day < b.day ? -1 : 1); });
 }
 
-// תצוגה במסך — אותו חודש ואותם נתונים כמו באקסל: בראש טבלת הסיכום (לפי רב — ימים, שעות וחסרים),
+// תצוגה במסך — אותו חודש ואותם נתונים כמו באקסל: בראש טבלת הסיכום (לפי רב — ימים וחסרים),
 // ומתחתיה כרטיס לכל רב שהחתים, ובו רק הימים שיש בהם החתמה, ניסיון, הערה או קובץ, כמו ב«ההחתמות שלי»
 function clockRepView() {
   var w = _monthWin(ck.off), by = {}, order = [];
   _repLines().forEach(function (d) { if (!by[d.user]) { by[d.user] = []; order.push(d.user); } by[d.user].push(d); });
   var sum = order.map(function (u) {
-    var ds = by[u], x = { u: u, ms: 0, n: 0, miss: 0, act: [] };
-    ds.forEach(function (d) { x.ms += d.ms; if (_punched(d)) x.n++; if (!d.none) x.act.push(d); if (d.missing) x.miss++; });
+    var ds = by[u], x = { u: u, n: 0, miss: 0, act: [] };
+    ds.forEach(function (d) { if (_punched(d)) x.n++; if (!d.none) x.act.push(d); if (d.missing) x.miss++; });
     return x;
   });
-  var html = '<div class="ck-sum"><table><thead><tr><th>שם</th><th>ימים</th><th>שעות</th><th>חסרים</th></tr></thead><tbody>' +
+  var html = '<div class="ck-sum"><table><thead><tr><th>שם</th><th>ימים</th><th>חסרים</th></tr></thead><tbody>' +
     sum.map(function (x) {
-      return '<tr' + (x.n ? '' : ' class="ck-zero"') + '><td>' + esc(_name(x.u) || '') + '</td><td>' + x.n + '</td><td>' + (x.ms ? _dur(x.ms) : '—') + '</td>' +
+      return '<tr' + (x.n ? '' : ' class="ck-zero"') + '><td>' + esc(_name(x.u) || '') + '</td><td>' + x.n + '</td>' +
         '<td' + (x.miss ? ' class="ck-mmiss"' : '') + '>' + x.miss + '</td></tr>';
     }).join('') + '</tbody></table></div>' +
     sum.filter(function (x) { return x.act.length; }).map(function (x) {
       return '<div class="ck-month ck-rep"><div class="ck-mhead"><span class="ck-mt">' + esc(_name(x.u) || '') + '</span>' +
-        '<span class="ck-ms">' + (!x.n ? 'אין החתמות' : x.n === 1 ? 'יום אחד' : x.n + ' ימים') + (x.ms ? ' · ' + _durTxt(x.ms) : '') + '</span></div>' +
+        '<span class="ck-ms">' + (!x.n ? 'אין החתמות' : x.n === 1 ? 'יום אחד' : x.n + ' ימים') + '</span></div>' +
         _daysHTML(x.act.slice().reverse(), false) + '</div>';
     }).join('');
   openModal('שעון נוכחות — ' + w.label, '<div class="ck ck-reps">' + html + '</div>',
@@ -694,16 +692,16 @@ async function clockRepXlsx() {
     return [_name(d.user), _dayKey(d.date), _heb(d.date), _weekend(d.date) ? { v: _dow(d.date), tone: 'info' } : _dow(d.date),
       p.map(function (x) { return x.in ? _hm(x.in) + _flagTxt(x.inF) : ''; }).filter(Boolean).join(' · ') || (d.missing ? { v: 'חסר', tone: 'bad' } : ''),
       p.map(function (x) { return x.out ? _hm(x.out) + _flagTxt(x.outF) : ''; }).filter(Boolean).join(' · ') || (d.missing ? { v: 'חסר', tone: 'bad' } : ''),
-      d.ms ? _dur(d.ms) : '', d.tries.map(_tryTxt).concat(d.notes).join(' | '),
+      d.tries.map(_tryTxt).concat(d.notes).join(' | '),
       d.files.length || ''];
   });
   var per = {};
-  lines.forEach(function (d) { var p = per[d.user] || (per[d.user] = [_name(d.user), 0, 0, 0]); if (_punched(d)) p[1]++; p[2] += d.ms; if (d.missing) p[3]++; });
-  var sum = Object.keys(per).map(function (k) { var p = per[k]; return [p[0], p[1], _dur(p[2]), p[3] ? { v: p[3], tone: 'bad' } : 0]; });
+  lines.forEach(function (d) { var p = per[d.user] || (per[d.user] = [_name(d.user), 0, 0]); if (_punched(d)) p[1]++; if (d.missing) p[2]++; });
+  var sum = Object.keys(per).map(function (k) { var p = per[k]; return [p[0], p[1], p[2] ? { v: p[2], tone: 'bad' } : 0]; });
   await exportXlsx({ name: 'שעון נוכחות ' + w.label, sheets: [
-    { name: 'לפי רב', cols: [{ label: 'שם', type: 'text' }, { label: 'ימים עם החתמה', type: 'number' }, { label: 'שעות', type: 'text' }, { label: 'ימים חסרים', type: 'number' }], rows: sum },
+    { name: 'לפי רב', cols: [{ label: 'שם', type: 'text' }, { label: 'ימים עם החתמה', type: 'number' }, { label: 'ימים חסרים', type: 'number' }], rows: sum },
     { name: 'פירוט', cols: [{ label: 'שם', type: 'text' }, { label: 'תאריך', type: 'date' }, { label: 'תאריך עברי', type: 'text' }, { label: 'יום', type: 'text' },
-      { label: 'כניסה', type: 'text' }, { label: 'יציאה', type: 'text' }, { label: 'שעות', type: 'text' }, { label: 'הערות', type: 'text', width: 50 },
+      { label: 'כניסה', type: 'text' }, { label: 'יציאה', type: 'text' }, { label: 'הערות', type: 'text', width: 50 },
       { label: 'קבצים', type: 'number' }], rows: detail }
   ] });
 }

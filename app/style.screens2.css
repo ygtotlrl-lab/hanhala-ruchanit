@@ -498,7 +498,6 @@
 .ck-pairs{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3);margin-top:var(--sp-3)}
 .ck-pair{display:inline-flex;gap:var(--sp-4);padding:3px 12px;border-radius:var(--r-7);background:var(--brand-soft);color:var(--brand-ink);font-variant-numeric:tabular-nums}
 .ck-pair b{font-weight:700}
-.ck-hrs{margin-inline-start:auto;font-weight:700;color:var(--ok);font-variant-numeric:tabular-nums}
 .ck-nopunch{color:var(--text-3,var(--text-2));font-size:var(--fs-2,.85rem)}
 .ck-try{margin-top:var(--sp-2);color:var(--bad);font-size:var(--fs-2,.85rem)}
 .ck-dn{margin-top:var(--sp-2);color:var(--text-2);font-size:var(--fs-2,.85rem);font-style:italic;white-space:pre-wrap;overflow-wrap:anywhere}
