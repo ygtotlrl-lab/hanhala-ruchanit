@@ -44,7 +44,7 @@ import { CLOCK_ACTIONS, clockFilePicked } from './screens/clock.js';
 import { deleteFileEvent, fileScanPicked, openStudentFile, saveFileEvent } from './screens/file.js';
 import { hrExamCamera, hrExamSetField, hrExamSetGrade, hrExamUpload, hrOpenFile } from './domain.exam.js';
 import { MANAGE_PICK, cancelSingleAbsence, doYearTransition, editStudent, filterClass, importStudentsFromFile, openAttendanceEdit, openManageListDlg, openStatusForm, openStatusHistory, openStatusPickerModal, printStudents, confirmDeactivate, renderPickList, renderStudents, saveStudent, saveStudentStatus, screenStudentsHTML, setStudentActive, stClassChanged } from './screens/students.js';
-import { HR_STREAMS, hrRenderTodaySessions } from './domain.sessions.js';
+import { HR_STREAMS, hrStatusApply, hrRenderTodaySessions } from './domain.sessions.js';
 import { hrCancelStudentStatusFromReg, hrClearMark, hrCloseSession, hrConfirmLate, hrEditSession, hrExamToSheet,
          hrFillSessionBtns, hrOpenSession, hrRenderStudents, hrSetLateMin, hrSetMark, hrSetNote,
          hrRegHTML, hrRegLateOk, hrRegLoad, hrShowTab } from './domain.reg.js';
@@ -612,7 +612,7 @@ function hrStreamActions(st) {
   a[p + 'resume-go']     = function (el) { var r = hrEditSession(st, id(el)); closeModal(); return r; };
   a[p + 'edit-session']  = function (el) { return hrEditSession(st, id(el)); };
   a[p + 'arc-edit']      = function (el) { return hrArcEdit(st, id(el)); };
-  a[p + 'status-cancel'] = function (el) { hrCancelStudentStatusFromReg(st, id(el)); closeModal(); };
+  a[p + 'status-cancel'] = function (el) { var sid = id(el); closeModal(); return hrCancelStudentStatusFromReg(st, sid); };
   a[p + 'set-mark']      = function (el) { hrSetMark(st, id(el), el.getAttribute('data-code')); };
   a[p + 'clear-mark']    = function (el) { hrClearMark(st, id(el)); };
   a[p + 'confirm-late']  = function (el) { hrConfirmLate(st, id(el)); };
@@ -824,6 +824,7 @@ function hrPullDraw() {
       if (document.getElementById(st.p + '-view-reg')) { hrFillSessionBtns(st); hrRenderTodaySessions(st); }
     });
   } catch (eRf) { console.error('[pull] רענון בוררי הסדר נכשל', eRf); }
+  hrStatusApply();
   if (typeof renderStudents === 'function') renderStudents();
   if (typeof refreshDashStats === 'function') refreshDashStats();
   var rpPg = document.getElementById('pg-reports');

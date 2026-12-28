@@ -36,6 +36,7 @@ const S = {
   _atSupMI: null,
   _hrSwitchId: undefined,
   _hcVw: {},
+  _ovr: null, // החלון ששואל על הסטטוס: הרגע שנבדק, והעריכה שממתינה לתשובה
   _statusSid: undefined,
   _hrView: 'reg',
   _hrSupRecords: undefined,

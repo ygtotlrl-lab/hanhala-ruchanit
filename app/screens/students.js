@@ -11,7 +11,7 @@ import { _hrStudentsRaw, _hrStudentsSaveRaw, getAbsenceReasons, getActiveAbsence
          canAccess, hrAtOfLocal, hrCfgLocalGet, hrCfgSet, hrStudentCloudGet, hrSortStatuses, hrSortStudents, modalOpen,
          hrFilterChips, hrRingHTML, saveStudents, tyCls, uiShown } from '../domain.js';
 import { _hcBuild, _hcFmt, _hcGet, _hcH, hrFmtAt, hrTodayHebFmt } from '../domain.hebdate.js';
-import { HR_STREAMS, hrRefreshApprovalMarks } from '../domain.sessions.js';
+import { HR_STREAMS, hrStatusApply } from '../domain.sessions.js';
 import { HR_PER, hrMonthKey, hrMonthKeyNow, hrStudentListed } from '../domain.periods.js';
 import { icon } from '../icons.js';
 import { stIcon } from '../../core/icons.js';
@@ -122,7 +122,7 @@ function saveStudentStatus(type) {
   s.updated_at = Date.now();
 
   saveStudents(students);
-  hrRefreshApprovalMarks(sid);
+  hrStatusApply(sid);
   return 'סטאטוס נשמר ל-' + s.name + (to ? '' : ' — ללא תאריך סיום');
 }
 
@@ -481,7 +481,7 @@ function cancelSingleAbsence(absenceId) {
   s.updated_at = Date.now();
   saveStudents(students);
   schedulePush();
-  hrRefreshApprovalMarks(s.client_id);
+  hrStatusApply(s.client_id);
   renderStudents();
   hrRefreshSupervisionViews();
   if (stillActive.length > 0) {

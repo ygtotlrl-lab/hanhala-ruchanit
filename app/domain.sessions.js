@@ -6,9 +6,9 @@ import { lsGet, lsSet } from '../core/storage.js';
 import { MIRROR } from '../core/mirror.js';
 import { esc } from '../core/ui.js';
 import { HEB_DOW, hebDayLabel } from '../core/hebrew.js';
-import { HR_CLS_NAME, HR_DORM_SESSIONS, HR_EXAM_SUBJECTS, HR_PRAYER_NAMES, MSG_CLOSE_REPORT_FIRST, MSG_CLOSE_SESSION_FIRST, MSG_DEL_ROW_BODY, MSG_DEL_SESSION_BODY, MSG_REPORT_DONE, MSG_REPORT_OPEN_ELSEWHERE, MSG_SESSION_DONE, MSG_SESSION_OPEN_ELSEWHERE, MSG_SESSION_OPEN_TODAY, MSG_SLEEP_OPEN, PK_AT_MARK, PK_AT_SESS, PK_EX_MARK, PK_EX_SESS, PK_SL_MARK, PK_SL_SESS } from './constants.js';
+import { HR_CLS_NAME, HR_DORM_SESSIONS, HR_EXAM_SUBJECTS, HR_PRAYER_NAMES, HR_STATUS_FROM, MSG_CLOSE_REPORT_FIRST, MSG_CLOSE_SESSION_FIRST, MSG_DEL_ROW_BODY, MSG_DEL_SESSION_BODY, MSG_REPORT_DONE, MSG_REPORT_OPEN_ELSEWHERE, MSG_SESSION_DONE, MSG_SESSION_OPEN_ELSEWHERE, MSG_SESSION_OPEN_TODAY, MSG_SLEEP_OPEN, PK_AT_MARK, PK_AT_SESS, PK_EX_MARK, PK_EX_SESS, PK_SL_MARK, PK_SL_SESS } from './constants.js';
 import { S, shell } from './state.js';
-import { HR_MIRROR_STREAMS, _hrCleanCfg, hrSortStudents, atDefaultCfg, atvCls, getActiveAbsences, getStudents,
+import { HR_MIRROR_STREAMS, _hrCleanCfg, canEdit, hrSortStudents, atDefaultCfg, atvCls, getActiveAbsences, getStudents,
          hrCfgGet, hrCfgLocalGet, hrDayWin, hrCfgLocalSet, hrCfgSet, hrCount, hrDefaultCfg, hrLocalOfAt,
          hrMarks, hrMirrorPutRecs, hrMirrorRecs, hrSessionsPull, hrSetPending, hrSyncLog,
          hrTouchLastChanged, hrTreatsMerge, hrWriteFail } from './domain.js';
@@ -224,13 +224,8 @@ function hrAdoptSession(st, rec) {
 // sessDateIso אופציונלי — בלעדיו אישורים תמיד פעילים.
 // «פנימייה» — בבית רק בזמן השינה ובסדרים שב-HR_DORM_SESSIONS; לכן st ושם הסדר.
 function hrAutoMark(student, sessDateIso, sessStartTime, sessName, st) {
-  // תאריך עזר מזמן הסדר — ברישום רטרואקטיבי הסטטוס נבדק לפי הסדר ולא לפי השעון;
-  // סדר בלי שעה — בצהריים, והשינה בלילה: סוף היום, אחרת סטטוס שהתחיל אחר הצהריים אינו חל על השינה של אותו לילה
-  var sessRef = null;
-  if (sessDateIso) {
-    sessRef = new Date(sessDateIso + 'T' + (sessStartTime || (st && st.kind === 'sleep' ? '23:59' : '12:00')) + ':00');
-  }
-  var aa=getActiveAbsences(student, sessRef);
+  // תאריך עזר מזמן הסדר — ברישום רטרואקטיבי הסטטוס נבדק לפי הסדר ולא לפי השעון
+  var aa=getActiveAbsences(student, hrStatusRef(st, sessDateIso, sessStartTime));
   if(!aa||!aa.length) return null;
   for(var i=0;i<aa.length;i++){
     var t=aa[i].type;
@@ -295,49 +290,66 @@ async function hrSaveData(st, data, win) {
   } catch (e) { hrWriteFail('hrSaveData:'+st.kind, e); }
 }
 
-// נקרא אחרי הוספה, עריכה או מחיקה של אישור או היעדרות.
-// מעדכן רק סימון ריק או ap — סימון ידני אינו נדרס.
-async function hrRefreshApprovalMarks(sid) {
+// ── הסטטוס גובר על הסימון ──
+// חיסור, איחור או תלמיד שלא סומן, בזמן שהתלמיד באישור, מושעה, בפנימייה או לא שב — עוברים לסימון של הסטטוס, גם למפרע:
+// הסטטוס הוזן אחרי הסדר, או שהמשגיח סימן בלי רשת ולא הכיר אותו. נוכח נשאר נוכח. סימון שהמשגיח בחר ביודעין אינו נפגע —
+// חיסור או איחור למי שיש לו סטטוס נרשם רק אחרי שביטל אותו בחלון ששואל (hrShowOverrideDialog), והסטטוס שבוטל שם (void) אינו חל עוד.
+var HR_STATUS_OVER = ['', 'e', 'x', 'l', 'lk', 'lm'];
+
+// הרגע שלפיו נבדק הסטטוס — שעת הסדר; סדר בלי שעה — בצהריים, והשינה בלילה: סוף היום, אחרת סטטוס שהתחיל אחר הצהריים אינו חל עליה
+function hrStatusRef(st, dateIso, time) {
+  return dateIso ? new Date(dateIso + 'T' + (time || (st && st.kind === 'sleep' ? '23:59' : '12:00')) + ':00') : null;
+}
+
+function hrStatusMark(st, student, rec, m, time) {
+  var am = hrAutoMark(student, rec.session_date, time, rec.session, st);
+  if (am || !m.status || !(m.updated_at >= HR_STATUS_FROM)) return am;
+  // סטטוס שכבר הסתיים («החזר לישיבה») — חל על סימון שנרשם לפני שהסתיים והגיע מאוחר
+  var ended = student.absences.filter(function (a) { return a && a.deleted && !a.void && a.deleted_at && m.updated_at < Date.parse(a.deleted_at); }).map(function (a) {
+    return Object.assign({}, a, { deleted: false, to_at: a.to_at && a.to_at < a.deleted_at ? a.to_at : a.deleted_at });
+  });
+  return ended.length ? hrAutoMark(Object.assign({}, student, { absences: ended }), rec.session_date, time, rec.session, st) : null;
+}
+
+// אחרי כל משיכה — כל התלמידים; ואחרי שינוי סטטוס — sid: גם סימון שהסטטוס שם בסדר הפתוח של היום יורד כשהסטטוס יורד.
+function hrStatusApply(sid) {
   try {
-    var student = getStudents().find(function(x){ return idEq(x.client_id, sid); });
-    if (!student) return;
-    var sidKey = String(sid);
-    // קריאה בנקודת הדיסק האחת ובלי כתיבה — השמירה היא hrSaveData, ומפתח שטוח כאן היה מקור אמת שני
+    var list = getStudents().filter(function (s) { return (!sid || idEq(s.client_id, sid)) && Array.isArray(s.absences) && s.absences.length; });
+    if (!list.length) return;
     Object.keys(HR_STREAMS).forEach(function (kind) {
-      if (HR_STREAMS[kind].exam) return;
-      var st = HR_STREAMS[kind], dateIso = st.day();
-      var cfgS = (S[st.v+'Cfg'] && Array.isArray(S[st.v+'Cfg'].sessions)) ? S[st.v+'Cfg'].sessions : [];
-      var curId = S[st.v+'CurrentSessionId'], buf = S[st.v+'Marks'];
-      var data = _hrDiskArr(st.table);
+      var st = HR_STREAMS[kind], data = st.exam || !canEdit(kind) ? null : _hrDiskArr(st.table);
       if (!Array.isArray(data)) return;
-      var changed = [];
-      data.forEach(function(rec){
-        if (!rec || rec.deleted || !rec.open || rec.session_date !== dateIso) return;
-        var cur = (rec.marks && rec.marks[sidKey]) ? (rec.marks[sidKey].status || '') : '';
-        if (cur !== '' && cur !== 'ap') return;
-        var sessTime = '';
-        for (var i = 0; i < cfgS.length; i++) { if (cfgS[i].name === rec.session) { sessTime = cfgS[i].start_time || ''; break; } }
-        var am = hrAutoMark(student, rec.session_date, sessTime, rec.session, st);
-        var next = (am === 'ap') ? 'ap' : '';
-        if (next === cur) return;
-        if (!rec.marks) rec.marks = {};
-        rec.marks[sidKey] = hrMarkOf(st, next, 0, '');
-        rec.updated_at = Date.now();
-        changed.push(st.pkSess + rec.client_id);
-        // סדר שפתוח כרגע במכשיר הזה — מעדכנים גם את הסימונים שבזיכרון ואת התצוגה
-        if (curId === rec.client_id && buf) {
-          if (next) buf[sidKey] = hrMarkOf(st, next, 0, '');
-          else delete buf[sidKey];
-          try { shell.hrRenderStudents(st); } catch(eR) {}
-        }
+      hrCachedCfg(st);
+      var times = {}, changed = [], days = [], buf = S[st.v + 'Marks'], drawn = false;
+      (hrCfgOf(st).sessions || []).forEach(function (x) { times[x.name] = x.start_time || ''; });
+      data.forEach(function (rec) {
+        if (!rec || rec.deleted || !rec.marks) return;
+        var hit = false, cur = buf && idEq(S[st.v + 'CurrentSessionId'], rec.client_id);
+        list.forEach(function (s) {
+          var k = String(s.client_id), m = rec.marks[k], own = sid && rec.open && rec.session_date === st.day();
+          if (!m || (HR_STATUS_OVER.indexOf(m.status || '') < 0 && !(own && (m.status === 'ap' || m.status === 'ak')))) return;
+          // הסדר פתוח כאן, והמשגיח ניקה את הסימון כדי לבחור אחר
+          if (cur && !m.status && S[st.v + 'Cleared'][k]) return;
+          var to = hrStatusMark(st, s, rec, m, times[rec.session] || '') || (own && !HR_STATUS_OVER.includes(m.status || '') ? '' : null);
+          if (to == null || to === (m.status || '')) return;
+          rec.marks[k] = hrMarkOf(st, to, 0, m.note);
+          hit = true;
+          if (cur) {
+            buf[k] = hrMarkOf(st, to, 0, (buf[k] || {}).note);
+            delete S[st.v + 'Pending'][k]; delete S[st.v + 'Cleared'][k];
+            drawn = true;
+          }
+        });
+        if (hit) { rec.updated_at = Date.now(); changed.push(st.pkSess + rec.client_id); days.push(rec.session_date); }
       });
-      if (changed.length) {
-        // הסימון לפני השמירה — הדחיפה לוכדת t0 בכניסה, ורק סימון שקדם לו מאושר בהצלחתה
-        pendMarkMany(changed);
-        try { hrSaveData(st, data, hrDayWin(dateIso)); } catch (eS) { hrWriteFail('hrRefreshApprovalMarks', eS); }
-      }
+      if (!changed.length) return;
+      days.sort();
+      // הסימון לפני השמירה — הדחיפה לוכדת t0 בכניסה, ורק סימון שקדם לו מאושר בהצלחתה
+      pendMarkMany(changed);
+      hrSaveData(st, data, { col: 'session_date', from: days[0], to: days[days.length - 1] });
+      if (drawn) shell.hrRenderStudents(st);
     });
-  } catch(e) { console.warn('[approval-refresh]', e); }
+  } catch (e) { hrWriteFail('hrStatusApply', e); }
 }
 
 // ── מה ששלושת חלקי המסך קוראים ──
@@ -493,7 +505,7 @@ function hrRenderTodaySessions(st) {
 
 export { HR_STREAMS, _hrDiskArr, hrAdoptSession, hrAutoMark, hrCachedArr, hrCachedCfg,
          hrCfgOf, hrDayHTML, hrDow, hrExamGrp, hrExamSummaryHTML, hrRecLabel, hrFindLiveSession, hrIsLate, hrIsPrayer, hrGetLogicalDate, hrLiveTreats, hrLoadData, hrLoadTreats,
-         hrMarkLabels, hrMarkOf, hrPullCfg, hrPullSessions, hrPullTreats, hrRefreshApprovalMarks,
+         hrMarkLabels, hrMarkOf, hrPullCfg, hrPullSessions, hrPullTreats, hrStatusApply, hrStatusRef, HR_STATUS_OVER,
          hrRenderTodaySessions, hrSaveCfg, hrSaveData, hrSaveTreats, hrSessionDefs, hrSortAbsenceRows,
          hrSortDayRecs, hrSortDays, hrSortHebMonths, hrSortHebYears, hrSortSessionDefs,
          hrSortSupRecords, hrSortTreats, hrSummaryHTML, hrSupMonth };

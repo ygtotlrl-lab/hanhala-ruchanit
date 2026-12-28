@@ -7,14 +7,14 @@ import { ask, closeModal, esc, openModal, toast } from '../core/ui.js';
 import { HEB_DOW, hebToGreg } from '../core/hebrew.js';
 import { ABS_TYPE_ICON, ABS_TYPE_LBL, HR_EXAM_CLS, HR_ALERT_ABS, HR_FRESH_MS, HR_ALERT_LATE, HR_CLS_NAME, HR_CLS_SHORT, MSG_ABSENCE_ALERT, MSG_BUSY_CHECK, MSG_EXAM_PICK_DATE, MSG_LATE_OVER_30, MSG_NEED_MINUTES, MSG_STATUS_REVERTED } from './constants.js';
 import { AUTH, S, shell } from './state.js';
-import { atvCls, getActiveAbsences, getStudents, hrDayWin, hrMarks, hrMirrorPutRecs,
+import { atvCls, getActiveAbsences, getStudents, hrAwayAbsences, hrDayWin, hrMarks, hrMirrorPutRecs,
          hrSortStudents, modalOpen, saveStudents, tyCls } from './domain.js';
 import { _hcBuild, _hcFmt, _hcH, _hcMN, hrFmtAt, hrSessHebFmt } from './domain.hebdate.js';
 import { hrAdoptSession, hrAutoMark, hrCachedArr, hrCachedCfg, hrCfgOf,
          hrExamGrp, hrExamSummaryHTML, hrFindLiveSession, hrMarkOf, hrRecLabel, hrPullCfg, hrPullSessions, hrRenderTodaySessions,
-         hrIsPrayer, hrSaveData, hrSessionDefs } from './domain.sessions.js';
+         hrIsPrayer, hrSaveData, hrSessionDefs, hrStatusRef, HR_STATUS_OVER } from './domain.sessions.js';
 import { hrRenderArchive } from './domain.arc.js';
-import { hrRenderSupervision } from './domain.sup.js';
+import { hrEditMark, hrRenderSupervision } from './domain.sup.js';
 import { hrRenderExam } from './domain.exam.js';
 import { icon } from './icons.js';
 import { hrStudentOn } from './domain.periods.js';
@@ -231,8 +231,7 @@ async function hrEditSession(st, recId) {
   });
   // רענון אישורים לתלמידים בלי סימון — אישור שהוזן אחרי פתיחת הסדר; במבחן אין סימון אוטומטי
   if(!st.exam) try {
-    var nowT=new Date();
-    var hhmm=_hrSessTime(st, rec.session, ('0'+nowT.getHours()).slice(-2)+':'+('0'+nowT.getMinutes()).slice(-2));
+    var hhmm=_hrSessTime(st, rec.session, '');
     var apChanged=false;
     getStudents().forEach(function(stu){
       if(!hrStudentOn(stu, rec.session_date)) return;
@@ -400,10 +399,13 @@ function hrMarkDirty(st) {
   S[st.v+'SaveTimer']=setTimeout(function(){ hrAutoSaveNow(st); },3000);
 }
 
-function hrShowOverrideDialog(st, sid, student) {
-  var aa=getActiveAbsences(student);
-  var a=aa&&aa[0];
+// הסטטוס שחל על הסדר — ולא על השעה של עכשיו: כך החלון נפתח גם בסדר של אתמול.
+// edit — עריכה מההשגחה: {rec, code, min}, והסימון נכתב מיד עם הביטול.
+function hrShowOverrideDialog(st, sid, student, rec, edit) {
+  var ref=rec?hrStatusRef(st, rec.session_date, _hrSessTime(st, rec.session, '')):null;
+  var a=getActiveAbsences(student, ref)[0];
   if(!a) return;
+  S._ovr={ref:ref, edit:edit||null};
   var typeLbl=ABS_TYPE_LBL[a.type]||a.type;
   var typeIcon=icon(ABS_TYPE_ICON[a.type]||'details');
   var reasonHTML=a.reason?'<div class="abs-reason-blk">סיבה: '+esc(a.reason)+'</div>':'';
@@ -417,22 +419,23 @@ function hrShowOverrideDialog(st, sid, student) {
 }
 
 function hrCancelStudentStatusFromReg(st, sid) {
-  var students=getStudents();
+  var students=getStudents(), o=S._ovr||{};
   var s=students.find(function(x){return idEq(x.client_id, sid);});
   if(!s) return;
-  // tombstone לכל היעדרות ולא ריקון — ריקון מוחזר מהענן במיזוג
-  if(Array.isArray(s.absences)) s.absences.forEach(function(a){ if(!a.deleted) { tombKill(a); a.deleted_by_client_id=sessUserId(); } });
-  s.present=true;
+  // tombstone ולא הסרה — מה שהוסר פיזית חוזר מהענן במיזוג; void — בוטל ביודעין, ולכן אינו גובר עוד על הסימון (hrStatusMark)
+  getActiveAbsences(s, o.ref).forEach(function(a){ tombKill(a); a.void=true; a.deleted_by_client_id=sessUserId(); });
+  if(hrAwayAbsences(s).length===0) s.present=true;
   s.updated_at=Date.now();
   saveStudents(students);
   schedulePush();
+  shell.renderStudents();
+  toast(MSG_STATUS_REVERTED+s.name, null, 'good');
+  if(o.edit) return hrEditMark(st, o.edit.rec, sid, o.edit.code, o.edit.min);
   delete S[st.v+'Marks'][sid];
   delete S[st.v+'Cleared'][sid];
   delete S[st.v+'Pending'][sid];
   hrMarkDirty(st);
   hrRenderStudents(st);
-  shell.renderStudents();
-  toast(MSG_STATUS_REVERTED+s.name, null, 'good');
 }
 
 // ההערה שבשורה נשארת — סימון חדש אינו מוחק את מה שנכתב לצידו.
@@ -590,8 +593,9 @@ function hrSetMark(st, sid, code) {
   var sessTime=curRec?_hrSessTime(st, curRec.session, ''):'';
   var autoM=student?hrAutoMark(student,sessDateIso,sessTime,curRec?curRec.session:'',st):null;
   var cur=S[st.v+'Marks'][sid];
-  if(autoM&&cur&&cur.status===autoM&&!S[st.v+'Cleared'][sid]){
-    hrShowOverrideDialog(st,sid,student);
+  // חיסור או איחור למי שיש לו סטטוס — תמיד אחרי השאלה; וסימון אחר — כשהוא מחליף את הסימון של הסטטוס
+  if(autoM&&code!==autoM&&(HR_STATUS_OVER.indexOf(code)>=0||(cur&&cur.status===autoM&&!S[st.v+'Cleared'][sid]))){
+    hrShowOverrideDialog(st,sid,student,curRec);
     return;
   }
   hrApplyMark(st,sid,code);
@@ -724,6 +728,6 @@ function hrCheckAlert(st) {
   document.getElementById('modal-title').insertAdjacentHTML('beforeend','<span class="pl-n">'+(alerts.length+frozen.length)+'</span>');
 }
 
-export { _hrOpenRec, hrExamToSheet, hrMarkDirty, hrCancelStudentStatusFromReg, hrClearMark, hrCloseSession, hrConfirmLate, hrEditSession,
+export { _hrOpenRec, _hrSessTime, hrShowOverrideDialog, hrExamToSheet, hrMarkDirty, hrCancelStudentStatusFromReg, hrClearMark, hrCloseSession, hrConfirmLate, hrEditSession,
          hrFillSessionBtns, hrOpenSession, hrRegHTML, hrRegLateOk, hrRegLoad, hrRenderStudents, hrSetLateMin,
          hrSetMark, hrSetNote, hrShowTab };

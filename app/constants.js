@@ -323,6 +323,8 @@ var HR_CLS_CHIP = { a: "שיעור א'", b: "שיעור ב'", g: "שיעור ג'
 // סוגי הסטטוס של תלמיד — התווית והסמל, רשימה אחת לכל המסכים.
 var ABS_TYPE_LBL = { approved: 'אישור', suspended: 'השעיה', dorm: 'פנימייה', left: 'לא שב' };
 // «פנימייה» — נוכח במצבה, ובבית רק בסדרים האלה ובזמן השינה (hrAutoMark)
+// סימון מהיום הזה ואילך — נרשם אחרי שהחלון ששואל על הסטטוס נכנס בכל מקום; לפניו סטטוס שהסתיים אינו מכריע (hrStatusMark)
+var HR_STATUS_FROM = Date.parse('2026-12-28T00:00:00+02:00');
 var HR_DORM_SESSIONS = ['חסידות בוקר', 'חסידות ערב', 'שחרית'];
 var ABS_TYPE_ICON = { approved: 'approved', suspended: 'suspended', dorm: 'suspended', left: 'left' }; // שמות אייקון מהסט
 
@@ -364,7 +366,7 @@ var MSG_IMG_NEED_NET = 'העלאת תמונה דורשת רשת';
 var MSG_IMG_FAIL = 'העלאת התמונה נכשלה';
 var TTL_INACTIVE = 'תלמידים לא פעילים';
 
-export { LBL_DEACT, LBL_REACT, MSG_DEACT_ASK_POST, MSG_DEACT_ASK_PRE, MSG_PL_NO_ACTIVE, MSG_PL_NO_INACTIVE, MSG_PL_NO_MATCH, ABS_TYPE_ICON, HR_DORM_SESSIONS, MSG_EXAM_PICK_DATE, ABS_TYPE_LBL, HR_CLS_CHIP, HR_CLS_LETTER, HR_CLS_LIST, HR_CLS_NAME, HR_CLS_SHORT, HR_EXAM_CLS, HR_EXAM_DIRS, HR_EXAM_HINTS, HR_EXAM_SUBJECTS, HR_MIRROR_TABLES, RP_ROLES, RP_ROLES_BY_CLS, ENROLL_DEFAULT, INTAKE_DEFAULT, HR_PRAYER_NAMES,
+export { LBL_DEACT, LBL_REACT, MSG_DEACT_ASK_POST, MSG_DEACT_ASK_PRE, MSG_PL_NO_ACTIVE, MSG_PL_NO_INACTIVE, MSG_PL_NO_MATCH, ABS_TYPE_ICON, HR_DORM_SESSIONS, HR_STATUS_FROM, MSG_EXAM_PICK_DATE, ABS_TYPE_LBL, HR_CLS_CHIP, HR_CLS_LETTER, HR_CLS_LIST, HR_CLS_NAME, HR_CLS_SHORT, HR_EXAM_CLS, HR_EXAM_DIRS, HR_EXAM_HINTS, HR_EXAM_SUBJECTS, HR_MIRROR_TABLES, RP_ROLES, RP_ROLES_BY_CLS, ENROLL_DEFAULT, INTAKE_DEFAULT, HR_PRAYER_NAMES,
          MSG_FILE_TOO_BIG, MSG_UPLOAD_FAIL, MSG_UPLOAD_NEEDS_NET, MSG_UPLOAD_OK, HR_PERMS_KEY, HR_ROWS_KINDS, HR_ROWS_READ_KEYS,
          HR_ALERT_ABS, HR_ALERT_LATE, HR_EXPORT_FONTS, HR_FRESH_MS, HR_LOGIN_NET_MS, HR_ORG, HR_SET_FLAT, KV_TABLE, MSG_ABSENCE_ALERT, MSG_ABSENCE_DUP, MSG_ACCESS_LIMITED,
          MSG_ACTION_FAILED, MSG_ADD_STUDENT_TITLE, MSG_ADMINS_ONLY, MSG_BAD_LOGIN,

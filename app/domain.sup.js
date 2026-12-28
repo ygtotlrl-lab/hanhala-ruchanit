@@ -8,8 +8,9 @@ import { S } from './state.js';
 import { atvCls, getActiveAbsences, getStudents, hrDayWin, hrFilterChips, hrMonthNav, hrMarks, hrSortStudents, hrSupervisionAccess } from './domain.js';
 import { _hcMN, _hcYL, hrDayHeb, hrDayHebFmt, hrHebMonthWin, hrSessHeb } from './domain.hebdate.js';
 import { hebDayLabel } from '../core/hebrew.js';
-import { hrCachedArr, hrCachedCfg, hrCfgOf, hrDow, hrIsPrayer, hrLiveTreats, hrLoadData, hrLoadTreats, hrMarkLabels, hrPullCfg, hrPullSessions, hrPullTreats, hrRenderTodaySessions, hrSaveCfg, hrSaveData, hrSaveTreats, hrSortAbsenceRows, hrSortSupRecords, hrSupMonth } from './domain.sessions.js';
+import { HR_STATUS_OVER, hrAutoMark, hrCachedArr, hrCachedCfg, hrCfgOf, hrDow, hrIsPrayer, hrLiveTreats, hrLoadData, hrLoadTreats, hrMarkLabels, hrPullCfg, hrPullSessions, hrPullTreats, hrRenderTodaySessions, hrSaveCfg, hrSaveData, hrSaveTreats, hrSortAbsenceRows, hrSortSupRecords, hrSupMonth } from './domain.sessions.js';
 import { hrRenderArchive } from './domain.arc.js';
+import { _hrSessTime, hrShowOverrideDialog } from './domain.reg.js';
 import { icon } from './icons.js';
 import { hrFirstMonthKey, hrKeyParts, hrMonthKey, hrMonthKeyAdd, hrMonthKeyNow, hrStudentInHebMonth } from './domain.periods.js';
 import { stIcon } from '../core/icons.js';
@@ -297,10 +298,10 @@ function hrSupLateDlg(st, recId, sid) {
   if(i) i.focus();
 }
 
-async function hrEditMark(st, recId, sid, newCode) {
+async function hrEditMark(st, recId, sid, newCode, minutes) {
   // איחור — הדקות מהשדה, 1–30 כמו ברישום
-  var min=0;
-  if(newCode==='l'){
+  var min=minutes||0;
+  if(newCode==='l'&&!min){
     min=readNum(document.getElementById(st.p+'-sup-min'), 0);
     if(!min||min<=0){toast(MSG_NEED_MINUTES, null, 'warn');return;}
     if(min>30){toast(MSG_LATE_OVER_30, null, 'warn');return;}
@@ -308,6 +309,12 @@ async function hrEditMark(st, recId, sid, newCode) {
   var data=await hrLoadData(st);
   var rec=data.find(function(r){return idEq(r.client_id,recId);});
   if(!rec){toast(MSG_ROW_MISSING, null, 'warn');return;}
+  // חיסור או איחור למי שיש לו סטטוס בזמן הסדר — אותה שאלה כמו ברישום
+  var stu=getStudents().find(function(x){return idEq(x.client_id,sid);});
+  if(stu&&HR_STATUS_OVER.indexOf(newCode)>=0&&hrAutoMark(stu, rec.session_date, _hrSessTime(st, rec.session, ''), rec.session, st)){
+    hrShowOverrideDialog(st, sid, stu, rec, {rec:recId, code:newCode, min:min});
+    return;
+  }
   if(!rec.marks||typeof rec.marks!=='object') rec.marks={};
   if(!rec.marks[sid]) rec.marks[sid]={};
   rec.marks[sid].status=newCode;
