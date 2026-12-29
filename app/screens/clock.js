@@ -349,7 +349,7 @@ function _render() {
   var w = _monthWin(0), days = _days(rows.filter(function (r) { return r.user_key === me; })), all = _filled(days, 0, [me]).reverse();
   var wd = days.filter(_punched).length;
   var btn = document.getElementById('ck-list-btn');
-  if (btn) btn.textContent = ck.open ? 'חזרה' : 'ההחתמות שלי';
+  if (btn) btn.textContent = ck.open ? 'חזרה' : 'ההחתמות החודש';
   if (ck.open) {
     el.innerHTML = '<div class="ck-month"><div class="ck-mhead"><span class="ck-mt">' + esc(w.label) + '</span>' +
       '<span class="ck-ms">' + (!wd ? 'אין החתמות' : wd === 1 ? 'יום אחד' : wd + ' ימים') + '</span></div>' + _daysHTML(all) + '</div>';
@@ -382,15 +382,15 @@ function _daysHTML(days) {
     if (d.files.length) x.push('<div class="ck-x">' + icon('pdf') + '<div class="ck-dfiles">' + d.files.map(function (f, i) {
       return '<button type="button" data-act="clock-file-open" data-path="' + esc(f) + '">' + (/\.pdf$/.test(f) ? 'מסמך' : 'תמונה') + (d.files.length > 1 ? ' ' + (i + 1) : '') + '</button>';
     }).join('') + '</div></div>');
-    return '<div class="ck-day' + (d.missing ? ' ck-miss' : '') + '"><div class="mh-cal"><small>' + esc(dow) + '</small><b>' + d.date.getDate() + '</b></div>' +
-      '<div class="ck-db">' + '<span class="ck-dt">' + esc(ht) + (_punched(d) ? '' : ' · אין החתמה') + '</span>' +
+    return '<div class="ck-day' + (d.missing ? ' ck-miss' : '') + '"><div class="ck-dc"><div class="mh-cal"><small>' + esc(dow) + '</small><b>' + d.date.getDate() + '</b></div><span class="ck-dt">' + esc(ht) + '</span></div>' +
+      '<div class="ck-db">' + (_punched(d) ? '' : '<span class="ck-dt">אין החתמה</span>') +
         d.pairs.map(function (p) {
           return '<div class="ck-io">' + io('כניסה', p.in, p.inF, 'חסרה', 'no') + io('יציאה', p.out, p.outF, _open(p) ? 'עוד לא' : 'חסרה', _open(p) ? 'yet' : 'no') + '</div>';
         }).join('') + (x.length ? '<div class="ck-xl">' + x.join('') + '</div>' : '') + '</div></div>';
   }).join('') + '</div>';
 }
 
-// «ההחתמות שלי» — בחלון עצמו, במקום השעון; «חזרה» — לשעון, והערה או קובץ שלא נשלחו נשארים
+// «ההחתמות החודש» — בחלון עצמו, במקום השעון; «חזרה» — לשעון, והערה או קובץ שלא נשלחו נשארים
 function clockList() {
   var n = document.getElementById('ck-note');
   if (n) ck.note = n.value;
@@ -678,7 +678,7 @@ function _repLines() {
 }
 
 // תצוגה במסך — אותו חודש ואותם נתונים כמו באקסל: בראש טבלת הסיכום (לפי רב — ימים וחסרים),
-// ומתחתיה כרטיס לכל רב שהחתים, ובו רק הימים שיש בהם החתמה, ניסיון, הערה או קובץ, כמו ב«ההחתמות שלי»
+// ומתחתיה כרטיס לכל רב שהחתים, ובו רק הימים שיש בהם החתמה, ניסיון, הערה או קובץ, כמו ב«ההחתמות החודש»
 function clockRepView() {
   var w = _monthWin(ck.off), by = {}, order = [];
   _repLines().forEach(function (d) { if (!by[d.user]) { by[d.user] = []; order.push(d.user); } by[d.user].push(d); });

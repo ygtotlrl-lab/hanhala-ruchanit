@@ -488,12 +488,14 @@
 .ck-mhead{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-4) var(--sp-5)}
 .ck-mt{flex:1;font-weight:600}
 .ck-ms{color:var(--text-2);font-size:var(--fs-2,.85rem)}
-/* יום — תג התאריך, ולצדו שתי עמודות קבועות: כניסה ויציאה; ומתחתן, שורה לכל הערה, קובץ או ניסיון, האייקון בראשה */
+/* יום — תג התאריך ומתחתיו התאריך העברי, ולצדם, מלמעלה, שתי עמודות קבועות: כניסה ויציאה; ומתחתן, שורה לכל הערה, קובץ או ניסיון, האייקון בראשה */
 .ck-day{display:flex;gap:var(--sp-5);padding:var(--sp-4) var(--sp-5);border-top:1px solid var(--border)}
+.ck-dc{flex:none;width:72px;display:flex;flex-direction:column;align-items:center;gap:var(--sp-2);text-align:center}
+.ck-dc .ck-dt{font-size:var(--fs-1);line-height:1.25}
 .ck-day .mh-cal{flex:none;width:52px;height:52px;box-sizing:border-box;justify-content:center;padding:0}
 .ck-day.ck-miss .mh-cal{border-color:var(--bad-line);background:var(--bad-soft)}
 .ck-day.ck-miss .mh-cal b{color:var(--bad)}
-.ck-db{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--sp-3);justify-content:center}
+.ck-db{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--sp-3)}
 .ck-dt{font-size:var(--fs-2);color:var(--text-2)}
 .ck-io{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-3)}
 .ck-io > span{display:flex;flex-direction:column;align-items:flex-start;font-size:var(--fs-1);color:var(--text-2);line-height:1.25}
@@ -502,6 +504,7 @@
 .ck-io b.yet{color:var(--text-2);font-size:var(--fs-3);font-weight:500}
 .ck-io .ck-off{margin:2px 0 0}
 .ck-xl{display:flex;flex-direction:column;gap:var(--sp-3);padding-top:var(--sp-3);border-top:1px dashed var(--border)}
+.ck-xl:first-child{padding-top:0;border-top:none}
 .ck-x{display:flex;align-items:flex-start;gap:var(--sp-3);font-size:var(--fs-2);line-height:1.45;color:var(--text)}
 .ck-x > .ico{flex:none;width:17px;height:17px;margin:1px 0 0;color:var(--brand-ink)}
 .ck-x.bad,.ck-x.bad > .ico{color:var(--bad)}
@@ -510,7 +513,7 @@
 .ck-dfiles{gap:var(--sp-2) var(--sp-5)}
 /* ימים בלי רישום — שורה אחת נמוכה */
 .ck-day.ck-none{align-items:center;padding-block:var(--sp-3);color:var(--text-3)}
-.ck-none .ck-nd{flex:none;min-width:52px;text-align:center;font-size:var(--fs-2);font-weight:600;font-variant-numeric:tabular-nums}
+.ck-none .ck-nd{flex:none;min-width:72px;text-align:center;font-size:var(--fs-2);font-weight:600;font-variant-numeric:tabular-nums}
 .ck-none .ck-nt{flex:1;font-size:var(--fs-2)}
 .ck-none .ck-dt{color:inherit}
 .ck-empty{padding:var(--sp-5);text-align:center;color:var(--text-2)}
