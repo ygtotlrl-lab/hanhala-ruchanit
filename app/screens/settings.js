@@ -497,7 +497,7 @@ async function renderUsersList() {
     var em = (res && res.error) ? errMsg(res.error) : MSG_NO_LINK;
     el.innerHTML = '<div class="load-err ld">' + stIcon('bad') + 'לא ניתן לטעון את רשימת המשתמשים' +
       '<div class="load-err-detail">' + esc(em) + '</div>' +
-      '<button data-act="users-render" class="retry-btn">נסה שוב</button></div>';
+      '<button data-act="users-render" class="retry-btn">ניסיון נוסף</button></div>';
     return;
   }
   var data = res.data;

@@ -113,7 +113,7 @@ var MSG_STATUS_REVERTED = 'הסטטוס בוטל ל-';
 
 var MSG_STATUS_HISTORY = 'היסטוריית סטטוסים';
 
-var MSG_LIB_LOADING = 'הספרייה עדיין נטענת, נסה שוב';
+var MSG_LIB_LOADING = 'הספרייה עדיין נטענת — נסו שוב';
 
 var MSG_FILE_READ_FAIL = 'שגיאה בקריאת הקובץ: ';
 
