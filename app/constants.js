@@ -113,7 +113,7 @@ var MSG_STATUS_REVERTED = 'הסטטוס בוטל ל-';
 
 var MSG_STATUS_HISTORY = 'היסטוריית סטטוסים';
 
-var MSG_LIB_LOADING = 'הספרייה עדיין נטענת — נסו שוב';
+var MSG_LIB_LOADING = 'הספרייה עדיין נטענת — יש לנסות שוב';
 
 var MSG_FILE_READ_FAIL = 'שגיאה בקריאת הקובץ: ';
 
@@ -202,7 +202,7 @@ var MSG_DEL_ROW_BODY = 'למחוק את הרשומה?';
 
 var MSG_SWITCH_TITLE = 'כניסה משתמש';
 
-var MSG_SWITCH_NEED_PASS = 'נא הכנס סיסמא';
+var MSG_SWITCH_NEED_PASS = 'נא להזין סיסמה';
 
 var MSG_SWITCH_WRONG_PASS = 'סיסמא שגויה';
 

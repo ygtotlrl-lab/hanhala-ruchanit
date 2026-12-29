@@ -750,7 +750,7 @@ function importStudentsFromFile(input) {
       var bodyHTML = '';
       if (!wrote) {
         bodyHTML += '<div class="import-err"><strong>' + added + ' תלמידים לא נשמרו.</strong> ' +
-                'הכתיבה המקומית נכשלה, ולכן שום דבר לא נוסף. פנו מקום ונסו שוב.</div>';
+                'הכתיבה המקומית נכשלה, ולכן שום דבר לא נוסף. יש לפנות מקום ולנסות שוב.</div>';
       }
       if (wrote && skipped > 0) bodyHTML += '<div>' + skipped + ' שורות ריקות דולגו</div>';
       if (wrote && failed.length > 0) {

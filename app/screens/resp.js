@@ -113,7 +113,7 @@ async function respLoad(o) {
   if (r.perm) { box.innerHTML = '<div class="ld">אין לך הרשאה לתגובות.</div>'; return; }
   if (!r.rows) {
     if (had) { toast(r.login ? MSG_RESP_RELOGIN : MSG_PULL_STALE, null, 'off'); return; }
-    box.innerHTML = r.login ? o.pass() : '<div class="ld">אין חיבור לשרת — נסו שוב עם רשת.</div><button class="retry-btn" data-act="' + o.act + '">ניסיון נוסף</button>';
+    box.innerHTML = r.login ? o.pass() : '<div class="ld">אין חיבור לשרת — יש לנסות שוב עם רשת.</div><button class="retry-btn" data-act="' + o.act + '">ניסיון נוסף</button>';
     return;
   }
   if (was === JSON.stringify(r.rows) && !o.also) return;

@@ -27,7 +27,7 @@ var CK_WHY = {
   acc: 'המיקום לא מדויק מספיק',
   far: 'מחוץ לטווח הישיבה'
 };
-var CK_NO_NET = 'ההחתמה לא נרשמה — אין חיבור לשרת. נסו שוב כשתהיה רשת';
+var CK_NO_NET = 'ההחתמה לא נרשמה — אין חיבור לשרת. יש לנסות שוב כשתהיה רשת';
 var CK_QUEUED = 'אין רשת — ההחתמה נשמרה במכשיר ותישלח כשהרשת תחזור';
 var CK_QUEUED_NOTE = 'אין רשת — נשמר במכשיר ויישלח כשהרשת תחזור';
 var CK_OTHER_NET = 'אין רשת, והסיסמה של הרב הזה אינה שמורה במכשיר — בלי רשת אפשר לדווח רק על מי שכבר נכנס במכשיר הזה';
@@ -214,7 +214,7 @@ async function _call(body) {
 }
 
 function _result(res, who, nf) {
-  if (res.status === 429) return { ok: false, text: 'יותר מדי ניסיונות שגויים — נסו שוב בעוד רבע שעה' };
+  if (res.status === 429) return { ok: false, text: 'יותר מדי ניסיונות שגויים — יש לנסות שוב בעוד רבע שעה' };
   if (res.status === 401 && res.body.why === 'session') return { ok: false, text: CK_NO_SESSION };
   if (res.status === 401) return { ok: false, text: 'הסיסמה שגויה' };
   if (res.status === 400 && res.body.why === 'file') return { ok: false, text: 'הקובץ אינו נתמך או גדול מדי (עד 15MB)' };
@@ -554,14 +554,14 @@ async function clockOtherGo(el) {
     catch (e0) { await _otherLocal(uid, name, pass, el); return; }
     if (res.status !== 200 || !res.body.ok) {
       var out = _result(res, name);
-      if (msg) { msg.className = 'ck-msg ck-bad'; msg.textContent = res.status >= 500 || !res.status ? 'אין חיבור לשרת — נסו שוב כשתהיה רשת' : out.text; }
+      if (msg) { msg.className = 'ck-msg ck-bad'; msg.textContent = res.status >= 500 || !res.status ? 'אין חיבור לשרת — יש לנסות שוב כשתהיה רשת' : out.text; }
       el.disabled = false;
       return;
     }
     ck.other = { uid: uid, name: name, pass: pass, rows: _peekRows(uid, res) };
     _renderOther();
   } catch (e) {
-    if (msg) { msg.className = 'ck-msg ck-bad'; msg.textContent = 'אין חיבור לשרת — נסו שוב כשתהיה רשת'; }
+    if (msg) { msg.className = 'ck-msg ck-bad'; msg.textContent = 'אין חיבור לשרת — יש לנסות שוב כשתהיה רשת'; }
     el.disabled = false;
   } finally { ck.busy = false; }
 }

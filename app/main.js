@@ -425,7 +425,7 @@ function showConstruction() {
 
 function showDenied() {
   openModal(MSG_ACCESS_LIMITED,
-    '<p class="md-note-center">אין לך הרשאה לאפשרות זו.<br>פנו למנהל המערכת.</p>',
+    '<p class="md-note-center">אין לך הרשאה לאפשרות זו.<br>יש לפנות למנהל המערכת.</p>',
     '<button class="modal-ok btn" data-act="modal-close">הבנתי</button>', icon('key'));
 }
 
