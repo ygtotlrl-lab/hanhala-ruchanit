@@ -110,8 +110,8 @@ async function refreshDashStats() {
   clsCols.forEach(function (c, i) { c.k = 'tdy-' + i; });
   if (tot) clsCols.push({ n: away, l: 'אינם נוכחים', k: 'tdy-off' });
   if (el) el.innerHTML =
-    card('בישיבה היום', presentCount, 'נוכחים', clsCols.map(function (c) { return { v: c.n, k: c.k }; }), clsCols) +
-    card('בסדרים היום', rate === null ? '—' : rate + '%', 'נוכחות', [{ v: presMarks, k: 'tdy-0' }, { v: absCount, k: 'tdy-off' }], sessCols);
+    card('נוכחות', presentCount, 'נוכחים', clsCols.map(function (c) { return { v: c.n, k: c.k }; }), clsCols) +
+    card('סדרים', rate === null ? '—' : rate + '%', 'נוכחות', [{ v: presMarks, k: 'tdy-0' }, { v: absCount, k: 'tdy-off' }], sessCols);
 }
 
 // הליבה עלתה עם הדף (bootRun ב-app/main.js) — כאן רק המשיכה והציור של המסך.

@@ -279,9 +279,9 @@
 
 /* ── סטטיסטיקה ──
    בראשי — כפתור בשורת התאריך, מולו; במסך — לשוניות הסוג, ורשת כרטיסים: עמודה אחת בטלפון, שתיים מ-900px */
-.stx-btn{margin-inline-start:auto;flex:none;display:inline-flex;align-items:center;gap:var(--sp-3);height:46px;padding:0 var(--sp-6);border:0;border-radius:var(--r-7);background:var(--card);color:var(--brand-ink);box-shadow:0 1px 3px rgba(20,40,80,.08);cursor:pointer;font-family:Heebo;font-size:var(--fs-3);font-weight:700}
+.stx-btn{margin-inline-start:auto;flex:none;display:inline-flex;align-items:center;gap:var(--sp-3);height:46px;padding:0 var(--sp-6);border:1px solid color-mix(in srgb,var(--brand-ink) 26%,var(--card));border-radius:var(--r-7);background:var(--bar);color:var(--brand-ink);box-shadow:var(--home-lift);cursor:pointer;font-family:Heebo;font-size:var(--fs-3);font-weight:700}
 .stx-btn .ico{width:18px;height:18px;margin:0}
-@media (hover:hover){ .stx-btn:hover{box-shadow:0 2px 8px rgba(20,40,80,.14)} }
+@media (hover:hover){ .stx-btn:hover{border-color:var(--brand-ink)} }
 @media not all and (min-width:400px){ .stx-btn{padding:0 var(--sp-5);gap:var(--sp-2);font-size:var(--fs-2)} }
 
 .stx-grid{display:grid;grid-template-columns:1fr;gap:var(--sp-6)}
@@ -381,9 +381,11 @@
 .stx-c-ok{color:var(--ok)}.stx-c-warn{color:var(--warn)}.stx-c-bad{color:var(--bad)}.stx-c-na{color:var(--text-3);font-weight:500}
 
 /* ── הראשי ──
-   היום — שני כרטיסים, «בישיבה היום» ו«בסדרים היום»: עוגה, ולצדה המקרא — שורה לכל שיעור או סדר · הסטטיסטיקה — כפתור בשורת התאריך · והמודולים — כרטיס לבן, האייקון בעיגול מלא בצבע הזהות וחץ קטן בצד השמאלי. */
+   היום — שני כרטיסים, «נוכחות» ו«סדרים»: פס תכלת בראש, עוגה, ולצדה המקרא — שורה לכל שיעור או סדר · הסטטיסטיקה — כפתור בשורת התאריך · והמודולים — כרטיס לבן, האייקון בעיגול מלא בצבע הזהות וחץ קטן בצד השמאלי. */
 .tdy{display:grid;gap:var(--sp-5)}
-.tdy-c{display:flex;align-items:center;gap:20px;padding:20px 22px;background:var(--card);border-radius:26px;box-shadow:0 1px 3px rgba(20,40,80,.06)}
+.tdy-c{position:relative;overflow:hidden;display:flex;align-items:center;gap:20px;padding:26px 22px 20px;background:var(--card);border:1px solid var(--border);border-radius:26px;box-shadow:var(--home-lift)}
+.tdy-c::before{content:"";position:absolute;inset:0 0 auto;height:6px;background:var(--strip)}
+.pg-home{--home-lift:0 1px 2px var(--shadow-brand-soft),0 8px 22px var(--shadow-brand-soft)}
 .tdy-c{--p:100%} .tdy-1{--p:72%} .tdy-2{--p:48%} .tdy-3{--p:30%} .tdy-off{--p:16%}
 .tdy-p{flex:none;width:36%;max-width:176px;height:auto}
 .tdy-p [class]{fill:color-mix(in srgb,var(--brand-ink) var(--p),var(--card));stroke:var(--card);stroke-width:2.5;stroke-linejoin:round}
@@ -397,7 +399,7 @@
 .tdy-l b{margin-inline-start:auto;font-weight:800;color:var(--brand-ink);font-variant-numeric:tabular-nums}
 .tdy-l.no span,.tdy-l.no b{color:var(--text-3)}
 @media (max-width:400px){ .tdy-c{gap:14px;padding:18px} .tdy-p{width:31%} .tdy-h h3{font-size:17px} .tdy-h b{font-size:19px} .tdy-h small{margin-inline-start:4px} }
-@media (min-width:900px){ .tdy{grid-template-columns:1fr 1fr} }
+@media (min-width:900px){ .tdy{grid-template-columns:1fr 1fr} .tdy-c{align-items:flex-start} .tdy-p{max-width:200px;margin-top:14px} }
 /* ברוחב של כל המסכים (.inner) */
 .pg-home > *{max-width:var(--col);margin-inline:auto;box-sizing:border-box}
 .kpi-wrap{padding:var(--sp-7) var(--sp-6) 0}

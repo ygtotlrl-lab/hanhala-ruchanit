@@ -14,7 +14,7 @@
 /* מניפת המודולים — גווני קור מאותה משפחה: כחול כהה · כחול · תכלת · טורקיז · סגול-כחול · אפור-כחול */
 --brand-ink:#1a3a6b;--brand-fill:#1a3a6b;--brand-soft:#e8eef8;
 /* הפסים — הכותרת ושורת הניווט, בתכלת רך; הדיו עליהם — כהה לפעיל ומשני לשאר */
---bar:#dfe8f6;--bar-ink:var(--brand-ink);--bar-ink-2:#4a5a78;--bar-hover:rgba(26,58,107,.08);
+--strip:color-mix(in srgb,#4f8be0 60%,var(--card));--bar:#dfe8f6;--bar-ink:var(--brand-ink);--bar-ink-2:#4a5a78;--bar-hover:rgba(26,58,107,.08);
 --deep-1:#234a8a;--deep-2:#0f2347;--bg:#f0f4fa;--card:#fff;--card-2:#f0f4fa;--on-brand-wash:rgba(255,255,255,.13);--border:#d8e2f0;--text:#1a2340;--text-2:#4a5568;--text-3:#8a97b0;--radius:var(--r-4);--shadow:0 2px 8px rgba(26,58,107,.1);--shadow-lg:0 4px 20px rgba(26,58,107,.16);--shadow-brand:rgba(26,58,107,.18);--shadow-brand-soft:rgba(26,58,107,.1)}
 
 /* ── הערכה הכהה ── */
