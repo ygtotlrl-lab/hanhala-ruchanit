@@ -297,7 +297,7 @@ function _punchHTML(name, rows, uid, act) {
     '<div class="ck-tiles">' +
       '<button type="button" class="ck-tile' + (noteOpen ? ' on' : '') + '" data-act="clock-note">' + icon('edit') + '<span>הערה</span></button>' +
       '<label class="ck-tile">' + icon('upload') + '<span>קובץ</span>' +
-        '<input type="file" accept="image/*,application/pdf" class="hidden" data-chg="clock-file"></label>' +
+        '<input type="file" accept="image/*,application/pdf,.xlsx,.xls" class="hidden" data-chg="clock-file"></label>' +
       '<button type="button" class="ck-tile" data-act="clock-cam">' + window.Capture.icon + '<span>צילום</span></button>' +
       (act === 'clock-punch' ? '<button type="button" class="ck-tile" data-act="clock-other">' + icon('user') + '<span>רב אחר</span></button>' : '') +
     '</div>' +
@@ -335,7 +335,7 @@ function clockNote() {
 
 function _filesHTML() {
   return ck.files.map(function (f, i) {
-    return '<span class="ck-fchip">' + icon(f.ext === 'pdf' ? 'pdf' : 'image') + '<span>' + esc(f.name) + '</span>' +
+    return '<span class="ck-fchip">' + icon(/^(pdf|xlsx?)$/.test(f.ext) ? 'pdf' : 'image') + '<span>' + esc(f.name) + '</span>' +
       '<button type="button" data-act="clock-file-del" data-i="' + i + '" aria-label="הסרת הקובץ">' + icon('close') + '</button></span>';
   }).join('');
 }
@@ -379,7 +379,7 @@ function _daysHTML(days) {
     var x = d.tries.map(function (t) { return line('warn', esc(_tryTxt(t)), true); })
       .concat(d.notes.map(function (n) { return line('edit', esc(n)); }));
     if (d.files.length) x.push('<div class="ck-x">' + icon('pdf') + '<div class="ck-dfiles">' + d.files.map(function (f, i) {
-      return '<button type="button" data-act="clock-file-open" data-path="' + esc(f) + '">' + (/\.pdf$/.test(f) ? 'מסמך' : 'תמונה') + (d.files.length > 1 ? ' ' + (i + 1) : '') + '</button>';
+      return '<button type="button" data-act="clock-file-open" data-path="' + esc(f) + '">' + (/\.pdf$/.test(f) ? 'מסמך' : /\.xlsx?$/.test(f) ? 'אקסל' : 'תמונה') + (d.files.length > 1 ? ' ' + (i + 1) : '') + '</button>';
     }).join('') + '</div></div>');
     return '<div class="ck-day' + (d.missing ? ' ck-miss' : '') + '"><div class="ck-dc"><div class="mh-cal"><small>' + esc(dow) + '</small><b>' + d.date.getDate() + '</b></div><span class="ck-dt">' + esc(ht) + '</span></div>' +
       '<div class="ck-db">' + (_punched(d) ? '' : '<span class="ck-dt">אין החתמה</span>') +
@@ -421,7 +421,7 @@ async function _addFile(file, name) {
   if (ck.files.length >= CK_FILES_MAX) { toast('עד ' + CK_FILES_MAX + ' קבצים בשליחה', null, 'warn'); return; }
   if (String(file.type || '').indexOf('image/') === 0) file = await window.Capture.compress(file, {});
   var ext = _ext(file);
-  if (['pdf', 'jpg', 'png', 'webp', 'heic'].indexOf(ext) < 0) { toast('אפשר לצרף תמונה או PDF', null, 'warn'); return; }
+  if (['pdf', 'jpg', 'png', 'webp', 'heic', 'xlsx', 'xls'].indexOf(ext) < 0) { toast('אפשר לצרף תמונה, PDF או אקסל', null, 'warn'); return; }
   if (file.size > CK_FILE_MAX) { toast('הקובץ גדול מדי (עד 15MB)', null, 'warn'); return; }
   ck.files.push({ name: name || file.name || ('קובץ.' + ext), ext: ext, b64: await _b64(file) });
   var l = document.getElementById('ck-flist');

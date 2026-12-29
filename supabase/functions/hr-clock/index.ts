@@ -16,7 +16,8 @@ const ITER = 100000;
 const LOCK_MAX = 5, LOCK_MS = 15 * 60 * 1000;
 const REPO = "ygtotlrl-lab/hanhala-ruchanit-files";
 const GH = Deno.env.get("GITHUB_FILES_TOKEN") || "";
-const MIME: Record<string, string> = { pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", heic: "image/heic" };
+const MIME: Record<string, string> = { pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", heic: "image/heic",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", xls: "application/vnd.ms-excel" };
 // כמו בשער hr-gate: עד 15MB לקובץ, נתיב חדש בכל העלאה, והפתיחה — קישור חתום לשעה
 const FILE_MAX = 15 * 1024 * 1024, FILES_MAX = 4, LINK_MS = 60 * 60 * 1000;
 const OFF_MAX_MS = 30 * 24 * 3600 * 1000, OFF_SKEW_MS = 5 * 60 * 1000, DUP_MS = 60 * 1000;
