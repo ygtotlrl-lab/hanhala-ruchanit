@@ -122,7 +122,7 @@ var HR_STREAMS = {
     sessEdit: false, alert: false, note: true, prayers: false, exam: true, sup: false,
     title: 'מבחנים', one: 'מבחן', many: 'מבחנים', xOne: 'לא נבחן', xMany: 'לא נבחנו', absMany: 'לא נבחנו',
     openText: ' נפתח היום ולא נסגר.', savedMsg: 'המבחן נשמר',
-    msg: { closeFirst: 'סגור את המבחן הנוכחי תחילה', done: 'המבחן כבר נפתח', elsewhere: 'המבחן כבר נפתח במכשיר אחר — הציונים נשמרים לרשומה הקיימת',
+    msg: { closeFirst: 'יש לסגור תחילה את המבחן הנוכחי', done: 'המבחן כבר נפתח', elsewhere: 'המבחן כבר נפתח במכשיר אחר — הציונים נשמרים לרשומה הקיימת',
            openToday: 'מבחן פתוח מהיום', delBody: 'למחוק את המבחן?' },
     doc: 'ארכיון המבחנים'
   }

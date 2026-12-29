@@ -130,7 +130,7 @@ var MSG_PDF_FAIL = 'יצירת ה-PDF נכשלה: ';
 
 var MSG_SESSION_OPEN_TODAY = 'סדר פתוח מהיום';
 
-var MSG_CLOSE_SESSION_FIRST = 'סגור את הסדר הנוכחי תחילה';
+var MSG_CLOSE_SESSION_FIRST = 'יש לסגור תחילה את הסדר הנוכחי';
 
 
 var MSG_SESSION_DONE = 'סדר כבר מולא';
@@ -192,7 +192,7 @@ var HR_LOGIN_NET_MS = 10000;
 
 var MSG_SLEEP_OPEN = 'בדיקת שינה פתוחה';
 
-var MSG_CLOSE_REPORT_FIRST = 'סגור את הדו"ח הנוכחי תחילה';
+var MSG_CLOSE_REPORT_FIRST = 'יש לסגור תחילה את הדו"ח הנוכחי';
 
 var MSG_REPORT_DONE = 'דו"ח כבר מולא';
 
