@@ -502,7 +502,8 @@
 .ck-io b{font-size:var(--fs-5);font-weight:700;color:var(--brand-ink);font-variant-numeric:tabular-nums}
 .ck-io b.no{color:var(--bad);font-size:var(--fs-3)}
 .ck-io b.yet{color:var(--text-2);font-size:var(--fs-3);font-weight:500}
-.ck-io .ck-off{margin:2px 0 0}
+.ck-il{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--sp-3)}
+.ck-il .ck-off{margin:0;line-height:1.25;font-size:var(--fs-1)}
 .ck-xl{display:flex;flex-direction:column;gap:var(--sp-3);padding-top:var(--sp-3);border-top:1px dashed var(--border)}
 .ck-xl:first-child{padding-top:0;border-top:none}
 .ck-x{display:flex;align-items:flex-start;gap:var(--sp-3);font-size:var(--fs-2);line-height:1.45;color:var(--text)}

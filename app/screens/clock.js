@@ -128,7 +128,9 @@ function _punched(d) { return d.pairs.length > 0 || d.tries.length > 0; }
 // סימון ליד השעה: ממתינה לשליחה · מרחוק · נרשמה בלי רשת
 function _flag(r) { return r.pending ? 'pend' : !r.ok ? 'rem' : r.local_auth ? 'loc' : r.offline ? 'off' : ''; }
 var CK_FLAG = { pend: 'ממתינה לשליחה', off: 'נרשמה בלי רשת', loc: 'בלי רשת · אומת בטלפון', rem: 'מרחוק' };
-function _flagHTML(f) { return CK_FLAG[f] ? '<span class="ck-off">' + CK_FLAG[f] + '</span>' : ''; }
+// התגית — בשורת הכותרת «כניסה» · «יציאה», ולכן קצרה: אינה דוחפת את השעה ואת הזוג שמתחתיה
+var CK_CHIP = { pend: 'ממתינה', off: 'בלי רשת', loc: 'אומת בטלפון', rem: 'מרחוק' };
+function _flagHTML(f) { return CK_CHIP[f] ? '<span class="ck-off">' + CK_CHIP[f] + '</span>' : ''; }
 function _flagTxt(f) { return f === 'pend' || !CK_FLAG[f] ? '' : ' (' + CK_FLAG[f] + ')'; }
 // ניסיון שנחסם — בשורה אחת: «יציאה 01:42 — נחסמה: מחוץ לטווח הישיבה (691 מ׳)»
 function _tryTxt(t) {
@@ -365,7 +367,7 @@ function _render() {
 // יום שנרשם בו משהו — כרטיס יום; וימים בלי רישום — שורה נמוכה אחת, כדי שהימים שיש בהם תוכן יבלטו
 function _daysHTML(days) {
   if (!days.length) return '<div class="ck-empty">אין עדיין החתמות בחודש הזה</div>';
-  function io(l, d, f, none, cls) { return '<span>' + l + '<b' + (d ? '' : ' class="' + cls + '"') + '>' + (d ? _hm(d) : none) + '</b>' + _flagHTML(f) + '</span>'; }
+  function io(l, d, f, none, cls) { return '<span><span class="ck-il">' + l + _flagHTML(f) + '</span><b' + (d ? '' : ' class="' + cls + '"') + '>' + (d ? _hm(d) : none) + '</b></span>'; }
   function line(ic, body, bad) { return '<div class="ck-x' + (bad ? ' bad' : '') + '">' + icon(ic) + '<span>' + body + '</span></div>'; }
   function dm(d) { return d.date.getDate() + '.' + (d.date.getMonth() + 1); }
   return '<div class="ck-days">' + days.map(function (d, i) {
