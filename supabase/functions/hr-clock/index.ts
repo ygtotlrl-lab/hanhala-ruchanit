@@ -115,7 +115,7 @@ function clockNotify(r: Record<string, any>) {
   const p = (async () => {
     const { data: us } = await admin.from("hr_users").select("client_id,full_name").in("client_id", [r.user_key, r.by_key]);
     const nm = (k: string) => { const u = (us || []).find((x) => String(x.client_id) === String(k)); return u && u.full_name ? String(u.full_name) : ""; };
-    const tags = [r.remote ? "מרחוק" : "", r.offline ? "נרשמה בלי רשת" : "", r.by_key !== r.user_key && nm(r.by_key) ? "דיווח: " + nm(r.by_key) : ""].filter(Boolean);
+    const tags = [r.remote ? "מרחוק" : "", r.offline ? "בלי רשת" : "", r.by_key !== r.user_key && nm(r.by_key) ? "דיווח: " + nm(r.by_key) : ""].filter(Boolean);
     await fetch(URL_ + "/functions/v1/sh-gate", { method: "POST",
       headers: { Authorization: "Bearer " + SIGN_KEY, "Content-Type": "application/json" },
       body: JSON.stringify({ action: "send", app: "hanhala-ruchanit", tag: (r.kind === "note" ? "clock-note-" : "clock-") + r.user_key,

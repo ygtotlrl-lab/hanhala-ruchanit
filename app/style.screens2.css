@@ -381,22 +381,20 @@
 .stx-c-ok{color:var(--ok)}.stx-c-warn{color:var(--warn)}.stx-c-bad{color:var(--bad)}.stx-c-na{color:var(--text-3);font-weight:500}
 
 /* ── הראשי ──
-   היום — שני כרטיסים, «בישיבה היום» ו«בסדרים היום»: טבעת, ולצדה שתי שורות · הסטטיסטיקה — כפתור בשורת התאריך · והמודולים — כרטיס לבן, האייקון בעיגול מלא בצבע הזהות וחץ קטן בצד השמאלי. */
+   היום — שני כרטיסים, «בישיבה היום» ו«בסדרים היום»: עוגה, ולצדה שורה לכל שיעור או סדר ובה עוגה קטנה משלו · הסטטיסטיקה — כפתור בשורת התאריך · והמודולים — כרטיס לבן, האייקון בעיגול מלא בצבע הזהות וחץ קטן בצד השמאלי. */
 .tdy{display:grid;gap:var(--sp-5)}
-.tdy-c{display:flex;flex-direction:column;gap:var(--sp-5);padding:20px 24px;background:var(--card);border-radius:26px;box-shadow:0 1px 3px rgba(20,40,80,.06)}
-.tdy-h{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-4)}
-.tdy-h h3{margin:0 0 2px;font-size:19px;font-weight:700;color:var(--brand-ink)}
-.tdy-h span{font-size:var(--fs-2);color:var(--text-2)}
-.tdy-n{flex:none;display:grid;justify-items:center;line-height:1.05}
-.tdy-n b{font-size:36px;font-weight:800;color:var(--brand-ink);font-variant-numeric:tabular-nums}
-.tdy-n span{font-size:var(--fs-1);font-weight:600}
-/* עמודה לכל שיעור או סדר: המספר מעליה, והשם מתחתיה */
-.tdy-g{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:var(--sp-3)}
-.tdy-b{display:grid;grid-template-rows:20px 116px minmax(28px,auto);justify-items:center;gap:var(--sp-2);text-align:center}
-.tdy-b b{font-size:var(--fs-2);font-weight:800;color:var(--brand-ink);font-variant-numeric:tabular-nums}
-.tdy-b i{width:100%;max-width:46px;height:116px;display:flex;align-items:flex-end;border-radius:12px;background:var(--bar);overflow:hidden}
-.tdy-b u{display:block;width:100%;border-radius:12px;background:var(--brand-ink)}
-.tdy-b span{font-size:var(--fs-1);line-height:1.2;color:var(--text-2)}
+.tdy-c{display:flex;align-items:center;gap:20px;padding:20px 22px;background:var(--card);border-radius:26px;box-shadow:0 1px 3px rgba(20,40,80,.06)}
+.tdy-c .p-on{fill:var(--brand-ink)} .tdy-c .p-off{fill:color-mix(in srgb,var(--brand-ink) 18%,var(--card))}
+.tdy-c .p-no{fill:none;stroke:var(--text-3);stroke-width:1.4;stroke-dasharray:3 3}
+.tdy-p{flex:none;width:38%;max-width:176px;height:auto}
+.tdy-p text{font-size:29px;font-weight:800;text-anchor:middle;fill:var(--card);font-variant-numeric:tabular-nums}
+.tdy-p text.s{font-size:11.5px;font-weight:600} .tdy-p.lo text{fill:var(--brand-ink)}
+.tdy-r{flex:1;min-width:0}
+.tdy-r h3{margin:0;font-size:19px;font-weight:700;color:var(--brand-ink)}
+.tdy-s{display:block;margin-bottom:var(--sp-3);font-size:var(--fs-1);color:var(--text-2)}
+.tdy-l{display:flex;align-items:center;gap:10px;min-height:31px;font-size:var(--fs-2)} .tdy-l+.tdy-l{border-top:1px solid var(--border)}
+.tdy-l svg{flex:none;width:19px;height:19px} .tdy-l b{margin-inline-start:auto;font-weight:800;color:var(--brand-ink);font-variant-numeric:tabular-nums}
+.tdy-l.no span,.tdy-l.no b{color:var(--text-3)}
 @media (min-width:900px){ .tdy{grid-template-columns:1fr 1fr} }
 /* ברוחב של כל המסכים (.inner) */
 .pg-home > *{max-width:var(--col);margin-inline:auto;box-sizing:border-box}
@@ -443,25 +441,35 @@
 .ex-cls-sum{flex-basis:100%;gap:var(--sp-3)}
 
 /* ── שעון הנוכחות (app/screens/clock.js) — «השעון במרכז»: השעה בפס, עיגול לפעולה הבאה וכפתור קטן לשנייה ── */
-.ck{display:flex;flex-direction:column;gap:var(--sp-5);padding-bottom:var(--sp-2)}
-.ck-hero{background:var(--brand-soft);border-radius:24px;padding:var(--sp-7,28px) var(--sp-6) 64px;text-align:center}
-.ck-time{font-size:3.6rem;font-weight:700;color:var(--brand-ink);line-height:1;font-variant-numeric:tabular-nums;letter-spacing:1px}
-.ck-hd{margin-top:var(--sp-4);font-size:var(--fs-4,1.05rem);color:var(--text-2)}
-.ck-hs{margin-top:2px;font-size:var(--fs-2,.85rem);color:var(--text-3,var(--text-2))}
-.ck-circle{width:148px;height:148px;margin:-74px auto 0;border-radius:50%;border:6px solid var(--card);background:var(--brand-fill);color:var(--on-brand);
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-family:Heebo;font-size:1.45rem;font-weight:700;cursor:pointer;
+/* החלון — כולו במסך, בלי גלילה: כל המידות בכפולות של יחידה אחת (--u), שנגזרת מגובה המסך; וכשנפתחת הערה או מצורף קובץ — היחידה קטנה */
+.veil-modal .sheet:has(.ck-hero){--u:min(1px,calc((100dvh - 106px - var(--x,0px)) / 546));padding-block:calc(var(--u) * 20)}
+.veil-modal .sheet:has(.ck-hero):has(.ck-send:not(.hidden),.ck-note:not(.hidden)){--u:min(1px,calc((100dvh - 146px - var(--x,0px)) / 680))}
+.veil-modal .sheet:has(.ck-tl + .ck-tl){--x:24px}
+.veil-modal .sheet:has(.ck-fchip){--x:34px}
+.veil-modal .sheet:has(.ck-tl + .ck-tl):has(.ck-fchip){--x:58px}
+.veil-modal .sheet:has(.ck-hero) .sheet-hd{margin-bottom:calc(var(--u) * 14)}
+.veil-modal .sheet:has(.ck-hero) .sheet-ft{margin-top:calc(var(--u) * 14)}
+.veil-modal .sheet:has(.ck-hero) .md-btn-ghost-lg{padding-block:0;height:calc(var(--u) * 48)}
+.ck{display:flex;flex-direction:column;gap:calc(var(--u,1px) * 14)}
+.ck .ico{margin:0}
+.ck-hero{background:var(--brand-soft);border-radius:24px;padding:calc(var(--u) * 24) var(--sp-6) calc(var(--u) * 86);text-align:center}
+.ck-time{font-size:calc(var(--u) * 58);font-weight:700;color:var(--brand-ink);line-height:1;font-variant-numeric:tabular-nums;letter-spacing:1px}
+.ck-hd{margin-top:calc(var(--u) * 10);font-size:max(13px,calc(var(--u) * 17));line-height:1.25;color:var(--text-2)}
+.ck-hs{margin-top:2px;font-size:max(12px,calc(var(--u) * 14));line-height:1.25;color:var(--text-3,var(--text-2))}
+.ck-circle{width:calc(var(--u) * 148);height:calc(var(--u) * 148);margin:calc(var(--u) * -88) auto 0;flex:none;border-radius:50%;border:calc(var(--u) * 6) solid var(--card);background:var(--brand-fill);color:var(--on-brand);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u) * 6);font-family:Heebo;font-size:calc(var(--u) * 23);font-weight:700;line-height:1.2;cursor:pointer;
   box-shadow:0 10px 26px var(--shadow-brand,rgba(26,58,107,.3))}
-.ck-circle svg{width:28px;height:28px}
-.ck-pill{display:flex;align-items:center;gap:var(--sp-3);margin:0 auto;padding:8px 18px;border:1.5px solid var(--border);border-radius:999px;background:var(--card);
-  color:var(--brand-ink);font-family:Heebo;font-size:.95rem;cursor:pointer}
+.ck-circle svg{width:calc(var(--u) * 28);height:calc(var(--u) * 28)}
+.ck-pill{display:flex;align-items:center;justify-content:center;gap:var(--sp-3);margin:0 auto;height:calc(var(--u) * 40);padding:0 18px;border:1.5px solid var(--border);border-radius:999px;background:var(--card);
+  color:var(--brand-ink);font-family:Heebo;font-size:max(13px,calc(var(--u) * 15));cursor:pointer}
 .ck-pill svg{width:18px;height:18px}
 .ck-circle:disabled,.ck-pill:disabled{opacity:.6;cursor:default}
 .ck-msg{text-align:center;font-size:var(--fs-3,1rem)}
 .ck-msg:empty{display:none}
 .ck-msg.ck-ok{color:var(--ok)}
 .ck-msg.ck-bad{color:var(--bad)}
-.ck-tls{display:flex;flex-direction:column;gap:var(--sp-3);padding-inline:var(--sp-2)}
-.ck-tl{display:flex;align-items:center;gap:var(--sp-3);font-size:var(--fs-2,.85rem);color:var(--text-2);font-variant-numeric:tabular-nums}
+.ck-tls{display:flex;flex-direction:column;gap:calc(var(--u) * 6);padding-inline:var(--sp-2)}
+.ck-tl{display:flex;align-items:center;gap:var(--sp-3);font-size:max(12px,calc(var(--u) * 14));line-height:1.3;color:var(--text-2);font-variant-numeric:tabular-nums}
 .ck-tl b{color:var(--text);font-weight:700}
 .ck-off{display:inline-block;margin-inline-start:6px;padding:0 7px;border-radius:var(--r-7);background:var(--info-soft);color:var(--info);font-size:.72rem;font-weight:600;vertical-align:middle}
 .ck-dot{flex:none;width:11px;height:11px;border-radius:50%;border:2px solid var(--border);box-sizing:border-box}
@@ -469,11 +477,11 @@
 .ck-ln{flex:1;height:2px;background:repeating-linear-gradient(90deg,var(--border) 0 6px,transparent 6px 12px)}
 .ck-ln.on{background:var(--ok)}
 .ck-tiles{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:var(--sp-3)}
-.modal-body .ck label.ck-tile,.ck .ck-tile{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:var(--sp-2);margin:0;height:64px;border:1.5px dashed var(--border);
-  border-radius:14px;background:var(--card);color:var(--brand-ink);font-family:Heebo;font-size:.95rem;font-weight:400;line-height:1;cursor:pointer}
+.modal-body .ck label.ck-tile,.ck .ck-tile{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:calc(var(--u) * 6);margin:0;padding:0;height:calc(var(--u) * 64);min-height:44px;border:1.5px dashed var(--border);
+  border-radius:14px;background:var(--card);color:var(--brand-ink);font-family:Heebo;font-size:max(12px,calc(var(--u) * 15));font-weight:400;line-height:1;cursor:pointer}
 .ck .ck-tile svg{width:18px;height:18px}
 .ck .ck-tile.on{border-style:solid;border-color:var(--brand-ink);background:var(--brand-soft)}
-.ck-note{width:100%;box-sizing:border-box;min-height:48px;padding:var(--sp-4) var(--sp-5);border:1px solid var(--border);border-radius:var(--r-3,10px);
+.ck-note{width:100%;box-sizing:border-box;height:calc(var(--u) * 84);min-height:48px;margin:0;padding:var(--sp-3) var(--sp-5);border:1px solid var(--border);border-radius:var(--r-3,10px);
   font-family:Heebo;font-size:var(--fs-3,1rem);background:var(--card);color:var(--text);resize:vertical}
 .ck-flist:empty{display:none}
 .ck-flist,.ck-dfiles{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
@@ -481,7 +489,7 @@
 .ck-fchip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:14em}
 .ck-fchip svg{width:15px;height:15px}
 .ck-fchip button{border:none;background:none;color:var(--text-2);cursor:pointer;padding:0;display:flex}
-.ck-send{display:flex;align-items:center;justify-content:center;gap:var(--sp-3);width:100%;min-height:48px;border:1.5px solid var(--border);border-radius:999px;background:var(--brand-soft);color:var(--brand-ink);font-family:Heebo;font-size:var(--fs-3,1rem);font-weight:700;cursor:pointer}
+.ck-send{display:flex;align-items:center;justify-content:center;gap:var(--sp-3);width:100%;height:calc(var(--u) * 48);border:1.5px solid var(--border);border-radius:999px;background:var(--brand-soft);color:var(--brand-ink);font-family:Heebo;font-size:var(--fs-3,1rem);font-weight:700;cursor:pointer}
 .ck-send svg{width:18px;height:18px}
 .ck-send:disabled{opacity:.6;cursor:default}
 .ck-month{border:1px solid var(--border);border-radius:var(--r-6,16px);overflow:hidden;background:var(--card)}

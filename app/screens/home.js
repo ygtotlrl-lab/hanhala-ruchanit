@@ -65,13 +65,13 @@ async function refreshDashStats() {
   // אחרת סדר שנפתח ועוד לא מולא היה מוריד את האחוז
   var denom = presMarks + absCount, rate = denom > 0 ? Math.round(presMarks / denom * 100) : null;
   var tot = activeSts.length, el = document.getElementById('home-today');
-  // עמודה לכל שיעור — הנוכחים מתוך תלמידיו; שיעור בלי תלמידים אינו מוצג
+  // שורה לכל שיעור, ועוגה קטנה משלו — הנוכחים מתוך תלמידיו; שיעור בלי תלמידים אינו מוצג
   var clsCols = HR_CLS_LIST.map(function (c) {
     var all = activeSts.filter(function (s) { return s.cls === c; });
     var on = all.filter(function (s) { return !(hrAwayAbsences(s) || []).length; }).length;
     return { n: on, p: all.length ? on / all.length * 100 : null, l: HR_CLS_CHIP[c], t: on + ' מתוך ' + all.length, on: all.length > 0 };
   }).filter(function (c) { return c.on; });
-  // עמודה לכל סדר, בסדר היום — אחוז הנוכחות בו; סדר שעוד לא נפתח — עמודה ריקה
+  // שורה לכל סדר, בסדר היום — אחוז הנוכחות בו; סדר שעוד לא נפתח — בלי נתון
   var names = ((hrCachedCfg(HR_STREAMS.attend) || hrCfgOf(HR_STREAMS.attend)).sessions || []).map(function (x) { return x.name; });
   todaySess.forEach(function (r) { if (names.indexOf(r.session) < 0) names.push(r.session); });
   var sessCols = names.map(function (nm) {
@@ -87,15 +87,29 @@ async function refreshDashStats() {
     var p = on + off ? on / (on + off) * 100 : null;
     return { n: p === null ? '' : Math.round(p) + '%', p: p, l: nm, t: !open ? 'עוד לא נפתח' : on + ' נוכחים · ' + off + ' חיסורים' };
   });
-  function card(t, n, lbl, sub, cols) {
-    return '<div class="tdy-c"><div class="tdy-h"><div><h3>' + t + '</h3><span>' + sub + '</span></div><div class="tdy-n"><b>' + n + '</b><span>' + lbl + '</span></div></div>' +
-      '<div class="tdy-g">' + cols.map(function (c) {
-        return '<div class="tdy-b" title="' + esc(c.l + ' — ' + c.t) + '"><b>' + c.n + '</b><i><u style="height:' + (c.p || 0).toFixed(1) + '%"></u></i><span>' + esc(c.l) + '</span></div>';
+  // עוגה: הנוכחים מלאים, ומי שאינו — פלח חיוור שנמשך החוצה, ממורכז בראש — כך שהמספר יושב תמיד בחלק המלא; בלי נתון — מסגרת מקווקוות
+  function wedge(r, p, dy) {
+    var h = (1 - p) * Math.PI, x = r * Math.sin(h), y = r * Math.cos(h), big = p < .5 ? 1 : 0;
+    return { on: 'M0 0L' + x.toFixed(2) + ' ' + (-y).toFixed(2) + 'A' + r + ' ' + r + ' 0 ' + (1 - big) + ' 1 ' + (-x).toFixed(2) + ' ' + (-y).toFixed(2) + 'Z',
+      off: 'M0 ' + (-dy) + 'L' + (-x).toFixed(2) + ' ' + (-y - dy).toFixed(2) + 'A' + r + ' ' + r + ' 0 ' + big + ' 1 ' + x.toFixed(2) + ' ' + (-y - dy).toFixed(2) + 'Z' };
+  }
+  function pie(r, p, dy) {
+    if (p === null) return '<circle class="p-no" r="' + (r - 1) + '"/>';
+    p = p / 100;
+    if (p > .999 || p < .001) return '<circle class="' + (p < .5 ? 'p-off' : 'p-on') + '" r="' + r + '"/>';
+    var w = wedge(r, p, dy);
+    return '<path class="p-off" d="' + w.off + '"/><path class="p-on" d="' + w.on + '"/>';
+  }
+  function card(t, n, lbl, sub, p, rows) {
+    return '<div class="tdy-c"><svg class="tdy-p' + (p === null || p < 40 ? ' lo' : '') + '" viewBox="-60 -66 120 128" aria-hidden="true">' + pie(58, p, 6) +
+      '<text y="24">' + n + '</text><text class="s" y="40">' + lbl + '</text></svg>' +
+      '<div class="tdy-r"><h3>' + t + '</h3><span class="tdy-s">' + sub + '</span>' + rows.map(function (c) {
+        return '<div class="tdy-l' + (c.p === null ? ' no' : '') + '" title="' + esc(c.l + ' — ' + c.t) + '"><svg viewBox="-10 -10 20 20" aria-hidden="true">' + pie(10, c.p, 0) + '</svg><span>' + esc(c.l) + '</span><b>' + (c.n === '' ? '—' : c.n) + '</b></div>';
       }).join('') + '</div></div>';
   }
   if (el) el.innerHTML =
-    card('בישיבה היום', presentCount, 'נוכחים', 'מתוך ' + tot + ' · ' + (tot - presentCount) + ' אינם נוכחים', clsCols) +
-    card('בסדרים היום', rate === null ? '—' : rate + '%', 'נוכחות', 'סדרים שנפתחו: ' + todaySess.length + ' · חיסורים: ' + absCount, sessCols);
+    card('בישיבה היום', presentCount, 'נוכחים', 'מתוך ' + tot + ' · ' + (tot - presentCount) + ' אינם נוכחים', tot ? presentCount / tot * 100 : null, clsCols) +
+    card('בסדרים היום', rate === null ? '—' : rate + '%', 'נוכחות', 'סדרים שנפתחו: ' + todaySess.length + ' · חיסורים: ' + absCount, rate, sessCols);
 }
 
 // הליבה עלתה עם הדף (bootRun ב-app/main.js) — כאן רק המשיכה והציור של המסך.
