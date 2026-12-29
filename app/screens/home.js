@@ -65,11 +65,11 @@ async function refreshDashStats() {
   // אחרת סדר שנפתח ועוד לא מולא היה מוריד את האחוז
   var denom = presMarks + absCount, rate = denom > 0 ? Math.round(presMarks / denom * 100) : null;
   var tot = activeSts.length, el = document.getElementById('home-today');
-  // שורה לכל שיעור, ועוגה קטנה משלו — הנוכחים מתוך תלמידיו; שיעור בלי תלמידים אינו מוצג
+  // פלח ושורה לכל שיעור — הנוכחים מתוך תלמידיו; שיעור בלי תלמידים אינו מוצג
   var clsCols = HR_CLS_LIST.map(function (c) {
     var all = activeSts.filter(function (s) { return s.cls === c; });
     var on = all.filter(function (s) { return !(hrAwayAbsences(s) || []).length; }).length;
-    return { n: on, p: all.length ? on / all.length * 100 : null, l: HR_CLS_CHIP[c], t: on + ' מתוך ' + all.length, on: all.length > 0 };
+    return { n: on, l: HR_CLS_CHIP[c], t: on + ' מתוך ' + all.length, on: all.length > 0 };
   }).filter(function (c) { return c.on; });
   // שורה לכל סדר, בסדר היום — אחוז הנוכחות בו; סדר שעוד לא נפתח — בלי נתון
   var names = ((hrCachedCfg(HR_STREAMS.attend) || hrCfgOf(HR_STREAMS.attend)).sessions || []).map(function (x) { return x.name; });
@@ -85,31 +85,33 @@ async function refreshDashStats() {
       });
     });
     var p = on + off ? on / (on + off) * 100 : null;
-    return { n: p === null ? '' : Math.round(p) + '%', p: p, l: nm, t: !open ? 'עוד לא נפתח' : on + ' נוכחים · ' + off + ' חיסורים' };
+    return { n: p === null ? '' : Math.round(p) + '%', l: nm, t: !open ? 'עוד לא נפתח' : on + ' נוכחים · ' + off + ' חיסורים' };
   });
-  // עוגה: הנוכחים מלאים, ומי שאינו — פלח חיוור שנמשך החוצה, ממורכז בראש — כך שהמספר יושב תמיד בחלק המלא; בלי נתון — מסגרת מקווקוות
-  function wedge(r, p, dy) {
-    var h = (1 - p) * Math.PI, x = r * Math.sin(h), y = r * Math.cos(h), big = p < .5 ? 1 : 0;
-    return { on: 'M0 0L' + x.toFixed(2) + ' ' + (-y).toFixed(2) + 'A' + r + ' ' + r + ' 0 ' + (1 - big) + ' 1 ' + (-x).toFixed(2) + ' ' + (-y).toFixed(2) + 'Z',
-      off: 'M0 ' + (-dy) + 'L' + (-x).toFixed(2) + ' ' + (-y - dy).toFixed(2) + 'A' + r + ' ' + r + ' 0 ' + big + ' 1 ' + x.toFixed(2) + ' ' + (-y - dy).toFixed(2) + 'Z' };
+  // עוגה — הפלחים מראש העוגה שמאלה, כסדר המקרא; גוון לכל פלח (tdy-0 הכהה … tdy-off מי שאינו); בלי נתון — מסגרת מקווקוות
+  function pie(parts) {
+    var sum = parts.reduce(function (a, x) { return a + x.v; }, 0), at = 0;
+    function pt(t) { return (-58 * Math.sin(t * 2 * Math.PI)).toFixed(2) + ' ' + (-58 * Math.cos(t * 2 * Math.PI)).toFixed(2); }
+    if (!sum) return '<circle class="tdy-no" r="57"/>';
+    return parts.map(function (x) {
+      var q = x.v / sum, from = at;
+      at += q;
+      if (!q) return '';
+      if (q > .999) return '<circle class="' + x.k + '" r="58"/>';
+      return '<path class="' + x.k + '" d="M0 0L' + pt(from) + 'A58 58 0 ' + (q > .5 ? 1 : 0) + ' 0 ' + pt(at) + 'Z"/>';
+    }).join('');
   }
-  function pie(r, p, dy) {
-    if (p === null) return '<circle class="p-no" r="' + (r - 1) + '"/>';
-    p = p / 100;
-    if (p > .999 || p < .001) return '<circle class="' + (p < .5 ? 'p-off' : 'p-on') + '" r="' + r + '"/>';
-    var w = wedge(r, p, dy);
-    return '<path class="p-off" d="' + w.off + '"/><path class="p-on" d="' + w.on + '"/>';
-  }
-  function card(t, n, lbl, sub, p, rows) {
-    return '<div class="tdy-c"><svg class="tdy-p' + (p === null || p < 40 ? ' lo' : '') + '" viewBox="-60 -66 120 128" aria-hidden="true">' + pie(58, p, 6) +
-      '<text y="24">' + n + '</text><text class="s" y="40">' + lbl + '</text></svg>' +
-      '<div class="tdy-r"><h3>' + t + '</h3><span class="tdy-s">' + sub + '</span>' + rows.map(function (c) {
-        return '<div class="tdy-l' + (c.p === null ? ' no' : '') + '" title="' + esc(c.l + ' — ' + c.t) + '"><svg viewBox="-10 -10 20 20" aria-hidden="true">' + pie(10, c.p, 0) + '</svg><span>' + esc(c.l) + '</span><b>' + (c.n === '' ? '—' : c.n) + '</b></div>';
+  function card(t, n, lbl, parts, rows) {
+    return '<div class="tdy-c"><svg class="tdy-p" viewBox="-60 -60 120 120" aria-hidden="true">' + pie(parts) + '</svg>' +
+      '<div class="tdy-r"><div class="tdy-h"><h3>' + t + '</h3><b>' + n + '<small>' + lbl + '</small></b></div>' + rows.map(function (c) {
+        return '<div class="tdy-l' + (c.n === '' ? ' no' : '') + '" title="' + esc(c.l + (c.t ? ' — ' + c.t : '')) + '">' + (c.k ? '<i class="' + c.k + '"></i>' : '') + '<span>' + esc(c.l) + '</span><b>' + (c.n === '' ? '—' : c.n) + '</b></div>';
       }).join('') + '</div></div>';
   }
+  var away = tot - presentCount;
+  clsCols.forEach(function (c, i) { c.k = 'tdy-' + i; });
+  if (tot) clsCols.push({ n: away, l: 'אינם נוכחים', k: 'tdy-off' });
   if (el) el.innerHTML =
-    card('בישיבה היום', presentCount, 'נוכחים', 'מתוך ' + tot + ' · ' + (tot - presentCount) + ' אינם נוכחים', tot ? presentCount / tot * 100 : null, clsCols) +
-    card('בסדרים היום', rate === null ? '—' : rate + '%', 'נוכחות', 'סדרים שנפתחו: ' + todaySess.length + ' · חיסורים: ' + absCount, rate, sessCols);
+    card('בישיבה היום', presentCount, 'נוכחים', clsCols.map(function (c) { return { v: c.n, k: c.k }; }), clsCols) +
+    card('בסדרים היום', rate === null ? '—' : rate + '%', 'נוכחות', [{ v: presMarks, k: 'tdy-0' }, { v: absCount, k: 'tdy-off' }], sessCols);
 }
 
 // הליבה עלתה עם הדף (bootRun ב-app/main.js) — כאן רק המשיכה והציור של המסך.
