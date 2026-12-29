@@ -1,7 +1,7 @@
 // app/files.js — הקבצים המצורפים במכשיר: סריקות וחומרי המבחנים, התיקים האישיים, הטפסים ושעון הנוכחות.
 // כל קובץ שהמשתמש רשאי לראות יורד פעם אחת ברקע ונשמר (Cache Storage, מטמון משלו), ונפתח בתוך האפליקציה — גם בלי רשת.
 // נתיב הוא חדש בכל העלאה, ולכן קובץ שנשמר אינו מתיישן. מה שאין עליו הרשאה יורד מהמכשיר (fileScope ⟵ hrScopeMirror).
-import { shareFile } from '../core/share.js';
+import { openFile, shareFile } from '../core/share.js';
 import { esc, toast } from '../core/ui.js';
 import { lsGet, lsKeys } from '../core/storage.js';
 import { MIRROR } from '../core/mirror.js';
@@ -14,6 +14,7 @@ var FS_CACHE = 'files-hanhala-ruchanit';
 var FS_HOST = 'https://files.invalid/';
 var FS_BATCH = 40, FS_GAP_MS = 10 * 60 * 1000;
 var FS_PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/';
+var FS_XL = { xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', xls: 'application/vnd.ms-excel' };
 // המודול של כל תיקייה; clock — של המשתמש עצמו
 var FS_MOD = { exams: 'exams', files: 'files', enroll: 'forms', intake: 'forms' };
 
@@ -26,6 +27,7 @@ async function filePut(path, blob) {
   try { await (await caches.open(FS_CACHE)).put(FS_HOST + path, new Response(blob, { headers: { 'Content-Type': blob.type || 'application/octet-stream' } })); }
   catch (e) { console.warn('[files] לא נשמר', e); } // מכסה שנגמרה — הקובץ נפתח, ורק אינו נשמר
 }
+function _b64(b, done) { var fr = new FileReader(); fr.onload = function () { done(String(fr.result).split(',')[1] || ''); }; fr.readAsDataURL(b); }
 async function _down(path, url) {
   var r = await fetch(url);
   if (!r.ok) throw new Error(String(r.status));
@@ -97,6 +99,9 @@ async function fileOpen(path, link, relogin) {
     if (!b) { v.close(); toast(r && r.login ? relogin : r && r.perm ? MSG_FILE_NO_PERM : MSG_FILE_OPEN_FAIL, null, 'bad'); return; }
     if (v.closed()) return;
   }
+  // גיליון — אין לו תצוגה כאן: ישר לאפליקציה שבמכשיר, בלי חלון ביניים
+  var xl = (/\.(xlsx?)$/i.exec(path) || [])[1];
+  if (xl) { if (v) v.close(); _b64(b, function (d) { openFile(d, FS_XL[xl.toLowerCase()], path.split('/').pop()); }); return; }
   v = v || _view();
   v.show(path, b);
 }
@@ -118,7 +123,7 @@ function _view() {
   async function show(path, b) {
     var name = path.split('/').pop(), pdf = b.type === 'application/pdf' || /\.pdf$/i.test(name);
     sh.hidden = false;
-    sh.onclick = function () { var fr = new FileReader(); fr.onload = function () { shareFile(String(fr.result).split(',')[1], b.type || 'application/octet-stream', name); }; fr.readAsDataURL(b); };
+    sh.onclick = function () { _b64(b, function (d) { shareFile(d, b.type || 'application/octet-stream', name); }); };
     try {
       if (pdf) await _pdf(bd, b, function () { return off; });
       else if (/^image\//.test(b.type)) { url = URL.createObjectURL(b); bd.innerHTML = '<img src="' + url + '" alt="">'; }

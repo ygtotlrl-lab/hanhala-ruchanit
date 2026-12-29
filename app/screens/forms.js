@@ -145,7 +145,7 @@ function renderFormsSettings(again) {
     var s = fcSummary(f.k);
     return '<button class="fm-row" data-act="' + f.k + '-settings"><span class="fc-ic">' + icon(f.ico) + '</span>' +
       '<span class="fc-h"><b>' + esc(f.title) + '</b><small>' + (s.open ? f.on : 'סגור') + ' · ' + esc(s.line) + '</small></span>' +
-      '<span class="fc-chev">' + icon('prev') + '</span></button>';
+      '<span class="fc-chev">' + icon('next') + '</span></button>';
   }).join('');
 }
 

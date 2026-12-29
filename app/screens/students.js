@@ -542,7 +542,7 @@ function studentFormHTML(sid){
     (sid ? '<button data-act="st-file" data-id="'+esc(sid)+'" class="st-file-link">'+
       '<span class="st-file-ic">'+icon('files')+'</span>'+
       '<span class="st-file-txt"><b>תיק אישי</b><small>מסמכים ואירועים של התלמיד</small></span>'+
-      '<span class="st-file-go">'+icon('prev')+'</span></button>' : '');
+      '<span class="st-file-go">'+icon('next')+'</span></button>' : '');
 }
 
 // ── היסטוריית הסטטוסים ──
