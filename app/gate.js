@@ -2,6 +2,8 @@
 // האסימון נשמר במכשיר לכל משתמש (30 יום), ומתחדש בשקט מהסיסמה שהוזנה בכניסה; הזנת סיסמה בתגובות — רק כשאין ממה לחדש (רענון מהבאנר שאחריו פג האסימון).
 // הקבצים — במאגר הפרטי hanhala-ruchanit-files, רק דרך השער: העלאה בגוף הבקשה, ופתיחה בקישור חתום שהשער מגיש.
 import { toast } from '../core/ui.js';
+import { logFlush } from '../core/log.js';
+import { rtyKick } from '../core/sync.js';
 import { lsGet, lsRemove, lsSet } from '../core/storage.js';
 import { errMsg, fnUrl, getDeviceId } from '../core/util.js';
 import { MSG_UPLOAD_FAIL, MSG_UPLOAD_NEEDS_NET, MSG_NO_PERM } from './constants.js';
@@ -102,6 +104,7 @@ async function dbSessionEnsure() {
   if (await dbSessionOk() || _cred !== c) return;
   var a = await dbAuth({ username: c.u }, c.p);
   if (_cred !== c || a.kind === 'bad' || a.kind === 'locked') return;
+  if (a.kind === 'ok') { logFlush(); rtyKick(); } // מה שהמתין לסשן נשלח מיד
   _sessT = setTimeout(dbSessionEnsure, SESS_RETRY_MS);
 }
 async function gateLogin(username, pass) {
