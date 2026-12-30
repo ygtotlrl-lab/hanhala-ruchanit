@@ -3,7 +3,7 @@ import { MSG_DELETE, dayToday, readNum, uniqHas } from '../core/util.js';
 import { idEq, newClientId, pullStale, tombKill } from '../core/sync.js';
 import { sessUserId, usersNameOf } from '../core/auth.js';
 import { ask, closeModal, esc, openModal, toast } from '../core/ui.js';
-import { ABS_TYPE_ICON, HR_ALERT_ABS, HR_ALERT_LATE, HR_CLS_CHIP, MSG_CARE_MISSING, MSG_CARE_SAVED, MSG_DELETED_MARK, MSG_DEL_CARE_BODY, MSG_EDIT_MARK, MSG_LATE_OVER_30, MSG_MARK_UPDATED, MSG_MONTH_DETAIL, MSG_NEED_MINUTES, MSG_ROW_MISSING } from './constants.js';
+import { ABS_TYPE_ICON, HR_ALERT_LATE, HR_CLS_CHIP, MSG_CARE_MISSING, MSG_CARE_SAVED, MSG_DELETED_MARK, MSG_DEL_CARE_BODY, MSG_EDIT_MARK, MSG_LATE_OVER_30, MSG_MARK_UPDATED, MSG_MONTH_DETAIL, MSG_NEED_MINUTES, MSG_ROW_MISSING } from './constants.js';
 import { S } from './state.js';
 import { atvCls, getActiveAbsences, getStudents, hrDayWin, hrFilterChips, hrMonthNav, hrMarks, hrSortStudents, hrSupervisionAccess } from './domain.js';
 import { _hcMN, _hcYL, hrDayHeb, hrDayHebFmt, hrHebMonthWin, hrSessHeb } from './domain.hebdate.js';
@@ -121,10 +121,10 @@ function _hrSupPaint(st, el, rawData, rawTreats) {
     var sid=e[0],sr=e[1];
     var stuTreats=treats.filter(function(t){return String(t.student_client_id)===String(sid);});
     sr.treats=stuTreats.length;
-    // חריגה מהסף (30 חיסורים או 300 דקות איחור בחודש) — ריבוע החיסורים מלא באדום
+    // חריגה מהסף (`absMax` של הזרם — 30 חיסורים, ובשינה 3 — או 300 דקות איחור בחודש) — ריבוע החיסורים מלא באדום
     var frozen=!!susp[sid];
     if(frozen&&!lined){ lined=true; html+='</div><div class="sup-frz-line"><span>'+icon(ABS_TYPE_ICON.suspended)+'בהשעיה · '+nSusp+'</span></div><div class="sup-tiles">'; }
-    var over=!frozen&&(sr.absent>=HR_ALERT_ABS||sr.lateMin>=HR_ALERT_LATE);
+    var over=!frozen&&(sr.absent>=st.absMax||sr.lateMin>=HR_ALERT_LATE);
     var nT=stuTreats.length;
     html+='<div id="'+p+'-sup-card-'+sid+'" class="sup-card-pane sup-card'+(over?' sup-over':'')+(frozen?' sup-frozen':'')+'"'+(over?' title="חרג מהסף החודשי"':'')+'>'+
       '<div class="sup-card-head" data-act="toggle-next" data-chev="'+p+'-sup-chev">'+
