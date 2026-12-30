@@ -121,7 +121,7 @@ function _hrSupPaint(st, el, rawData, rawTreats) {
     var sid=e[0],sr=e[1];
     var stuTreats=treats.filter(function(t){return String(t.student_client_id)===String(sid);});
     sr.treats=stuTreats.length;
-    // חריגה מהסף (20 חיסורים או 300 דקות איחור בחודש) — ריבוע החיסורים מלא באדום
+    // חריגה מהסף (30 חיסורים או 300 דקות איחור בחודש) — ריבוע החיסורים מלא באדום
     var frozen=!!susp[sid];
     if(frozen&&!lined){ lined=true; html+='</div><div class="sup-frz-line"><span>'+icon(ABS_TYPE_ICON.suspended)+'בהשעיה · '+nSusp+'</span></div><div class="sup-tiles">'; }
     var over=!frozen&&(sr.absent>=HR_ALERT_ABS||sr.lateMin>=HR_ALERT_LATE);
