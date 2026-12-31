@@ -91,7 +91,7 @@ function same(a: string, b: string) { if (a.length !== b.length) return false; l
 async function raw(req: Request) {
   const q = new URL(req.url).searchParams, path = q.get("p") || "", e = Number(q.get("e") || 0), s = q.get("s") || "";
   const txt = { ...cors(req), "Content-Type": "text/plain; charset=utf-8" };
-  if (!PATH_RE.test(path) || !e || e < Date.now() || !same(s, await sign("raw|" + path + "|" + e))) return new Response("הקישור אינו תקף או שפג תוקפו", { status: 403, headers: txt });
+  if (!PATH_RE.test(path) || !e || e < Date.now() || !same(s, await sign("raw|" + path + "|" + e))) return new Response("הקישור אינו בתוקף", { status: 403, headers: txt });
   const r = await fetch(ghUrl(path), { headers: ghHeaders("application/vnd.github.raw") });
   if (!r.ok || !r.body) return new Response("הקובץ לא נמצא", { status: 404, headers: txt });
   const ext = (path.split(".").pop() || "").toLowerCase();

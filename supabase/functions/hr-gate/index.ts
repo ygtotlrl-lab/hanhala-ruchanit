@@ -139,7 +139,7 @@ async function link(path: string, e: number) {
 async function raw(q: URLSearchParams) {
   const path = q.get('p') || '', e = Number(q.get('e') || 0), s = q.get('s') || '';
   if (!PATH_RE.test(path) || !e || e < Date.now() || !same(s, await sign('raw|' + path + '|' + e))) {
-    return new Response('הקישור אינו תקף או שפג תוקפו', { status: 403, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+    return new Response('הקישור אינו בתוקף', { status: 403, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
   }
   const r = await fetch(ghUrl(path), { headers: ghHeaders('application/vnd.github.raw') });
   if (!r.ok || !r.body) return new Response('הקובץ לא נמצא', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
