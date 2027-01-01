@@ -424,7 +424,7 @@ async function hrRowsUpsert(table, rows) {
   if (!rows || !rows.length) return null;
   for (var i = 0; i < rows.length; i += HR_ROWS_CHUNK) {
     var res = await netTimeout(
-      S.SB.from(table).upsert(rows.slice(i, i + HR_ROWS_CHUNK), { onConflict: 'client_id' }));
+      S.SB.from(table).upsert(rows.slice(i, i + HR_ROWS_CHUNK), { onConflict: 'client_id', defaultToNull: false }));
     if (!res) throw new Error('failed to reach cloud');
     if (res.error) return res.error;
   }
